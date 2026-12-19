@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="AAYREK Interiors">
+  <!-- Midnight Navy architectural plate -->
+  <rect width="64" height="64" fill="#0B1F3B"/>
+  <!-- Hair-thin inset brushed brass framing rule -->
+  <rect x="4" y="4" width="56" height="56" fill="none" stroke="#DBB66A" stroke-width="1.25" stroke-opacity="0.72"/>
+  <!-- Brass horizon datum seated flush behind the inner slopes of the A -->
+  <rect x="22" y="40.5" width="20" height="3.2" fill="#DBB66A"/>
+  <!-- Minimalist architectural "A" apex (nod to original AAYREK roofline, crisp at 16px) -->
+  <path d="M32 14.5 L50 50.5 H43.2 L32 27.9 L20.8 50.5 H14 Z" fill="#F7F3EB"/>
+</svg>
