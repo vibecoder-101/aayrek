@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AAYREK Interiors — Hyderabad</title>
+  <meta
+    name="description"
+    content="AAYREK Interiors designs and builds private residences, modular kitchens, wardrobes, and full turnkey renovations across Jubilee Hills, Kokapet, and Banjara Hills, Hyderabad."
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles/tokens.css" />
+  <link rel="stylesheet" href="styles/main.css" />
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "InteriorDesignBusiness",
+      "name": "AAYREK Interiors",
+      "telephone": "+919100609218",
+      "email": "hello@aayrekinteriors.com",
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "Plot 412, Road No. 36, Jubilee Hills",
+        "addressLocality": "Hyderabad",
+        "addressRegion": "Telangana",
+        "postalCode": "500033",
+        "addressCountry": "IN"
+      }
+    }
+  </script>
+</head>
+<body>
+  <a href="#main" class="skip-link">Skip to content</a>
+
+  <!-- 01. HEADER -->
+  <header class="site-header" id="siteHeader">
+    <div class="wrap header__bar">
+      <a href="#top" class="wordmark" aria-label="AAYREK Interiors">
+        <span class="wordmark__main">AAYREK</span>
+        <span class="wordmark__loc">Hyderabad</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#works">Work</a>
+        <a href="#transformation">Renovation</a>
+        <a href="#materials">Materials</a>
+        <a href="#process">Process</a>
+        <a href="#consultation" class="nav-inquire">Inquire</a>
+      </nav>
+
+      <button
+        type="button"
+        class="menu-btn"
+        id="menuBtn"
+        aria-expanded="false"
+        aria-controls="mobileSheet"
+      >Menu</button>
+    </div>
+    <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
+  </header>
+
+  <!-- Mobile Navigation Sheet -->
+  <div class="mobile-sheet" id="mobileSheet" role="dialog" aria-modal="true" aria-label="Navigation">
+    <div class="mobile-sheet__top">
+      <span class="wordmark__main" style="font-size:1.3rem;">AAYREK</span>
+      <button type="button" class="mono" id="menuClose" style="color:var(--ivory);">Close</button>
+    </div>
+    <nav class="mobile-sheet__nav" aria-label="Mobile">
+      <a href="#studio">Studio <span>01</span></a>
+      <a href="#works">Selected Work <span>02</span></a>
+      <a href="#transformation">Renovation <span>03</span></a>
+      <a href="#materials">Materials <span>04</span></a>
+      <a href="#process">Process <span>05</span></a>
+      <a href="#consultation">Inquire <span>06</span></a>
+    </nav>
+    <div class="mobile-sheet__foot">
+      <p>Road No. 36, Jubilee Hills, Hyderabad</p>
+      <a href="tel:+919100609218">+91 91006 09218</a>
+      <a
+        href="https://wa.me/919100609218?text=Hello%20AAYREK%20Interiors%2C%20I%20would%20like%20to%20discuss%20a%20residential%20project."
+        target="_blank"
+        rel="noopener noreferrer"
+        class="text-action"
+        style="color:var(--gold);align-self:flex-start;margin-top:0.5rem;"
+      >WhatsApp Desk →</a>
+    </div>
+  </div>
+
+  <main id="main">
+    <!-- 02. HERO — Architectural Cover Plate -->
+    <section class="hero" id="top" aria-label="Featured interior photography">
+      <div class="hero__stack" id="heroStack"></div>
+      <div class="hero__veil" aria-hidden="true"></div>
+
+      <div class="wrap hero__inner">
+        <div>
+          <h1 class="hero__h1">Architecture of quiet living.</h1>
+          <div class="hero__meta-row">
+            <p class="hero__lead">Residential interiors &amp; turnkey execution — Hyderabad.</p>
+            <a href="#works" class="text-action" style="color:var(--ivory);">View Selected Works →</a>
+          </div>
+        </div>
+
+        <aside class="hero__plate-info" aria-label="Hero plate navigation">
+          <div>
+            <p class="hero__plate-name" id="heroPlateName">Jubilee Hills Pavilion</p>
+            <p class="mono mono--ivory" id="heroPlateMeta">5,200 sq.ft · Completed 2026</p>
+          </div>
+          <div class="hero__pager" id="heroPager" role="group" aria-label="Select cover photograph"></div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- 03. STUDIO SPREAD & COLOPHON LEDGER -->
+    <section class="band band--ivory" id="studio" aria-labelledby="studioHeading">
+      <div class="wrap studio-spread reveal">
+        <div class="studio-spread__plate">
+          <figure>
+            <img
+              src="assets/images/studio-atelier.jpg"
+              alt="AAYREK Interiors meeting room on Road No. 36, Jubilee Hills with stone samples and dark walnut table"
+              loading="lazy"
+            />
+            <figcaption class="fig-caption">
+              <span class="mono mono--muted">Fig. 01 — Road No. 36 Studio</span>
+              <span class="mono mono--muted">17°25′N 78°24′E</span>
+            </figcaption>
+          </figure>
+        </div>
+
+        <div class="studio-spread__text">
+          <p class="mono mono--muted" id="studioHeading" style="margin-bottom:1.1rem;">Practice</p>
+          <h2 class="studio-spread__statement">
+            We design and build private homes under one roof—from spatial layout to the last brass pull.
+          </h2>
+          <p class="studio-spread__copy">
+            Most residential projects drift during handoff between separate designers,
+            carpenters, and site contractors. AAYREK operates as a single integrated
+            team: principal architects direct concept drawings while our own joinery
+            floor and site engineers execute every stone joint, ceiling pocket, and cabinet.
+          </p>
+
+          <dl class="ledger">
+            <div class="ledger__row">
+              <dt>Established</dt>
+              <dd>2014 · Jubilee Hills, Hyderabad</dd>
+            </div>
+            <div class="ledger__row">
+              <dt>Scope</dt>
+              <dd>Villas, sky apartments, modular kitchens, full renovations</dd>
+            </div>
+            <div class="ledger__row">
+              <dt>Delivered</dt>
+              <dd>84 private residences across West &amp; Central Hyderabad</dd>
+            </div>
+            <div class="ledger__row">
+              <dt>Warranty</dt>
+              <dd>10-year coverage on BWP marine-grade modular joinery</dd>
+            </div>
+          </dl>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04. SELECTED WORKS — Plates / Index Dual View -->
+    <section class="works-band band--ivory" id="works" aria-labelledby="worksHeading">
+      <div class="wrap">
+        <div class="works-head reveal">
+          <h2 class="works-head__title" id="worksHeading">Selected Work</h2>
+          <span class="mono mono--muted" id="worksCount">06 Projects · 2025—2026</span>
+        </div>
+
+        <div class="works-controls reveal">
+          <div class="filter-row" role="group" aria-label="Filter projects">
+            <button type="button" class="filter-btn is-active" data-filter="all" aria-pressed="true">All</button>
+            <button type="button" class="filter-btn" data-filter="residences" aria-pressed="false">Residences</button>
+            <button type="button" class="filter-btn" data-filter="kitchens" aria-pressed="false">Kitchens</button>
+            <button type="button" class="filter-btn" data-filter="wardrobes" aria-pressed="false">Wardrobes</button>
+            <button type="button" class="filter-btn" data-filter="renovations" aria-pressed="false">Renovations</button>
+          </div>
+
+          <div class="view-toggle" role="group" aria-label="Toggle layout view">
+            <button type="button" class="is-active" data-view="plates" aria-pressed="true">Plates</button>
+            <span class="view-toggle__sep" aria-hidden="true">/</span>
+            <button type="button" data-view="index" aria-pressed="false">Index</button>
+          </div>
+        </div>
+
+        <div class="plates-grid" id="platesGrid"></div>
+
+        <div class="index-view" id="indexView" aria-label="Project archive index">
+          <div class="index-header mono mono--muted">
+            <span>No.</span>
+            <span>Residence</span>
+            <span>Locality</span>
+            <span>Area</span>
+            <span>Scope</span>
+            <span>Year</span>
+            <span></span>
+          </div>
+          <div id="indexRows"></div>
+        </div>
+      </div>
+
+      <div class="hover-plate" id="hoverPlate" aria-hidden="true">
+        <img id="hoverPlateImg" src="assets/images/project-villa.jpg" alt="" />
+      </div>
+    </section>
+
+    <!-- 05. FULL-BLEED BEFORE / AFTER ARCHITECTURAL REVEAL -->
+    <section class="reveal-band" id="transformation" aria-labelledby="transformHeading">
+      <div class="wrap">
+        <div class="reveal-head reveal">
+          <div class="reveal-head__left">
+            <p class="mono mono--muted" style="margin-bottom:0.7rem;">Site Documentation</p>
+            <h2 class="serif" id="transformHeading" style="font-size:var(--fs-h2);">Raw Shell to Handover</h2>
+          </div>
+          <p class="reveal-head__right">
+            Kokapet high-rise living room photographed from the identical camera
+            axis before civil mobilization and on completion day, 14 weeks later.
+            Drag the brass rule horizontally to inspect the build.
+          </p>
+        </div>
+      </div>
+
+      <div class="curtain reveal" id="curtain" style="--split: 50%;">
+        <img
+          src="assets/images/before-shell.jpg"
+          alt="Unfinished bare-shell concrete living room prior to renovation"
+          loading="lazy"
+        />
+        <div class="curtain__after">
+          <img
+            src="assets/images/after-finished.jpg"
+            alt="Completed living room with fluted walnut media wall, limewash walls, travertine table, and bouclé sectional"
+            loading="lazy"
+          />
+        </div>
+        <span class="curtain__tag curtain__tag--a">Fig. A — Shell</span>
+        <span class="curtain__tag curtain__tag--b">Fig. B — Built</span>
+        <div class="curtain__line" aria-hidden="true">
+          <div class="curtain__grip"></div>
+        </div>
+        <input
+          type="range"
+          min="5"
+          max="95"
+          value="50"
+          class="curtain__input"
+          id="curtainRange"
+          aria-label="Slide to compare bare shell and completed residence"
+        />
+      </div>
+
+      <div class="wrap">
+        <dl class="curtain-specs reveal">
+          <div>
+            <dt>Location</dt>
+            <dd>Kokapet, Hyderabad · 2,900 sq.ft</dd>
+          </div>
+          <div>
+            <dt>Civil &amp; MEP</dt>
+            <dd>Concealed AC, wiring, screed levelling, oak flooring</dd>
+          </div>
+          <div>
+            <dt>Millwork &amp; Finish</dt>
+            <dd>Limewash walls, fluted walnut, Roman travertine</dd>
+          </div>
+          <div>
+            <dt>Schedule</dt>
+            <dd>14 weeks, fixed milestone BOQ</dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+
+    <!-- 06. MATERIAL SPECIFICATION SHEET (NAVY) -->
+    <section class="band band--navy" id="materials" aria-labelledby="materialsHeading">
+      <div class="wrap materials-spread reveal">
+        <div class="materials-spread__plate">
+          <figure>
+            <img
+              src="assets/images/material-flatlay.jpg"
+              alt="Overhead material tray displaying honed travertine, midnight navy velvet, brushed aged brass, fluted walnut, and raw Belgian linen"
+              loading="lazy"
+            />
+            <figcaption class="fig-caption" style="border-top-color:var(--rule-dark);">
+              <span class="mono mono--ivory">Fig. 02 — Core Material Tray</span>
+              <span class="mono mono--gold">Approved Pre-Site</span>
+            </figcaption>
+          </figure>
+        </div>
+
+        <div class="materials-spread__spec">
+          <p class="mono mono--gold" style="margin-bottom:0.8rem;">Specification Library</p>
+          <h2 class="serif" id="materialsHeading" style="font-size:var(--fs-h2);color:var(--ivory);margin-bottom:1rem;">
+            Materials chosen for heat, dust, and decades of wear.
+          </h2>
+          <p style="font-size:var(--fs-sm);color:var(--ivory-body);max-width:48ch;">
+            Before factory cutting starts, clients inspect actual quarry offcuts,
+            lacquer swatches, and brass sections inside our Jubilee Hills studio.
+          </p>
+
+          <div class="mat-index" id="matIndex" role="group" aria-label="Material specifications"></div>
+
+          <dl class="mat-sheet" aria-live="polite">
+            <div>
+              <dt>Origin / Finish</dt>
+              <dd id="matOrigin"></dd>
+            </div>
+            <div>
+              <dt>Climate Performance</dt>
+              <dd id="matSuitability"></dd>
+            </div>
+            <div class="mat-sheet__full">
+              <dt>Primary Applications</dt>
+              <dd id="matUse"></dd>
+            </div>
+          </dl>
+        </div>
+      </div>
+    </section>
+
+    <!-- 07. DISCIPLINES & TURNKEY SEQUENCE -->
+    <section class="band band--ivory" id="process" aria-labelledby="disciplinesHeading">
+      <div class="wrap">
+        <div class="disciplines-spread reveal">
+          <div class="disciplines-spread__list">
+            <p class="mono mono--muted" style="margin-bottom:0.75rem;">Capabilities</p>
+            <h2 class="serif" id="disciplinesHeading" style="font-size:var(--fs-h2);">Six integrated scopes.</h2>
+            <div class="disc-list" id="discList"></div>
+          </div>
+
+          <div class="disciplines-spread__photo">
+            <div class="disc-plate" id="discPlate"></div>
+          </div>
+        </div>
+
+        <div class="process-block reveal">
+          <p class="mono mono--muted">Execution Sequence</p>
+          <div class="process-grid">
+            <div>
+              <div class="phase__head">
+                <span class="mono" style="color:var(--navy);">Phase I</span>
+                <span class="mono mono--muted">Wk 01—02</span>
+              </div>
+              <h3 class="phase__title">Site &amp; Brief</h3>
+              <p class="phase__copy">Walkthrough, daylight and Vaastu notes, storage inventory, and preliminary cost band.</p>
+            </div>
+            <div>
+              <div class="phase__head">
+                <span class="mono" style="color:var(--navy);">Phase II</span>
+                <span class="mono mono--muted">Wk 03—05</span>
+              </div>
+              <h3 class="phase__title">Drawings &amp; BOQ</h3>
+              <p class="phase__copy">Final layouts, 3D studies, physical stone-and-veneer tray approval, and locked line-item BOQ.</p>
+            </div>
+            <div>
+              <div class="phase__head">
+                <span class="mono" style="color:var(--navy);">Phase III</span>
+                <span class="mono mono--muted">Wk 06—14</span>
+              </div>
+              <h3 class="phase__title">Build &amp; Joinery</h3>
+              <p class="phase__copy">Parallel CNC factory production and site MEP under one engineer with weekly photo logs.</p>
+            </div>
+            <div>
+              <div class="phase__head">
+                <span class="mono" style="color:var(--navy);">Phase IV</span>
+                <span class="mono mono--muted">Wk 15—16</span>
+              </div>
+              <h3 class="phase__title">Handover</h3>
+              <p class="phase__copy">Lighting calibration, furniture placement, 42-point snag sign-off, and 10-year warranty dossier.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 08. CLIENT REFLECTIONS — Editorial Split Feature -->
+    <section class="reflections-band" id="reflections" aria-label="Client reflections">
+      <div class="wrap reflections-grid reveal">
+        <div class="reflections__media">
+          <img id="refImg" src="assets/images/hero-living.jpg" alt="Jubilee Hills Pavilion completed double-height living room" loading="lazy" />
+        </div>
+        <div class="reflections__body">
+          <p class="mono mono--muted" id="refCount">Client Note · 01 / 03</p>
+          <blockquote class="reflections__quote" id="refQuote"></blockquote>
+          <div class="reflections__foot">
+            <div>
+              <p class="reflections__author" id="refAuthor"></p>
+              <p class="mono mono--muted" id="refMeta"></p>
+            </div>
+            <div class="reflections__nav">
+              <button type="button" id="refPrev">Prev</button>
+              <button type="button" id="refNext">Next</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 09. COMMISSION BRIEF + ARCHITECTURAL FOOTER -->
+    <section class="closing-band" id="consultation" aria-labelledby="consultHeading">
+      <div class="wrap">
+        <div class="commission-grid">
+          <div class="commission__left">
+            <p class="mono mono--gold">Commission Brief</p>
+            <h2 class="commission__title" id="consultHeading">Start a conversation.</h2>
+            <p class="commission__note">
+              We take on a limited number of turnkey residences each quarter so a
+              principal architect stays directly involved on site.
+            </p>
+            <div class="commission__contact">
+              <div><a href="tel:+919100609218">+91 91006 09218</a></div>
+              <div><a href="mailto:hello@aayrekinteriors.com">hello@aayrekinteriors.com</a></div>
+              <div>Plot 412, Road No. 36, Jubilee Hills<br />Hyderabad, Telangana 500033</div>
+              <div>Mon–Sat · 10:30 AM – 7:00 PM</div>
+            </div>
+          </div>
+
+          <div class="commission__right">
+            <div class="brief-progress">
+              <div class="brief-bars" aria-hidden="true">
+                <span class="brief-bar is-done"></span>
+                <span class="brief-bar"></span>
+                <span class="brief-bar"></span>
+                <span class="brief-bar"></span>
+              </div>
+              <span class="mono mono--gold" id="briefStepText">01 / 04</span>
+            </div>
+
+            <form id="briefForm" novalidate>
+              <div class="brief-step is-active" data-step="1">
+                <h3 class="brief-q">Project type</h3>
+                <div class="option-list" id="optSpace" role="group" aria-label="Project type">
+                  <button type="button" class="option-row" data-val="New Apartment" aria-pressed="false">New Apartment</button>
+                  <button type="button" class="option-row" data-val="New Villa" aria-pressed="false">Independent Villa</button>
+                  <button type="button" class="option-row" data-val="Renovation" aria-pressed="false">Full Renovation</button>
+                  <button type="button" class="option-row" data-val="Kitchen / Wardrobes" aria-pressed="false">Kitchen / Wardrobes</button>
+                </div>
+                <div class="field" style="margin-top:0.5rem;">
+                  <label class="mono mono--ivory" for="inLocality">Locality or community (optional)</label>
+                  <input type="text" id="inLocality" placeholder="Kokapet, Jubilee Hills, My Home Bhooja" />
+                </div>
+              </div>
+
+              <div class="brief-step" data-step="2">
+                <h3 class="brief-q">Expected handover or start</h3>
+                <div class="option-list" id="optTime" role="group" aria-label="Timeline">
+                  <button type="button" class="option-row" data-val="Keys in hand" aria-pressed="false">Keys in hand</button>
+                  <button type="button" class="option-row" data-val="1–3 months" aria-pressed="false">1–3 months</button>
+                  <button type="button" class="option-row" data-val="3–6 months" aria-pressed="false">3–6 months</button>
+                  <button type="button" class="option-row" data-val="6–12 months" aria-pressed="false">6–12 months</button>
+                </div>
+              </div>
+
+              <div class="brief-step" data-step="3">
+                <h3 class="brief-q">Estimated budget range</h3>
+                <div class="option-list" id="optBudget" role="group" aria-label="Budget range">
+                  <button type="button" class="option-row" data-val="₹15L – ₹30L" aria-pressed="false">₹15L – ₹30L</button>
+                  <button type="button" class="option-row" data-val="₹30L – ₹60L" aria-pressed="false">₹30L – ₹60L</button>
+                  <button type="button" class="option-row" data-val="₹60L – ₹1.2Cr" aria-pressed="false">₹60L – ₹1.2Cr</button>
+                  <button type="button" class="option-row" data-val="₹1.2Cr+" aria-pressed="false">₹1.2Cr+ Bespoke</button>
+                </div>
+              </div>
+
+              <div class="brief-step" data-step="4">
+                <h3 class="brief-q">Contact details</h3>
+                <div class="field-pair">
+                  <div class="field">
+                    <label class="mono mono--ivory" for="inName">Name *</label>
+                    <input type="text" id="inName" placeholder="Full name" required />
+                  </div>
+                  <div class="field">
+                    <label class="mono mono--ivory" for="inPhone">Phone / WhatsApp *</label>
+                    <input type="tel" id="inPhone" placeholder="+91 98XXX XXXXX" required />
+                  </div>
+                </div>
+                <div class="option-list" id="optChannel" role="group" aria-label="Preferred contact">
+                  <button type="button" class="option-row is-selected" data-val="WhatsApp" aria-pressed="true">WhatsApp</button>
+                  <button type="button" class="option-row" data-val="Studio Visit" aria-pressed="false">Studio Visit</button>
+                </div>
+                <div class="field">
+                  <label class="mono mono--ivory" for="inNote">Notes (optional)</label>
+                  <input type="text" id="inNote" placeholder="Area in sq.ft, BHK, or project reference" />
+                </div>
+              </div>
+
+              <p class="brief-err" id="briefErr" role="alert"></p>
+
+              <div class="brief-nav">
+                <button type="button" class="brief-back" id="briefBack" hidden>← Back</button>
+                <button type="button" class="action-flat" id="briefNext">Continue →</button>
+              </div>
+            </form>
+
+            <div class="brief-done" id="briefDone" role="status" aria-live="polite">
+              <p class="mono mono--gold">Brief Ready</p>
+              <h3 class="brief-q">Forward your brief directly to our principal desk.</h3>
+              <div class="brief-summary" id="briefSummary"></div>
+              <div style="display:flex;flex-wrap:wrap;gap:1rem;">
+                <a href="#" id="briefWa" target="_blank" rel="noopener noreferrer" class="action-flat">Open in WhatsApp →</a>
+                <button type="button" class="action-outline" id="briefReset">New Brief</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <footer class="footer-base">
+          <div>
+            <p class="footer-mark">AAYREK</p>
+            <p class="mono mono--ivory">Designed for Living. Crafted for Life.</p>
+          </div>
+          <div class="footer-col">
+            <p class="mono mono--gold">Archive</p>
+            <ul>
+              <li><a href="#studio">Studio</a></li>
+              <li><a href="#works">Selected Work</a></li>
+              <li><a href="#transformation">Renovation</a></li>
+              <li><a href="#materials">Materials</a></li>
+            </ul>
+          </div>
+          <div class="footer-col">
+            <p class="mono mono--gold">Practice</p>
+            <ul>
+              <li><a href="#process">Residences &amp; Villas</a></li>
+              <li><a href="#process">Modular Kitchens</a></li>
+              <li><a href="#process">Wardrobes</a></li>
+              <li><a href="#process">Turnkey Contracting</a></li>
+            </ul>
+          </div>
+          <div class="footer-col">
+            <p class="mono mono--gold">Direct</p>
+            <ul>
+              <li><a href="tel:+919100609218">+91 91006 09218</a></li>
+              <li><a href="mailto:hello@aayrekinteriors.com">Email Studio</a></li>
+              <li>
+                <a
+                  href="https://wa.me/919100609218?text=Hello%20AAYREK%20Interiors."
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >WhatsApp ↗</a>
+              </li>
+            </ul>
+          </div>
+        </footer>
+
+        <div class="footer-legal">
+          <span class="mono mono--ivory">© <span id="yearNow">2026</span> AAYREK Interiors, Hyderabad</span>
+          <button type="button" id="topBtn">Top ↑</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 10. MONOGRAPH SHEET -->
+  <div class="monograph" id="monograph" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="monoHead">
+    <div class="monograph__scrim" id="monoScrim"></div>
+    <div class="monograph__panel">
+      <div class="monograph__bar">
+        <span class="mono mono--muted" id="monoHead">Project Monograph</span>
+        <button type="button" class="monograph__close" id="monoClose">Close ×</button>
+      </div>
+      <div class="monograph__content" id="monoContent"></div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/ScrollTrigger.min.js" defer></script>
+  <script src="scripts/data.js" defer></script>
+  <script src="scripts/app.js" defer></script>
+  <script src="scripts/motion.js" defer></script>
+</body>
+</html>

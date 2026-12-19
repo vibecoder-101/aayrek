@@ -1,0 +1,56 @@
+/* ==========================================================================
+   AAYREK INTERIORS — Architectural Monograph Tokens (v2)
+   Strictly derived from the client's 5-color palette:
+     #0B1F3B Navy  ·  #DBB66A Brass  ·  #F7F3EB Cotton Ivory
+     #6B7280 Slate ·  #1F1F1F Ink
+   ========================================================================== */
+
+:root {
+  /* Core Palette */
+  --navy: #0B1F3B;
+  --gold: #DBB66A;
+  --ivory: #F7F3EB;
+  --slate: #6B7280;
+  --ink: #1F1F1F;
+
+  /* Strictly Derived Tonal Planes & High-Contrast Inks */
+  --ink-body: rgba(31, 31, 31, 0.82);        /* AAA on Ivory */
+  --ink-meta: rgba(31, 31, 31, 0.60);        /* AA on Ivory */
+  --ivory-body: rgba(247, 243, 235, 0.80);   /* AAA on Navy */
+  --ivory-meta: rgba(247, 243, 235, 0.56);   /* AA on Navy */
+  --rule-light: rgba(31, 31, 31, 0.14);
+  --rule-strong: rgba(31, 31, 31, 0.34);
+  --rule-dark: rgba(247, 243, 235, 0.15);
+  --rule-dark-strong: rgba(247, 243, 235, 0.36);
+  --brass-rule: rgba(219, 182, 106, 0.52);
+
+  /* Architectural Hero Veil — protects top nav bar AND bottom-left headline on bright slides */
+  --hero-veil:
+    linear-gradient(180deg, rgba(11, 31, 59, 0.62) 0%, rgba(11, 31, 59, 0.14) 18%, rgba(11, 31, 59, 0.08) 50%, rgba(11, 31, 59, 0.84) 100%),
+    linear-gradient(90deg, rgba(11, 31, 59, 0.56) 0%, rgba(11, 31, 59, 0.12) 48%, rgba(11, 31, 59, 0.16) 100%);
+
+  /* Typography — Editorial Serif + Humanist Sans + Technical Mono */
+  --font-serif: 'Cormorant Garamond', Georgia, serif;
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+
+  /* Fluid Scale */
+  --fs-mono: 0.66rem;
+  --fs-xs: 0.76rem;
+  --fs-sm: 0.875rem;
+  --fs-base: clamp(0.94rem, 0.91rem + 0.12vw, 1rem);
+  --fs-lead: clamp(1.3rem, 1.05rem + 0.9vw, 1.85rem);
+  --fs-h2: clamp(2.1rem, 1.55rem + 2.2vw, 3.6rem);
+  --fs-hero: clamp(2.6rem, 1.75rem + 3.6vw, 4.95rem);
+
+  /* Spatial Rhythm */
+  --wrap: 1480px;
+  --gutter: clamp(1.25rem, 3.5vw, 3.25rem);
+  --band: clamp(5rem, 9.5vw, 9rem);
+
+  /* Pure Architectural Knife-Edges & Motion */
+  --ease: cubic-bezier(0.19, 1, 0.22, 1);
+  --t-fast: 220ms;
+  --t-med: 460ms;
+  --t-slow: 820ms;
+}
