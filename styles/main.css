@@ -335,7 +335,7 @@ a { color: inherit; text-decoration: none; }
   gap: clamp(1.35rem, 2.5vw, 2.5rem);
 }
 
-.nav-links a {
+.nav-links > a {
   position: relative;
   font-family: var(--font-mono);
   font-size: 0.66rem;
@@ -346,7 +346,7 @@ a { color: inherit; text-decoration: none; }
   transition: opacity var(--t-fast) ease;
 }
 
-.nav-links a::after {
+.nav-links > a::after {
   content: '';
   position: absolute;
   left: 0;
@@ -359,17 +359,17 @@ a { color: inherit; text-decoration: none; }
   transition: transform var(--t-fast) var(--ease);
 }
 
-.nav-links a:hover,
-.nav-links a.is-current { opacity: 1; }
-.nav-links a:hover::after,
-.nav-links a.is-current::after { transform: scaleX(1); }
+.nav-links > a:hover,
+.nav-links > a.is-current { opacity: 1; }
+.nav-links > a:hover::after,
+.nav-links > a.is-current::after { transform: scaleX(1); }
 
-.nav-links a.nav-inquire {
+.nav-links > a.nav-inquire {
   opacity: 1;
   border-bottom: 1px solid currentColor;
 }
 
-.nav-links a.nav-inquire::after { display: none; }
+.nav-links > a.nav-inquire::after { display: none; }
 
 .menu-btn {
   display: none;

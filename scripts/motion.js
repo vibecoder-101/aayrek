@@ -130,13 +130,13 @@
      3. Active Section Nav Underline Tracking
      ------------------------------------------------------------------------ */
   const navMap = [
-    { sel: '#works', link: '.nav-links a[href="#works"]' },
-    { sel: '#transformation', link: '.nav-links a[href="#transformation"]' },
-    { sel: '#materials', link: '.nav-links a[href="#materials"]' },
-    { sel: '#process', link: '.nav-links a[href="#process"]' },
+    { sel: '#top', link: '.nav-links a[href="#top"]' },
+    { sel: '#packages', link: '.nav-item:nth-of-type(2) > .nav-trigger' },
+    { sel: '#process', link: '.nav-item:nth-of-type(1) > .nav-trigger' },
+    { sel: '#journey', link: '.nav-item:nth-of-type(3) > .nav-trigger' },
     { sel: '#consultation', link: '.nav-links a[href="#consultation"]' },
   ];
-  const allNavLinks = document.querySelectorAll('.nav-links a');
+  const allNavLinks = document.querySelectorAll('.nav-links > a, .nav-trigger');
 
   navMap.forEach(({ sel, link }) => {
     const sec = document.querySelector(sel);
@@ -244,6 +244,7 @@
     '.works-head__title',
     '#transformHeading',
     '#materialsHeading',
+    '#packagesHeading',
     '#disciplinesHeading',
     '.commission__title',
   ];
@@ -401,7 +402,8 @@
   }
 
   staggerGroup('.ledger', '.ledger__row', 14, 0.07);
-  staggerGroup('.process-grid', ':scope > div', 26, 0.09);
+  staggerGroup('.packages-grid', '.pkg-card', 24, 0.09);
+  staggerGroup('.journey-grid', 'article', 24, 0.075);
   staggerGroup('.mat-index', '.mat-btn', 14, 0.055);
   staggerGroup('.disc-list', '.disc-row', 16, 0.055);
   staggerGroup('.curtain-specs', ':scope > div', 18, 0.07);

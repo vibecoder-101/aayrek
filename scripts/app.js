@@ -352,6 +352,61 @@
     });
   });
 
+  /* Dropdown service jump hooks */
+  qsa('[data-disc-jump]').forEach((link) => {
+    link.addEventListener('click', () => setDisc(Number(link.dataset.discJump)));
+  });
+
+  /* 9B. Render 3 Signature Package Cards */
+  const pkgGrid = qs('#packagesGrid');
+  if (pkgGrid && D.packages) {
+    pkgGrid.innerHTML = D.packages
+      .map(
+        (pkg) => `
+        <article class="pkg-card ${pkg.featured ? 'pkg-card--featured' : ''}">
+          <div class="pkg-card__img">
+            <img src="${pkg.image}" alt="${pkg.alt}" loading="lazy" />
+          </div>
+          <div class="pkg-card__body">
+            <div class="pkg-card__top">
+              <span class="pkg-card__tier">${pkg.code}</span>
+              <span class="pkg-card__price">${pkg.priceMark}</span>
+            </div>
+            <h3 class="pkg-card__name">${pkg.name}</h3>
+            <p class="pkg-card__sub">${pkg.subtitle}</p>
+            <ul class="pkg-card__list">
+              ${pkg.highlights.map((item) => `<li>${item}</li>`).join('')}
+            </ul>
+            <div class="pkg-card__foot">
+              <span class="mono" style="font-size:0.62rem;opacity:0.72;">${pkg.idealFor} · ${pkg.warranty}</span>
+              <button type="button" class="pkg-card__btn" data-open-quote data-preset-pkg="${pkg.id}">
+                Calculate with ${pkg.name} →
+              </button>
+            </div>
+          </div>
+        </article>`
+      )
+      .join('');
+  }
+
+  /* 9C. Render 6-Step Design Journey */
+  const journeyGrid = qs('#journeyGrid');
+  if (journeyGrid && D.journeySteps) {
+    journeyGrid.innerHTML = D.journeySteps
+      .map(
+        (step) => `
+        <article>
+          <div class="phase__head">
+            <span class="mono" style="color:var(--navy);">${step.num}</span>
+            <span class="mono mono--muted">${step.tag}</span>
+          </div>
+          <h3 class="phase__title">${step.title}</h3>
+          <p class="phase__copy">${step.summary}</p>
+        </article>`
+      )
+      .join('');
+  }
+
   /* 10. Client Reflections Split */
   let rIdx = 0;
   const refImg = qs('#refImg');

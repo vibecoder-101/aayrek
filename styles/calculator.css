@@ -1,0 +1,1073 @@
+/* ==========================================================================
+   AAYREK INTERIORS — Dropdown Navbar, Packages, Design Journey,
+   Livspace-Inspired Quote & Wardrobe Calculator, and Owner Quotes Vault
+   Strictly preserves the 5-color palette & 0px knife-edge monograph aesthetic.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   01. DESKTOP HOVER DROPDOWNS & NESTED CUSTOM FURNITURE SUBMENU
+   -------------------------------------------------------------------------- */
+.nav-item {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 68px;
+}
+
+.nav-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  padding-block: 0.25rem;
+  opacity: 0.88;
+  position: relative;
+  transition: opacity var(--t-fast) ease;
+}
+
+.nav-trigger::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background-color: var(--gold);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--t-fast) var(--ease);
+}
+
+.nav-item:hover > .nav-trigger,
+.nav-item:focus-within > .nav-trigger,
+.nav-trigger.is-current {
+  opacity: 1;
+}
+
+.nav-item:hover > .nav-trigger::after,
+.nav-item:focus-within > .nav-trigger::after,
+.nav-trigger.is-current::after {
+  transform: scaleX(1);
+}
+
+.nav-caret {
+  font-size: 0.6rem;
+  opacity: 0.72;
+  transition: transform var(--t-fast) var(--ease);
+}
+
+.nav-item:hover > .nav-trigger .nav-caret,
+.nav-item:focus-within > .nav-trigger .nav-caret {
+  transform: rotate(180deg);
+}
+
+/* Primary Dropdown Panel */
+.dropdown-panel {
+  position: absolute;
+  top: 100%;
+  left: -1.1rem;
+  min-width: 270px;
+  background-color: var(--ivory);
+  color: var(--ink);
+  border: 1px solid var(--rule-light);
+  border-top: 2px solid var(--gold);
+  padding: 0.5rem 0;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(8px);
+  pointer-events: none;
+  transition: opacity var(--t-fast) var(--ease),
+    transform var(--t-fast) var(--ease),
+    visibility var(--t-fast) ease;
+  z-index: 80;
+}
+
+.dropdown-panel--wide {
+  min-width: 315px;
+}
+
+.dropdown-panel--packages {
+  min-width: 320px;
+}
+
+.nav-item:hover > .dropdown-panel,
+.nav-item:focus-within > .dropdown-panel {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.dropdown-panel .dd-link,
+.dropdown-panel .dd-btn {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.72rem 1.25rem;
+  text-align: left;
+  font-family: var(--font-sans);
+  font-size: 0.85rem;
+  font-weight: 400;
+  line-height: 1.35;
+  letter-spacing: 0;
+  text-transform: none;
+  opacity: 1;
+  color: var(--ink);
+  border-bottom: 1px solid rgba(31, 31, 31, 0.06);
+  transition: background-color var(--t-fast) ease, color var(--t-fast) ease, padding-left var(--t-fast) var(--ease);
+}
+
+.dropdown-panel .dd-link::after {
+  display: none;
+}
+
+.dropdown-panel .dd-link:last-child,
+.dropdown-panel .dd-btn:last-child {
+  border-bottom: none;
+}
+
+.dropdown-panel .dd-link:hover,
+.dropdown-panel .dd-btn:hover {
+  background-color: rgba(11, 31, 59, 0.045);
+  color: var(--navy);
+  padding-left: 1.5rem;
+}
+
+.dd-meta {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-meta);
+  white-space: nowrap;
+}
+
+/* Nested Sub-menu for Custom Furniture (Sofa / Bed / Curtain / Blinds / Invisible Grill / Wallpaper) */
+.dd-group {
+  position: relative;
+}
+
+.dd-group > .dd-btn {
+  border-bottom: 1px solid rgba(31, 31, 31, 0.06);
+}
+
+.dd-subpanel {
+  position: absolute;
+  top: -1px;
+  left: 100%;
+  min-width: 220px;
+  background-color: var(--navy);
+  color: var(--ivory);
+  border: 1px solid var(--rule-dark-strong);
+  border-left: 2px solid var(--gold);
+  padding: 0.45rem 0;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(6px);
+  pointer-events: none;
+  transition: opacity var(--t-fast) var(--ease),
+    transform var(--t-fast) var(--ease),
+    visibility var(--t-fast) ease;
+}
+
+.dd-group:hover > .dd-subpanel,
+.dd-group:focus-within > .dd-subpanel {
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(0);
+  pointer-events: auto;
+}
+
+.dd-subpanel a {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.62rem 1.15rem;
+  font-size: 0.82rem;
+  color: var(--ivory-body);
+  border-bottom: 1px solid rgba(247, 243, 235, 0.08);
+  transition: color var(--t-fast) ease, background-color var(--t-fast) ease, padding-left var(--t-fast) var(--ease);
+}
+
+.dd-subpanel a:last-child {
+  border-bottom: none;
+}
+
+.dd-subpanel a:hover {
+  color: var(--gold);
+  background-color: rgba(247, 243, 235, 0.04);
+  padding-left: 1.4rem;
+}
+
+/* Mobile Nested Menu Accordion */
+.mobile-acc {
+  border-bottom: 1px solid var(--rule-dark);
+}
+
+.mobile-acc > summary {
+  list-style: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding-block: 0.78rem;
+  font-family: var(--font-serif);
+  font-size: clamp(1.7rem, 7vw, 2.5rem);
+  line-height: 1.1;
+  cursor: pointer;
+}
+
+.mobile-acc > summary::-webkit-details-marker {
+  display: none;
+}
+
+.mobile-acc > summary span {
+  font-family: var(--font-mono);
+  font-size: var(--fs-mono);
+  color: var(--gold);
+  letter-spacing: 0.14em;
+}
+
+.mobile-acc__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0 0 0.85rem 0.75rem;
+}
+
+.mobile-acc__list a,
+.mobile-acc__list button {
+  text-align: left;
+  padding: 0.4rem 0;
+  font-size: 0.9rem;
+  color: var(--ivory-body);
+}
+
+.mobile-acc__sub {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold);
+  padding-top: 0.45rem;
+}
+
+/* --------------------------------------------------------------------------
+   02. PACKAGES SECTION — 3 Architectural Tier Cards
+   -------------------------------------------------------------------------- */
+.packages-band {
+  background-color: var(--ivory);
+  border-top: 1px solid var(--rule-light);
+}
+
+.packages-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1.5rem 3rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid var(--rule-strong);
+  margin-bottom: clamp(2.5rem, 5vw, 4rem);
+}
+
+.packages-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(1.25rem, 2.4vw, 2.25rem);
+  align-items: stretch;
+}
+
+.pkg-card {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--rule-light);
+  background-color: var(--ivory);
+  transition: border-color var(--t-fast) ease, transform var(--t-med) var(--ease);
+}
+
+.pkg-card:hover {
+  border-color: var(--navy);
+}
+
+.pkg-card--featured {
+  background-color: var(--navy);
+  color: var(--ivory);
+  border-color: var(--navy);
+  border-top: 3px solid var(--gold);
+}
+
+.pkg-card__img {
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  background-color: rgba(11, 31, 59, 0.06);
+}
+
+.pkg-card__img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.85s var(--ease);
+}
+
+.pkg-card:hover .pkg-card__img img {
+  transform: scale(1.04);
+}
+
+.pkg-card__body {
+  padding: clamp(1.5rem, 2.5vw, 2.15rem);
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 1rem;
+}
+
+.pkg-card__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.75rem;
+}
+
+.pkg-card__tier {
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-meta);
+}
+
+.pkg-card--featured .pkg-card__tier {
+  color: var(--gold);
+}
+
+.pkg-card__price {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  letter-spacing: 0.06em;
+  color: var(--navy);
+  font-weight: 500;
+}
+
+.pkg-card--featured .pkg-card__price {
+  color: var(--gold);
+}
+
+.pkg-card__name {
+  font-family: var(--font-serif);
+  font-size: clamp(1.75rem, 1.35rem + 0.9vw, 2.25rem);
+  font-weight: 400;
+  line-height: 1.08;
+}
+
+.pkg-card__sub {
+  font-size: var(--fs-sm);
+  color: var(--ink-body);
+}
+
+.pkg-card--featured .pkg-card__sub {
+  color: var(--ivory-body);
+}
+
+.pkg-card__list {
+  list-style: none;
+  border-top: 1px solid var(--rule-light);
+  padding-top: 1rem;
+  margin-top: 0.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  font-size: var(--fs-sm);
+  color: var(--ink-body);
+}
+
+.pkg-card--featured .pkg-card__list {
+  border-top-color: var(--rule-dark);
+  color: var(--ivory-body);
+}
+
+.pkg-card__list li {
+  display: flex;
+  gap: 0.65rem;
+  align-items: baseline;
+}
+
+.pkg-card__list li::before {
+  content: '—';
+  color: var(--navy);
+  flex-shrink: 0;
+}
+
+.pkg-card--featured .pkg-card__list li::before {
+  color: var(--gold);
+}
+
+.pkg-card__foot {
+  margin-top: auto;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--rule-light);
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.pkg-card--featured .pkg-card__foot {
+  border-top-color: var(--rule-dark);
+}
+
+.pkg-card__btn {
+  width: 100%;
+  padding: 0.95rem 1.25rem;
+  background-color: var(--navy);
+  color: var(--ivory);
+  font-family: var(--font-mono);
+  font-size: var(--fs-mono);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  transition: background-color var(--t-fast) ease, color var(--t-fast) ease;
+}
+
+.pkg-card__btn:hover {
+  background-color: var(--ink);
+}
+
+.pkg-card--featured .pkg-card__btn {
+  background-color: var(--gold);
+  color: var(--navy);
+}
+
+.pkg-card--featured .pkg-card__btn:hover {
+  background-color: var(--ivory);
+}
+
+/* 6-Step Design Journey Grid (3 × 2 Architectural Elevation) */
+.journey-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 3rem clamp(1.75rem, 3.2vw, 3.25rem);
+  margin-top: 2.5rem;
+}
+
+/* --------------------------------------------------------------------------
+   03. FULL-SCREEN QUOTE & WARDROBE CALCULATOR OVERLAY
+   -------------------------------------------------------------------------- */
+.quote-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  background-color: var(--ivory);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(18px);
+  transition: opacity var(--t-med) var(--ease), transform var(--t-med) var(--ease);
+}
+
+.quote-modal.is-open {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+
+.qm-header {
+  flex-shrink: 0;
+  height: 68px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: var(--gutter);
+  border-bottom: 1px solid var(--rule-light);
+  background-color: var(--ivory);
+}
+
+.qm-brand {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.75rem;
+}
+
+/* Stepper Bar (BHK → ROOMS → WARDROBE → FINISH & CORE → PACKAGE → ESTIMATE) */
+.qm-stepper {
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  border-bottom: 1px solid var(--rule-light);
+  background-color: rgba(11, 31, 59, 0.025);
+}
+
+.qm-phase {
+  position: relative;
+  padding: 0.85rem 0.5rem;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-meta);
+  transition: color var(--t-fast) ease;
+}
+
+.qm-phase::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background-color: var(--gold);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--t-med) var(--ease);
+}
+
+.qm-phase.is-done {
+  color: var(--navy);
+}
+
+.qm-phase.is-done::after {
+  transform: scaleX(1);
+  background-color: var(--navy);
+}
+
+.qm-phase.is-active {
+  color: var(--navy);
+  font-weight: 500;
+}
+
+.qm-phase.is-active::after {
+  transform: scaleX(1);
+  background-color: var(--gold);
+}
+
+.qm-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: clamp(1.5rem, 3.2vw, 2.5rem) var(--gutter);
+}
+
+.qm-container {
+  max-width: 780px;
+  margin-inline: auto;
+}
+
+.qm-container--wide {
+  max-width: 1020px;
+}
+
+.qm-title {
+  font-family: var(--font-serif);
+  font-size: clamp(2rem, 1.45rem + 2vw, 3.1rem);
+  font-weight: 400;
+  line-height: 1.08;
+  text-align: center;
+  color: var(--ink);
+  margin-bottom: 0.6rem;
+}
+
+.qm-sub {
+  text-align: center;
+  font-size: var(--fs-sm);
+  color: var(--ink-meta);
+  margin-bottom: 1.25rem;
+}
+
+.qm-notice {
+  border: 1px solid var(--gold);
+  background-color: rgba(219, 182, 106, 0.14);
+  color: var(--navy);
+  padding: 0.7rem 1rem;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: 1.65rem;
+}
+
+/* Radio Option Rows (BHK / Height) */
+.qm-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.qm-option-card {
+  border: 1px solid var(--rule-light);
+  background-color: var(--ivory);
+  transition: border-color var(--t-fast) ease, background-color var(--t-fast) ease;
+}
+
+.qm-option-card.is-selected {
+  border-color: var(--navy);
+  background-color: rgba(11, 31, 59, 0.035);
+}
+
+.qm-radio-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.92rem 1.25rem;
+  text-align: left;
+}
+
+.qm-radio-left {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.qm-dot {
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--rule-strong);
+  position: relative;
+  flex-shrink: 0;
+  transition: border-color var(--t-fast) ease;
+}
+
+.qm-option-card.is-selected .qm-dot,
+.qm-pick-card.is-selected .qm-dot {
+  border-color: var(--navy);
+}
+
+.qm-option-card.is-selected .qm-dot::after,
+.qm-pick-card.is-selected .qm-dot::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  background-color: var(--gold);
+}
+
+.qm-radio-label {
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.qm-sub-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem;
+  padding: 0 1.35rem 1.25rem;
+}
+
+.qm-sub-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.95rem 1.1rem;
+  text-align: left;
+  border: 1px solid var(--rule-light);
+  background-color: var(--ivory);
+  transition: border-color var(--t-fast) ease, background-color var(--t-fast) ease;
+}
+
+.qm-sub-btn.is-selected {
+  border-color: var(--navy);
+  background-color: var(--navy);
+  color: var(--ivory);
+}
+
+.qm-sub-btn small {
+  display: block;
+  font-size: 0.76rem;
+  opacity: 0.72;
+}
+
+/* Room Stepper Rows */
+.qm-stepper-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.1rem 1.35rem;
+  border: 1px solid var(--rule-light);
+  background-color: var(--ivory);
+}
+
+.qm-room-info strong {
+  display: block;
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.qm-room-info span {
+  font-size: 0.8rem;
+  color: var(--ink-meta);
+}
+
+.qm-counter {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.qm-counter button {
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--rule-strong);
+  color: var(--navy);
+  font-size: 1.1rem;
+  display: grid;
+  place-items: center;
+  transition: background-color var(--t-fast) ease, color var(--t-fast) ease;
+}
+
+.qm-counter button:hover:not(:disabled) {
+  background-color: var(--navy);
+  color: var(--ivory);
+  border-color: var(--navy);
+}
+
+.qm-counter button:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.qm-counter output {
+  min-width: 24px;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+  color: var(--ink);
+}
+
+/* Visual Pick Cards (Wardrobe Type, Finish, Core Material, Package) */
+.qm-cards-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+.qm-cards-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+.qm-pick-card {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  border: 1px solid var(--rule-light);
+  background-color: var(--ivory);
+  transition: border-color var(--t-fast) ease, background-color var(--t-fast) ease;
+}
+
+.qm-pick-card:hover {
+  border-color: var(--rule-strong);
+}
+
+.qm-pick-card.is-selected {
+  border-color: var(--navy);
+  border-top: 3px solid var(--gold);
+  background-color: rgba(11, 31, 59, 0.03);
+}
+
+.qm-pick-card__head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1.15rem 1.25rem 0.75rem;
+}
+
+.qm-pick-card__title {
+  font-family: var(--font-serif);
+  font-size: 1.45rem;
+  line-height: 1.1;
+  color: var(--ink);
+}
+
+.qm-pick-card__img {
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  background-color: rgba(11, 31, 59, 0.05);
+}
+
+.qm-pick-card__img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.qm-pick-card__body {
+  padding: 1rem 1.25rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  font-size: 0.84rem;
+  color: var(--ink-body);
+}
+
+.qm-pick-meta {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 0.55rem;
+  border-top: 1px solid var(--rule-light);
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--navy);
+}
+
+.qm-check-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin-top: 0.35rem;
+  font-size: 0.8rem;
+}
+
+.qm-check-list li::before {
+  content: '✓  ';
+  color: var(--navy);
+  font-weight: 600;
+}
+
+/* Lead Capture Form */
+.qm-form-grid {
+  max-width: 520px;
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+}
+
+.qm-field label {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--ink-meta);
+  margin-bottom: 0.35rem;
+}
+
+.qm-field input,
+.qm-field select {
+  width: 100%;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--rule-strong);
+  background-color: var(--ivory);
+  color: var(--ink);
+  font-size: 0.96rem;
+}
+
+.qm-field input:focus,
+.qm-field select:focus {
+  outline: none;
+  border-color: var(--navy);
+}
+
+.qm-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  font-size: 0.86rem;
+  color: var(--ink-body);
+  cursor: pointer;
+}
+
+.qm-checkbox input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--navy);
+}
+
+/* Result Breakdown Screen */
+.qm-result-hero {
+  background-color: var(--navy);
+  color: var(--ivory);
+  padding: clamp(1.75rem, 3.5vw, 2.75rem);
+  border-top: 3px solid var(--gold);
+  margin-bottom: 1.75rem;
+  text-align: center;
+}
+
+.qm-result-range {
+  font-family: var(--font-serif);
+  font-size: clamp(2.4rem, 1.8rem + 2.6vw, 4rem);
+  line-height: 1.05;
+  color: var(--gold);
+  margin-block: 0.5rem 0.65rem;
+}
+
+.qm-breakdown {
+  border-top: 1px solid var(--rule-strong);
+  margin-bottom: 1.75rem;
+}
+
+.qm-breakdown__row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  padding-block: 0.9rem;
+  border-bottom: 1px solid var(--rule-light);
+  font-size: var(--fs-sm);
+}
+
+.qm-breakdown__row strong {
+  font-family: var(--font-mono);
+  color: var(--navy);
+  font-weight: 500;
+}
+
+.qm-result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.85rem;
+  justify-content: center;
+}
+
+/* Sticky Calculator Footer Bar */
+.qm-footer {
+  flex-shrink: 0;
+  height: 74px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: var(--gutter);
+  border-top: 1px solid var(--rule-strong);
+  background-color: var(--ivory);
+}
+
+.qm-err {
+  color: var(--navy);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+  text-align: center;
+  margin-top: 1rem;
+  min-height: 1.2em;
+}
+
+/* Owner Saved Quotes Vault Drawer */
+.vault-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 130;
+  display: flex;
+  justify-content: flex-end;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--t-med) var(--ease);
+}
+
+.vault-modal.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.vault-scrim {
+  position: absolute;
+  inset: 0;
+  background-color: rgba(11, 31, 59, 0.72);
+}
+
+.vault-panel {
+  position: relative;
+  z-index: 1;
+  width: min(720px, 100vw);
+  height: 100%;
+  background-color: var(--ivory);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  transform: translateX(30px);
+  transition: transform var(--t-med) var(--ease);
+}
+
+.vault-modal.is-open .vault-panel {
+  transform: translateX(0);
+}
+
+.vault-entry {
+  border: 1px solid var(--rule-light);
+  padding: 1.15rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  font-size: 0.84rem;
+}
+
+/* Hero CTA emphasis pair */
+.hero__cta-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.88rem 1.65rem;
+  background-color: var(--gold);
+  color: var(--navy);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  transition: background-color var(--t-fast) ease, color var(--t-fast) ease;
+}
+
+.hero__cta-primary:hover {
+  background-color: var(--ivory);
+  color: var(--navy);
+}
+
+/* Ensure hero bottom spacing accommodates wrapped headline + primary quote CTA cleanly */
+.hero__h1 {
+  max-width: 17ch;
+}
+
+.nav-links > a {
+  display: inline-flex;
+  align-items: center;
+  height: auto;
+  padding-block: 0.25rem;
+}
+
+.nav-links > a.nav-inquire {
+  height: auto;
+  padding-block: 0.25rem;
+}
+
+/* Fix mobile menu scrolling on tall expanded dropdown accordions */
+.mobile-sheet__nav {
+  overflow-y: auto;
+  max-height: 64vh;
+  padding-right: 0.25rem;
+}
+
+/* Responsive */
+@media (max-width: 1080px) {
+  .packages-grid,
+  .qm-cards-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .journey-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 860px) {
+  .packages-grid,
+  .qm-cards-2,
+  .qm-cards-3,
+  .qm-sub-options,
+  .journey-grid {
+    grid-template-columns: 1fr;
+  }
+  .qm-stepper {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
