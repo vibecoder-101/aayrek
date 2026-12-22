@@ -76,7 +76,10 @@
 
   function getRoomMax(roomId) {
     const bhk = getBhk();
-    return Number(bhk.rooms[roomId] ?? 0);
+    const base = Number(bhk.rooms[roomId] ?? 0);
+    /* Bedrooms are strictly capped at the selected BHK count;
+       all other rooms allow up to +1 extra for utility / powder / second lounge needs. */
+    return roomId === 'bedroom' ? base : base + 1;
   }
 
   function getBhkLabel() {
@@ -97,8 +100,9 @@
   function clampRoomsToBhk() {
     const bhk = getBhk();
     C.roomDefs.forEach((r) => {
-      const max = Number(bhk.rooms[r.id] ?? 0);
-      state.rooms[r.id] = Math.min(max, Math.max(0, state.rooms[r.id] ?? max));
+      const def = Number(bhk.rooms[r.id] ?? 0);
+      const max = getRoomMax(r.id);
+      state.rooms[r.id] = Math.min(max, Math.max(0, state.rooms[r.id] ?? def));
     });
     const maxBeds = Number(state.rooms.bedroom || 0);
     state.wardrobeCount = Math.min(maxBeds, Math.max(0, state.wardrobeCount));
@@ -388,19 +392,19 @@
       html = `
         <p class="cp-kicker">Step 02 of 05 · Home Interiors</p>
         <h1 class="cp-title">Confirm rooms to design</h1>
-        <p class="cp-sub">Pre-set for your <strong>${getBhkLabel()}</strong>. Reduce any room you don’t need — counts cannot exceed your home’s limit.</p>
+        <p class="cp-sub">Pre-set for your <strong>${getBhkLabel()}</strong>. Bedrooms are capped at <strong>${bhk.rooms.bedroom}</strong>; all other rooms allow up to <strong>+1 extra</strong>.</p>
         <div class="cp-stack">
           ${C.roomDefs
             .map((r) => {
-              const max = Number(bhk.rooms[r.id] ?? 0);
+              const max = getRoomMax(r.id);
               const count = Math.min(max, Math.max(0, state.rooms[r.id] ?? 0));
-              if (max === 0) return '';
+              const isBed = r.id === 'bedroom';
               return `
                 <div class="cp-room-row ${count === 0 ? 'is-zero' : ''} ${count === max ? 'is-at-max' : ''}">
                   <div class="cp-room-info">
                     <strong>
                       ${r.label}
-                      <span class="cp-cap-tag">Max ${max}</span>
+                      <span class="cp-cap-tag">${isBed ? `Max ${max} · BHK Cap` : `Max ${max}`}</span>
                     </strong>
                     <span>${r.note}</span>
                   </div>
@@ -413,7 +417,7 @@
             })
             .join('')}
         </div>
-        <p class="cp-limit-note">Room caps match ${bhk.label} floor plan (${bhk.rooms.bedroom} bedroom limit). Need a custom layout? Mention it in Step 4.</p>
+        <p class="cp-limit-note">Bedrooms stay fixed to ${bhk.label} (max ${bhk.rooms.bedroom}). Living, Kitchen, Bathroom &amp; Dining allow +1 over default.</p>
         <p class="cp-err" id="cpErr" role="alert"></p>`;
     }
 
