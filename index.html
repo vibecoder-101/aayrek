@@ -20,9 +20,9 @@
     href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="styles/tokens.css?v=3" />
-  <link rel="stylesheet" href="styles/main.css?v=3" />
-  <link rel="stylesheet" href="styles/calculator.css?v=3" />
+  <link rel="stylesheet" href="styles/tokens.css?v=4" />
+  <link rel="stylesheet" href="styles/main.css?v=4" />
+  <link rel="stylesheet" href="styles/calculator.css?v=4" />
   <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -65,9 +65,9 @@
               <span>Home Interiors</span>
               <span class="dd-meta">Full Home</span>
             </a>
-            <a href="#transformation" class="dd-link" role="menuitem">
+            <a href="#process" class="dd-link" role="menuitem" data-disc-jump="1">
               <span>Home Renovation</span>
-              <span class="dd-meta">Before / After</span>
+              <span class="dd-meta">Turnkey</span>
             </a>
             <button type="button" class="dd-btn" role="menuitem" data-open-quote>
               <span>Modular Kitchen &amp; Wardrobe</span>
@@ -156,7 +156,7 @@
         <summary>Our Services <span>02 ▾</span></summary>
         <div class="mobile-acc__list">
           <a href="#process">Home Interiors</a>
-          <a href="#transformation">Home Renovation</a>
+          <a href="#process">Home Renovation</a>
           <button type="button" data-open-quote>Modular Kitchen &amp; Wardrobe →</button>
           <p class="mobile-acc__sub">Custom Furniture</p>
           <a href="#consultation">Sofa · Bed · Curtain</a>
@@ -212,7 +212,6 @@
             <button type="button" class="hero__cta-primary" data-open-quote>
               Calculate Your Quote →
             </button>
-            <a href="#works" class="text-action" style="color:var(--ivory);">Selected Works →</a>
           </div>
         </div>
 
@@ -277,119 +276,7 @@
       </div>
     </section>
 
-    <!-- 04. SELECTED WORKS — Plates / Index Dual View -->
-    <section class="works-band band--ivory" id="works" aria-labelledby="worksHeading">
-      <div class="wrap">
-        <div class="works-head reveal">
-          <h2 class="works-head__title" id="worksHeading">Selected Work</h2>
-          <span class="mono mono--muted" id="worksCount">06 Projects · 2025—2026</span>
-        </div>
-
-        <div class="works-controls reveal">
-          <div class="filter-row" role="group" aria-label="Filter projects">
-            <button type="button" class="filter-btn is-active" data-filter="all" aria-pressed="true">All</button>
-            <button type="button" class="filter-btn" data-filter="residences" aria-pressed="false">Residences</button>
-            <button type="button" class="filter-btn" data-filter="kitchens" aria-pressed="false">Kitchens</button>
-            <button type="button" class="filter-btn" data-filter="wardrobes" aria-pressed="false">Wardrobes</button>
-            <button type="button" class="filter-btn" data-filter="renovations" aria-pressed="false">Renovations</button>
-          </div>
-
-          <div class="view-toggle" role="group" aria-label="Toggle layout view">
-            <button type="button" class="is-active" data-view="plates" aria-pressed="true">Plates</button>
-            <span class="view-toggle__sep" aria-hidden="true">/</span>
-            <button type="button" data-view="index" aria-pressed="false">Index</button>
-          </div>
-        </div>
-
-        <div class="plates-grid" id="platesGrid"></div>
-
-        <div class="index-view" id="indexView" aria-label="Project archive index">
-          <div class="index-header mono mono--muted">
-            <span>No.</span>
-            <span>Residence</span>
-            <span>Locality</span>
-            <span>Area</span>
-            <span>Scope</span>
-            <span>Year</span>
-            <span></span>
-          </div>
-          <div id="indexRows"></div>
-        </div>
-      </div>
-
-      <div class="hover-plate" id="hoverPlate" aria-hidden="true">
-        <img id="hoverPlateImg" src="assets/images/project-villa.jpg" alt="" />
-      </div>
-    </section>
-
-    <!-- 05. FULL-BLEED BEFORE / AFTER ARCHITECTURAL REVEAL -->
-    <section class="reveal-band" id="transformation" aria-labelledby="transformHeading">
-      <div class="wrap">
-        <div class="reveal-head reveal">
-          <div class="reveal-head__left">
-            <p class="mono mono--muted" style="margin-bottom:0.7rem;">Site Documentation</p>
-            <h2 class="serif" id="transformHeading" style="font-size:var(--fs-h2);">Raw Shell to Handover</h2>
-          </div>
-          <p class="reveal-head__right">
-            Kokapet high-rise living room photographed from the identical camera
-            axis before civil mobilization and on completion day, 14 weeks later.
-            Drag the brass rule horizontally to inspect the build.
-          </p>
-        </div>
-      </div>
-
-      <div class="curtain reveal" id="curtain" style="--split: 50%;">
-        <img
-          src="assets/images/before-shell.jpg"
-          alt="Unfinished bare-shell concrete living room prior to renovation"
-          loading="lazy"
-        />
-        <div class="curtain__after">
-          <img
-            src="assets/images/after-finished.jpg"
-            alt="Completed living room with fluted walnut media wall, limewash walls, travertine table, and bouclé sectional"
-            loading="lazy"
-          />
-        </div>
-        <span class="curtain__tag curtain__tag--a">Fig. A — Shell</span>
-        <span class="curtain__tag curtain__tag--b">Fig. B — Built</span>
-        <div class="curtain__line" aria-hidden="true">
-          <div class="curtain__grip"></div>
-        </div>
-        <input
-          type="range"
-          min="5"
-          max="95"
-          value="50"
-          class="curtain__input"
-          id="curtainRange"
-          aria-label="Slide to compare bare shell and completed residence"
-        />
-      </div>
-
-      <div class="wrap">
-        <dl class="curtain-specs reveal">
-          <div>
-            <dt>Location</dt>
-            <dd>Kokapet, Hyderabad · 2,900 sq.ft</dd>
-          </div>
-          <div>
-            <dt>Civil &amp; MEP</dt>
-            <dd>Concealed AC, wiring, screed levelling, oak flooring</dd>
-          </div>
-          <div>
-            <dt>Millwork &amp; Finish</dt>
-            <dd>Limewash walls, fluted walnut, Roman travertine</dd>
-          </div>
-          <div>
-            <dt>Schedule</dt>
-            <dd>14 weeks, fixed milestone BOQ</dd>
-          </div>
-        </dl>
-      </div>
-    </section>
-
-    <!-- 06. MATERIAL SPECIFICATION SHEET (NAVY) -->
+    <!-- 04. MATERIAL SPECIFICATION SHEET (NAVY) -->
     <section class="band band--navy" id="materials" aria-labelledby="materialsHeading">
       <div class="wrap materials-spread reveal">
         <div class="materials-spread__plate">
@@ -484,30 +371,7 @@
       </div>
     </section>
 
-    <!-- 08. CLIENT REFLECTIONS — Editorial Split Feature -->
-    <section class="reflections-band" id="reflections" aria-label="Client reflections">
-      <div class="wrap reflections-grid reveal">
-        <div class="reflections__media">
-          <img id="refImg" src="assets/images/hero-living.jpg" alt="Jubilee Hills Pavilion completed double-height living room" loading="lazy" />
-        </div>
-        <div class="reflections__body">
-          <p class="mono mono--muted" id="refCount">Client Note · 01 / 03</p>
-          <blockquote class="reflections__quote" id="refQuote"></blockquote>
-          <div class="reflections__foot">
-            <div>
-              <p class="reflections__author" id="refAuthor"></p>
-              <p class="mono mono--muted" id="refMeta"></p>
-            </div>
-            <div class="reflections__nav">
-              <button type="button" id="refPrev">Prev</button>
-              <button type="button" id="refNext">Next</button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 09. COMMISSION BRIEF + ARCHITECTURAL FOOTER -->
+    <!-- 08. COMMISSION BRIEF + ARCHITECTURAL FOOTER -->
     <section class="closing-band" id="consultation" aria-labelledby="consultHeading">
       <div class="wrap">
         <div class="commission-grid">
@@ -624,7 +488,7 @@
             <ul>
               <li><a href="#packages">Packages</a></li>
               <li><a href="#journey">Design Journey</a></li>
-              <li><a href="#works">Selected Work</a></li>
+              <li><a href="#materials">Materials</a></li>
               <li><button type="button" data-open-quote style="color:var(--gold);text-align:left;">Calculate Quote →</button></li>
             </ul>
           </div>
@@ -664,19 +528,7 @@
     </section>
   </main>
 
-  <!-- 10. MONOGRAPH SHEET -->
-  <div class="monograph" id="monograph" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="monoHead">
-    <div class="monograph__scrim" id="monoScrim"></div>
-    <div class="monograph__panel">
-      <div class="monograph__bar">
-        <span class="mono mono--muted" id="monoHead">Project Monograph</span>
-        <button type="button" class="monograph__close" id="monoClose">Close ×</button>
-      </div>
-      <div class="monograph__content" id="monoContent"></div>
-    </div>
-  </div>
-
-  <!-- 11. QUOTE & WARDROBE CALCULATOR OVERLAY (Livspace-Inspired Flow) -->
+  <!-- 10. QUOTE & WARDROBE CALCULATOR OVERLAY (Livspace-Inspired Flow) -->
   <div class="quote-modal" id="quoteModal" role="dialog" aria-modal="true" aria-hidden="true" aria-label="Home Interior Quote Calculator">
     <div class="qm-header">
       <div class="qm-brand">
@@ -730,9 +582,10 @@
   <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/ScrollTrigger.min.js" defer></script>
-  <script src="scripts/data.js?v=3" defer></script>
-  <script src="scripts/app.js?v=3" defer></script>
-  <script src="scripts/calculator.js?v=3" defer></script>
-  <script src="scripts/motion.js?v=3" defer></script>
+  <script src="scripts/data.js?v=4" defer></script>
+  <script src="scripts/journey-art.js?v=4" defer></script>
+  <script src="scripts/app.js?v=4" defer></script>
+  <script src="scripts/calculator.js?v=4" defer></script>
+  <script src="scripts/motion.js?v=4" defer></script>
 </body>
 </html>

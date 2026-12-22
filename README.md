@@ -14,15 +14,12 @@ Editorial interior design and turnkey execution website built for **AAYREK Inter
 ## Highlights
 - **Navigation with nested dropdowns:** `Home`, `Our Services ▾` (including nested `Custom Furniture ▸`: Sofa, Bed, Curtain, Blinds, Invisible Grill, Wallpaper), `Packages ▾`, `Design Journey ▾` (6 steps), and `Inquire`.
 - **Three Signature Packages (`#packages`):** `Essential Living` (`₹₹`), `Signature Residence` (`₹₹₹`, featured), and `Atelier Reserve` (`₹₹₹₹`), each launching the calculator pre-loaded to that tier.
-- **6-Step Design Journey (`#journey`):** Home Visit & Introduction → Select Package & Get Quote → Design & Customization → Factory Production & Prep → Site Execution & Supervision → Quality Audit & Handover.
+- **6-Step Illustrated Design Journey (`#journey`, `scripts/journey-art.js`):** Animated line-art SVG illustrations (Home Visit & Introduction → Select Package & Get Quote → Design & Customization → Factory Production & Prep → Site Execution & Supervision → Quality Audit & Handover) with stroke-draw reveals and subtle continuous micro-animations.
 - **Livspace-Inspired Quote & Wardrobe Calculator (`scripts/calculator.js`):** 8-step modal flow (BHK + Small/Large → Rooms stepper → Wardrobe height & count → Sliding/Swing → Finish → Finish-filtered Core Material → Package → Lead capture) outputting an itemized indicative estimate with one-click WhatsApp brief, `.txt` download, and email handoff.
 - **Owner Saved Quotes Vault:** Local-storage persistence accessible from `Saved Quotes` in the footer with full configuration details and one-click CSV export (ready to connect to Supabase/Google Sheets for cloud sync).
-- **Dual-mode portfolio (`Plates` / `Index`):** Asymmetric magazine plate spreads plus a Swiss archive ledger with cursor-tracked floating preview images.
-- **Full-bleed Before / After reveal:** Pixel-aligned concrete shell to finished turnkey living room slider with scroll-linked curtain preview and full drag/keyboard control.
-- **Monograph Sheet:** Room-by-room gallery, materials, timeline, and `Next:` project traversal.
 - **Material Specification Library:** Interactive `MAT-01`–`MAT-05` finish ledger on Midnight Navy tailored to Hyderabad climate durability.
 - **Printed-dossier Commission Brief:** 4-step qualifying brief flowing seamlessly into the footer with pre-filled WhatsApp handoff.
-- **Scroll Choreography (`scripts/motion.js`):** Lenis inertial smooth scroll synchronized with GSAP 3.12 + ScrollTrigger — masked descender-safe line reveals, aperture `clip-path` shutters, internal parallax with 7% bleed protection, multi-plane asymmetric plate depth, drafting-line hairlines, brass reading-elevation progress bar, active nav tracking, and full `prefers-reduced-motion` fallback.
+- **Scroll Choreography (`scripts/motion.js`):** Lenis inertial smooth scroll synchronized with GSAP 3.12 + ScrollTrigger — masked descender-safe line reveals, aperture `clip-path` shutters, internal parallax with 7% bleed protection, drafting-line hairlines, brass reading-elevation progress bar, active nav tracking, and full `prefers-reduced-motion` fallback.
 
 ## Local Preview
 No build step required. Serve the root folder with any static server:

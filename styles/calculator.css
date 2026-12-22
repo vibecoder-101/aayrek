@@ -444,12 +444,153 @@
   background-color: var(--ivory);
 }
 
-/* 6-Step Design Journey Grid (3 × 2 Architectural Elevation) */
+/* 6-Step Illustrated Design Journey (Line-art animation cards) */
 .journey-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 3rem clamp(1.75rem, 3.2vw, 3.25rem);
-  margin-top: 2.5rem;
+  gap: clamp(2.5rem, 4.5vw, 3.75rem) clamp(1.5rem, 3vw, 2.75rem);
+  margin-top: 3rem;
+}
+
+.j-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 1.5rem 1.25rem 1.75rem;
+  border-bottom: 1px solid var(--rule-light);
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 0.65s var(--ease), transform 0.65s var(--ease), border-color var(--t-fast) ease, background-color var(--t-fast) ease;
+}
+
+.j-card.is-drawn {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.j-card:hover {
+  border-bottom-color: var(--gold);
+  background-color: rgba(11, 31, 59, 0.02);
+}
+
+.j-card--action {
+  width: 100%;
+  cursor: pointer;
+}
+
+.j-art {
+  width: 100%;
+  max-width: 260px;
+  margin-bottom: 1.25rem;
+}
+
+.j-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+
+.j-draw {
+  transition: stroke-dashoffset 1.1s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.j-step-label {
+  font-family: var(--font-serif);
+  font-size: clamp(1.22rem, 1.05rem + 0.4vw, 1.45rem);
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--navy);
+  margin-bottom: 0.55rem;
+}
+
+.j-step-desc {
+  font-size: 0.84rem;
+  line-height: 1.6;
+  color: var(--ink-body);
+  max-width: 34ch;
+}
+
+.j-step-cta {
+  margin-top: 0.85rem;
+  color: var(--navy);
+  border-bottom: 1px solid var(--gold);
+  padding-bottom: 0.2rem;
+}
+
+/* Subtle Continuous Micro-Animations */
+@keyframes jPulse {
+  0%, 100% { transform: scale(1); opacity: 0.24; }
+  50% { transform: scale(1.26); opacity: 0.08; }
+}
+
+@keyframes jFloat {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-5px); }
+}
+
+@keyframes jSway {
+  0%, 100% { transform: rotate(-3deg); }
+  50% { transform: rotate(3deg); }
+}
+
+@keyframes jScan {
+  0%, 100% { transform: translateX(0px); }
+  50% { transform: translateX(184px); }
+}
+
+@keyframes jBubble {
+  0%, 100% { transform: translateX(-5px); }
+  50% { transform: translateX(5px); }
+}
+
+@keyframes jKeyTilt {
+  0%, 100% { transform: rotate(-2deg); }
+  50% { transform: rotate(2.5deg); }
+}
+
+.j-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: jPulse 2.8s ease-in-out infinite;
+}
+
+.j-float-card {
+  animation: jFloat 3.6s ease-in-out infinite;
+}
+
+.j-bob-slow {
+  animation: jFloat 4.2s ease-in-out infinite;
+}
+
+.j-sway {
+  transform-origin: 150px 38px;
+  animation: jSway 3.4s ease-in-out infinite;
+}
+
+.j-scan {
+  animation: jScan 4.8s ease-in-out infinite;
+}
+
+.j-bubble {
+  animation: jBubble 3s ease-in-out infinite;
+}
+
+.j-key-tilt {
+  transform-origin: 182px 70px;
+  animation: jKeyTilt 4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .j-card {
+    opacity: 1;
+    transform: none;
+  }
+  .j-pulse, .j-float-card, .j-bob-slow, .j-sway, .j-scan, .j-bubble, .j-key-tilt {
+    animation: none !important;
+  }
 }
 
 /* --------------------------------------------------------------------------

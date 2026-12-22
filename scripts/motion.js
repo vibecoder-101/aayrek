@@ -2,8 +2,8 @@
    AAYREK INTERIORS — Awwwards-Grade Architectural Motion Engine
    Stack: Lenis smooth inertia + GSAP 3.12 + ScrollTrigger
    Principles: Weighted physics, aperture clip-path reveals, internal parallax,
-               masked typographic lines, drafting hairlines, scroll-driven
-               before/after curtain preview, zero CLS, full reduced-motion.
+               masked typographic lines, drafting hairlines, zero CLS, and
+               full reduced-motion support.
    ========================================================================== */
 (function () {
   'use strict';
@@ -14,7 +14,6 @@
   const hasLenis = typeof window.Lenis !== 'undefined';
 
   let lenis = null;
-  let userTouchedCurtain = false;
 
   /* Safe public bridge consumed by app.js */
   const bridge = {
@@ -241,8 +240,6 @@
      ------------------------------------------------------------------------ */
   const displaySelectors = [
     '.studio-spread__statement',
-    '.works-head__title',
-    '#transformHeading',
     '#materialsHeading',
     '#packagesHeading',
     '#disciplinesHeading',
@@ -273,7 +270,7 @@
      7. Aperture Clip-Path Reveals + Continuous Internal Image Parallax
      ------------------------------------------------------------------------ */
   const apertureContainers = gsap.utils.toArray(
-    '.studio-spread__plate figure, .plate__img-wrap, .materials-spread__plate figure, .reflections__media, .disc-plate'
+    '.studio-spread__plate figure, .materials-spread__plate figure, .disc-plate'
   );
 
   apertureContainers.forEach((wrap) => {
@@ -332,42 +329,10 @@
     }
   });
 
-  /* Differential multi-plane parallax across asymmetric Selected Work plates (Desktop only) */
-  if (!isTouch) {
-    const mm = gsap.matchMedia();
-    mm.add('(min-width: 861px)', () => {
-      const floatOffsets = [
-        { sel: '.plate--b', from: 54, to: -48 },
-        { sel: '.plate--c', from: 32, to: -32 },
-        { sel: '.plate--d', from: 48, to: -42 },
-        { sel: '.plate--e', from: 36, to: -30 },
-        { sel: '.plate--f', from: -18, to: 36 },
-      ];
-      floatOffsets.forEach(({ sel, from, to }) => {
-        const el = document.querySelector(sel);
-        if (!el) return;
-        gsap.fromTo(
-          el,
-          { y: from },
-          {
-            y: to,
-            ease: 'none',
-            scrollTrigger: {
-              trigger: el,
-              start: 'top bottom',
-              end: 'bottom top',
-              scrub: 0.9,
-            },
-          }
-        );
-      });
-    });
-  }
-
   /* ------------------------------------------------------------------------
      8. Drafting-Line Hairline Drawing + Staggered Ruled Ledgers
      ------------------------------------------------------------------------ */
-  const ruleTargets = gsap.utils.toArray('.fig-caption, .works-head, .process-block, .mat-index, .disc-list, .ledger');
+  const ruleTargets = gsap.utils.toArray('.fig-caption, .process-block, .mat-index, .disc-list, .ledger');
   ruleTargets.forEach((el) => {
     el.classList.add('rule-animate');
     ScrollTrigger.create({
@@ -403,45 +368,12 @@
 
   staggerGroup('.ledger', '.ledger__row', 14, 0.07);
   staggerGroup('.packages-grid', '.pkg-card', 24, 0.09);
-  staggerGroup('.journey-grid', 'article', 24, 0.075);
   staggerGroup('.mat-index', '.mat-btn', 14, 0.055);
   staggerGroup('.disc-list', '.disc-row', 16, 0.055);
-  staggerGroup('.curtain-specs', ':scope > div', 18, 0.07);
   staggerGroup('.commission__contact', ':scope > div', 12, 0.06);
 
   /* ------------------------------------------------------------------------
-     9. Scroll-Linked Before / After Curtain Sweep (#transformation)
-     ------------------------------------------------------------------------ */
-  const curtain = document.getElementById('curtain');
-  const curtainRange = document.getElementById('curtainRange');
-
-  if (curtain && curtainRange) {
-    const claimManual = () => {
-      userTouchedCurtain = true;
-    };
-    curtainRange.addEventListener('pointerdown', claimManual, { once: true });
-    curtainRange.addEventListener('input', claimManual, { once: true });
-
-    const proxy = { split: 78 };
-    gsap.to(proxy, {
-      split: 46,
-      ease: 'none',
-      scrollTrigger: {
-        trigger: curtain,
-        start: 'top 82%',
-        end: 'center 46%',
-        scrub: 0.65,
-        onUpdate: () => {
-          if (userTouchedCurtain) return;
-          curtain.style.setProperty('--split', `${proxy.split.toFixed(2)}%`);
-          curtainRange.value = String(Math.round(proxy.split));
-        },
-      },
-    });
-  }
-
-  /* ------------------------------------------------------------------------
-     10. Subtle Plate Velocity Refresh After Fonts / Images Settle
+     9. Subtle Plate Velocity Refresh After Fonts / Images Settle
      ------------------------------------------------------------------------ */
   window.addEventListener('load', () => ScrollTrigger.refresh());
   if (document.fonts && document.fonts.ready) {
