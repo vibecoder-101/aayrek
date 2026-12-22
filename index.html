@@ -20,9 +20,9 @@
     href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="styles/tokens.css?v=4" />
-  <link rel="stylesheet" href="styles/main.css?v=4" />
-  <link rel="stylesheet" href="styles/calculator.css?v=4" />
+  <link rel="stylesheet" href="styles/tokens.css?v=5" />
+  <link rel="stylesheet" href="styles/main.css?v=5" />
+  <link rel="stylesheet" href="styles/calculator.css?v=5" />
   <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -69,10 +69,10 @@
               <span>Home Renovation</span>
               <span class="dd-meta">Turnkey</span>
             </a>
-            <button type="button" class="dd-btn" role="menuitem" data-open-quote>
+            <a href="calculator.html" class="dd-link" role="menuitem">
               <span>Modular Kitchen &amp; Wardrobe</span>
               <span class="dd-meta">Calculate →</span>
-            </button>
+            </a>
             <div class="dd-group">
               <button type="button" class="dd-btn" aria-haspopup="true">
                 <span>Custom Furniture</span>
@@ -122,7 +122,7 @@
           </button>
           <div class="dropdown-panel dropdown-panel--wide" role="menu">
             <a href="#journey" class="dd-link" role="menuitem"><span>01 · Home Visit &amp; Introduction</span><span class="dd-meta">Site Visit</span></a>
-            <button type="button" class="dd-btn" role="menuitem" data-open-quote><span>02 · Select Package &amp; Get Quote</span><span class="dd-meta">Calculator</span></button>
+            <a href="calculator.html" class="dd-link" role="menuitem"><span>02 · Select Package &amp; Get Quote</span><span class="dd-meta">Calculator</span></a>
             <a href="#journey" class="dd-link" role="menuitem"><span>03 · Design &amp; Customization</span><span class="dd-meta">3D &amp; Tray</span></a>
             <a href="#journey" class="dd-link" role="menuitem"><span>04 · Factory Production &amp; Prep</span><span class="dd-meta">CNC Build</span></a>
             <a href="#journey" class="dd-link" role="menuitem"><span>05 · Site Execution</span><span class="dd-meta">Turnkey</span></a>
@@ -157,7 +157,7 @@
         <div class="mobile-acc__list">
           <a href="#process">Home Interiors</a>
           <a href="#process">Home Renovation</a>
-          <button type="button" data-open-quote>Modular Kitchen &amp; Wardrobe →</button>
+          <a href="calculator.html">Modular Kitchen &amp; Wardrobe →</a>
           <p class="mobile-acc__sub">Custom Furniture</p>
           <a href="#consultation">Sofa · Bed · Curtain</a>
           <a href="#consultation">Blinds · Invisible Grill · Wallpaper</a>
@@ -167,16 +167,16 @@
       <details class="mobile-acc">
         <summary>Packages <span>03 ▾</span></summary>
         <div class="mobile-acc__list">
-          <button type="button" data-open-quote data-preset-pkg="essential">Essential Living (₹₹)</button>
-          <button type="button" data-open-quote data-preset-pkg="signature">Signature Residence (₹₹₹)</button>
-          <button type="button" data-open-quote data-preset-pkg="atelier">Atelier Reserve (₹₹₹₹)</button>
+          <a href="calculator.html?pkg=essential">Essential Living (₹₹)</a>
+          <a href="calculator.html?pkg=signature">Signature Residence (₹₹₹)</a>
+          <a href="calculator.html?pkg=atelier">Atelier Reserve (₹₹₹₹)</a>
         </div>
       </details>
       <details class="mobile-acc">
         <summary>Design Journey <span>04 ▾</span></summary>
         <div class="mobile-acc__list">
           <a href="#journey">01 · Home Visit &amp; Introduction</a>
-          <button type="button" data-open-quote>02 · Select Package &amp; Get Quote</button>
+          <a href="calculator.html">02 · Select Package &amp; Get Quote</a>
           <a href="#journey">03 · Design &amp; Customization</a>
           <a href="#journey">04 · Factory Production &amp; Prep</a>
           <a href="#journey">05 · Site Execution</a>
@@ -209,9 +209,9 @@
           <h1 class="hero__h1" style="max-width:17ch;">Thoughtful designs, spaces beautifully crafted.</h1>
           <p class="hero__lead" style="margin-bottom:1.25rem;">Designing premium home interiors in Hyderabad &amp; Machilipatnam.</p>
           <div class="hero__meta-row" style="gap:1.25rem 1.75rem;">
-            <button type="button" class="hero__cta-primary" data-open-quote>
+            <a href="calculator.html" class="hero__cta-primary">
               Calculate Your Quote →
-            </button>
+            </a>
           </div>
         </div>
 
@@ -362,9 +362,9 @@
               <p class="mono mono--muted" style="margin-bottom:0.5rem;">Design Journey</p>
               <h2 class="serif" style="font-size:var(--fs-h2);">Six steps from visit to handover.</h2>
             </div>
-            <button type="button" class="text-action" style="color:var(--navy);" data-open-quote>
+            <a href="calculator.html" class="text-action" style="color:var(--navy);">
               Start Step 02 — Calculate Quote →
-            </button>
+            </a>
           </div>
           <div class="journey-grid" id="journeyGrid"></div>
         </div>
@@ -489,7 +489,7 @@
               <li><a href="#packages">Packages</a></li>
               <li><a href="#journey">Design Journey</a></li>
               <li><a href="#materials">Materials</a></li>
-              <li><button type="button" data-open-quote style="color:var(--gold);text-align:left;">Calculate Quote →</button></li>
+              <li><a href="calculator.html" style="color:var(--gold);">Calculate Quote →</a></li>
             </ul>
           </div>
           <div class="footer-col">
@@ -528,34 +528,7 @@
     </section>
   </main>
 
-  <!-- 10. QUOTE & WARDROBE CALCULATOR OVERLAY (Livspace-Inspired Flow) -->
-  <div class="quote-modal" id="quoteModal" role="dialog" aria-modal="true" aria-hidden="true" aria-label="Home Interior Quote Calculator">
-    <div class="qm-header">
-      <div class="qm-brand">
-        <span class="wordmark__main" style="font-size:1.3rem;">AAYREK</span>
-        <span class="mono mono--muted">Quote Calculator</span>
-      </div>
-      <button type="button" class="mono" id="qmClose" style="color:var(--navy);">Close ×</button>
-    </div>
-
-    <div class="qm-stepper" aria-label="Quote calculator progress">
-      <span class="qm-phase is-active">BHK</span>
-      <span class="qm-phase">Rooms</span>
-      <span class="qm-phase">Wardrobe</span>
-      <span class="qm-phase">Material</span>
-      <span class="qm-phase">Package</span>
-      <span class="qm-phase">Estimate</span>
-    </div>
-
-    <div class="qm-body" id="qmBody"></div>
-
-    <div class="qm-footer" id="qmFooter">
-      <button type="button" class="mono" id="qmBack" style="color:var(--ink-meta);">← Back</button>
-      <button type="button" class="action-flat" id="qmNext" style="background:var(--navy);color:var(--ivory);">Next →</button>
-    </div>
-  </div>
-
-  <!-- 12. OWNER SAVED QUOTES VAULT -->
+  <!-- 10. OWNER SAVED QUOTES VAULT -->
   <div class="vault-modal" id="vaultModal" role="dialog" aria-modal="true" aria-hidden="true" aria-label="Saved Quotes Vault">
     <div class="vault-scrim" id="vaultScrim"></div>
     <div class="vault-panel">
@@ -582,10 +555,9 @@
   <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/ScrollTrigger.min.js" defer></script>
-  <script src="scripts/data.js?v=4" defer></script>
-  <script src="scripts/journey-art.js?v=4" defer></script>
-  <script src="scripts/app.js?v=4" defer></script>
-  <script src="scripts/calculator.js?v=4" defer></script>
-  <script src="scripts/motion.js?v=4" defer></script>
+  <script src="scripts/data.js?v=5" defer></script>
+  <script src="scripts/journey-art.js?v=5" defer></script>
+  <script src="scripts/app.js?v=5" defer></script>
+  <script src="scripts/motion.js?v=5" defer></script>
 </body>
 </html>

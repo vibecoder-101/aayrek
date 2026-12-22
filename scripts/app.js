@@ -197,9 +197,9 @@
             </ul>
             <div class="pkg-card__foot">
               <span class="mono" style="font-size:0.62rem;opacity:0.72;">${pkg.idealFor} · ${pkg.warranty}</span>
-              <button type="button" class="pkg-card__btn" data-open-quote data-preset-pkg="${pkg.id}">
+              <a href="calculator.html?pkg=${pkg.id}" class="pkg-card__btn" style="text-align:center;display:block;">
                 Calculate with ${pkg.name} →
-              </button>
+              </a>
             </div>
           </div>
         </article>`
@@ -318,4 +318,104 @@
     else window.scrollTo({ top: 0, behavior: 'smooth' });
   });
   qs('#yearNow').textContent = new Date().getFullYear();
+
+  /* 12. Owner Saved Quotes Vault (reads leads written by calculator.html) */
+  const STORAGE_KEY = 'aayrek_saved_quotes_v1';
+  const vaultModal = qs('#vaultModal');
+  const vaultBody = qs('#vaultBody');
+  const vaultScrim = qs('#vaultScrim');
+  const vaultClose = qs('#vaultClose');
+  const vaultOpen = qs('#openVaultBtn');
+  const vaultCsv = qs('#vaultExportCsv');
+  const vaultClear = qs('#vaultClearAll');
+  const vaultCount = qs('#vaultCount');
+
+  function loadQuotes() {
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    } catch {
+      return [];
+    }
+  }
+
+  function updateVaultCount() {
+    if (vaultCount) vaultCount.textContent = String(loadQuotes().length);
+  }
+
+  function renderVault() {
+    if (!vaultBody) return;
+    const list = loadQuotes();
+    if (!list.length) {
+      vaultBody.innerHTML = `<p style="color:var(--ink-meta);font-size:0.9rem;">No saved quotes yet. Complete the Quote Calculator to store leads here for CSV export or WhatsApp follow-up.</p>`;
+      return;
+    }
+    vaultBody.innerHTML = list
+      .map(
+        (rec) => `
+        <div class="vault-entry">
+          <div style="display:flex;justify-content:space-between;gap:1rem;">
+            <strong style="color:var(--navy);">${rec.name} · ${rec.city}</strong>
+            <span class="mono mono--muted">${rec.quoteId} · ${rec.stage === 'COMPLETE' ? 'HOME + WARDROBE' : 'HOME ONLY'}</span>
+          </div>
+          <p class="mono mono--muted">${rec.updatedAtLabel || rec.createdAtLabel} · ${rec.phone}${rec.email ? ` · ${rec.email}` : ''}</p>
+          <p>${rec.bhkLabel} · ${rec.packageName} (${rec.estimateRange || rec.homeEstimateRange})</p>
+          <p style="color:var(--ink-meta);font-size:0.8rem;">
+            Wardrobes: ${rec.wardrobeCount > 0 ? `${rec.wardrobeCount} (${rec.wardrobeHeight}, ${rec.wardrobeType}, ${rec.finishLabel}, ${rec.coreLabel})` : 'Pending / None'}
+          </p>
+        </div>`
+      )
+      .join('');
+  }
+
+  function openVault() {
+    if (!vaultModal) return;
+    renderVault();
+    vaultModal.classList.add('is-open');
+    vaultModal.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('no-scroll');
+    if (window.AAYREK_MOTION) window.AAYREK_MOTION.pause();
+  }
+
+  function closeVault() {
+    if (!vaultModal) return;
+    vaultModal.classList.remove('is-open');
+    vaultModal.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('no-scroll');
+    if (window.AAYREK_MOTION) window.AAYREK_MOTION.resume();
+  }
+
+  if (vaultOpen) vaultOpen.addEventListener('click', openVault);
+  if (vaultClose) vaultClose.addEventListener('click', closeVault);
+  if (vaultScrim) vaultScrim.addEventListener('click', closeVault);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && vaultModal && vaultModal.classList.contains('is-open')) closeVault();
+  });
+  if (vaultCsv) {
+    vaultCsv.addEventListener('click', () => {
+      const list = loadQuotes();
+      if (!list.length) return;
+      const headers = ['QuoteID', 'Stage', 'Timestamp', 'Name', 'Phone', 'Email', 'City', 'BHK', 'Package', 'Wardrobes', 'Height', 'Type', 'Finish', 'Core', 'EstimateRange'];
+      const rows = list.map((r) =>
+        [r.quoteId, r.stage || 'COMPLETE', r.updatedAtLabel || r.createdAtLabel, r.name, r.phone, r.email, r.city, r.bhkLabel, r.packageName, r.wardrobeCount, r.wardrobeHeight, r.wardrobeType, r.finishLabel, r.coreLabel, r.estimateRange || r.homeEstimateRange]
+          .map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`)
+          .join(',')
+      );
+      const blob = new Blob([[headers.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `AAYREK-Saved-Quotes.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+  }
+  if (vaultClear) {
+    vaultClear.addEventListener('click', () => {
+      localStorage.removeItem(STORAGE_KEY);
+      updateVaultCount();
+      renderVault();
+    });
+  }
+  window.addEventListener('storage', updateVaultCount);
+  updateVaultCount();
 })();

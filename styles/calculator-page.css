@@ -1,0 +1,1031 @@
+/* ==========================================================================
+   AAYREK INTERIORS — Dedicated Standalone Calculator Page Stylesheet (v5)
+   Pure 0px knife-edge monograph aesthetic · Client's exact 5-color palette:
+     #0B1F3B Navy · #DBB66A Brass · #F7F3EB Ivory · #6B7280 Slate · #1F1F1F Ink
+   ========================================================================== */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  min-height: 100%;
+  background-color: var(--ivory);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+  position: relative;
+}
+
+/* Subtle cotton-paper grain */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 90;
+  opacity: 0.022;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  border-radius: 0;
+}
+
+button { cursor: pointer; }
+a { color: inherit; text-decoration: none; }
+
+img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+:focus-visible {
+  outline: 1px solid var(--gold);
+  outline-offset: 3px;
+}
+
+::selection {
+  background-color: var(--gold);
+  color: var(--navy);
+}
+
+.skip-link {
+  position: fixed;
+  top: -80px;
+  left: 1rem;
+  z-index: 120;
+  padding: 0.65rem 1.1rem;
+  background: var(--navy);
+  color: var(--ivory);
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.skip-link:focus { top: 1rem; }
+
+/* --------------------------------------------------------------------------
+   TOP HEADER BAR + ANIMATED PROGRESS RAIL
+   -------------------------------------------------------------------------- */
+.cp-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background-color: rgba(247, 243, 235, 0.96);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--rule-light);
+}
+
+.cp-header__inner {
+  height: 66px;
+  max-width: 1260px;
+  margin-inline: auto;
+  padding-inline: clamp(1.25rem, 4vw, 2.75rem);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+}
+
+.cp-brand {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.7rem;
+}
+
+.cp-brand__word {
+  font-family: var(--font-serif);
+  font-size: 1.48rem;
+  font-weight: 500;
+  letter-spacing: 0.22em;
+  color: var(--navy);
+  line-height: 1;
+}
+
+.cp-brand__tag {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ink-meta);
+}
+
+.cp-header__right {
+  display: inline-flex;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.cp-stage-pill {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--navy);
+  border: 1px solid var(--brass-rule);
+  background-color: rgba(219, 182, 106, 0.14);
+  padding: 0.35rem 0.7rem;
+  transition: background-color 0.35s var(--ease), color 0.35s var(--ease), border-color 0.35s var(--ease);
+}
+
+.cp-stage-pill.is-wardrobe {
+  background-color: var(--navy);
+  color: var(--gold);
+  border-color: var(--navy);
+}
+
+.cp-exit {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--ink-meta);
+  transition: color var(--t-fast) ease;
+}
+
+.cp-exit:hover { color: var(--navy); }
+
+.cp-progress-track {
+  position: relative;
+  height: 2px;
+  background-color: rgba(11, 31, 59, 0.08);
+  overflow: hidden;
+}
+
+.cp-progress-fill {
+  height: 100%;
+  width: 100%;
+  background-color: var(--gold);
+  transform-origin: left center;
+  transform: scaleX(0.2);
+  transition: transform 0.65s var(--ease);
+}
+
+/* --------------------------------------------------------------------------
+   STEPPER RAIL (Switches cleanly between Stage 1 & Stage 2)
+   -------------------------------------------------------------------------- */
+.cp-stepper {
+  max-width: 1260px;
+  width: 100%;
+  margin-inline: auto;
+  padding: 1.05rem clamp(1.25rem, 4vw, 2.75rem);
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.5rem;
+  border-bottom: 1px solid var(--rule-light);
+}
+
+.cp-step-node {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-meta);
+  transition: color var(--t-fast) ease;
+  justify-content: center;
+}
+
+.cp-step-dot {
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--rule-strong);
+  display: grid;
+  place-items: center;
+  font-size: 0.58rem;
+  flex-shrink: 0;
+  transition: background-color 0.35s var(--ease), border-color 0.35s var(--ease), color 0.35s var(--ease);
+}
+
+.cp-step-node.is-done {
+  color: var(--navy);
+}
+
+.cp-step-node.is-done .cp-step-dot {
+  background-color: var(--navy);
+  border-color: var(--navy);
+  color: var(--gold);
+}
+
+.cp-step-node.is-active {
+  color: var(--navy);
+  font-weight: 500;
+}
+
+.cp-step-node.is-active .cp-step-dot {
+  border-color: var(--gold);
+  background-color: var(--gold);
+  color: var(--navy);
+}
+
+/* --------------------------------------------------------------------------
+   MAIN SINGLE-FOCUS STAGE
+   -------------------------------------------------------------------------- */
+.cp-main {
+  flex: 1;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: clamp(1.35rem, 3.2vh, 2.5rem) clamp(1.25rem, 4vw, 2.75rem) clamp(1.75rem, 3.5vh, 2.75rem);
+}
+
+.cp-viewport {
+  width: 100%;
+  max-width: 780px;
+}
+
+.cp-viewport--wide {
+  max-width: 1040px;
+}
+
+.cp-kicker {
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ink-meta);
+  margin-bottom: 0.55rem;
+}
+
+.cp-title {
+  font-family: var(--font-serif);
+  font-size: clamp(2.1rem, 1.45rem + 2.2vw, 3.35rem);
+  font-weight: 400;
+  line-height: 1.06;
+  letter-spacing: -0.02em;
+  text-align: center;
+  color: var(--ink);
+  margin-bottom: 0.65rem;
+}
+
+.cp-sub {
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--ink-body);
+  max-width: 54ch;
+  margin-inline: auto;
+  margin-bottom: 1.35rem;
+}
+
+.cp-notice {
+  border: 1px solid var(--gold);
+  background-color: rgba(219, 182, 106, 0.14);
+  color: var(--navy);
+  padding: 0.72rem 1rem;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: 1.5rem;
+}
+
+/* --------------------------------------------------------------------------
+   STEP 1 & WARDROBE HEIGHT: ARCHITECTURAL RADIO STACK
+   -------------------------------------------------------------------------- */
+.cp-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.cp-option-card {
+  border: 1px solid var(--rule-light);
+  background-color: var(--ivory);
+  transition: border-color var(--t-fast) ease, background-color var(--t-fast) ease;
+}
+
+.cp-option-card:hover {
+  border-color: var(--rule-strong);
+}
+
+.cp-option-card.is-selected {
+  border-color: var(--navy);
+  border-left: 3px solid var(--gold);
+  background-color: rgba(11, 31, 59, 0.03);
+}
+
+.cp-radio-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.05rem 1.35rem;
+  text-align: left;
+}
+
+.cp-radio-left {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.cp-dot {
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--rule-strong);
+  position: relative;
+  flex-shrink: 0;
+  transition: border-color var(--t-fast) ease;
+}
+
+.cp-option-card.is-selected .cp-dot,
+.cp-pick-card.is-selected .cp-dot {
+  border-color: var(--navy);
+}
+
+.cp-dot::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  background-color: var(--gold);
+  transform: scale(0);
+  transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.cp-option-card.is-selected .cp-dot::after,
+.cp-pick-card.is-selected .cp-dot::after {
+  transform: scale(1);
+}
+
+.cp-radio-label {
+  font-size: 1.02rem;
+  font-weight: 500;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.cp-radio-meta {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-meta);
+  text-align: right;
+}
+
+/* Expanding Small / Large sub-choices */
+.cp-sub-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem;
+  padding: 0 1.35rem 1.25rem;
+  animation: subReveal 0.32s var(--ease);
+}
+
+@keyframes subReveal {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.cp-sub-btn {
+  padding: 0.95rem 1.15rem;
+  border: 1px solid var(--rule-light);
+  background-color: var(--ivory);
+  text-align: left;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  transition: background-color var(--t-fast) ease, border-color var(--t-fast) ease, color var(--t-fast) ease;
+}
+
+.cp-sub-btn:hover {
+  border-color: var(--navy);
+}
+
+.cp-sub-btn.is-selected {
+  background-color: var(--navy);
+  border-color: var(--navy);
+  color: var(--ivory);
+}
+
+.cp-sub-btn strong {
+  display: block;
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
+.cp-sub-btn small {
+  display: block;
+  font-size: 0.76rem;
+  opacity: 0.72;
+}
+
+.cp-sub-btn .cp-sub-mark {
+  width: 10px;
+  height: 10px;
+  border: 1px solid currentColor;
+  flex-shrink: 0;
+}
+
+.cp-sub-btn.is-selected .cp-sub-mark {
+  background-color: var(--gold);
+  border-color: var(--gold);
+}
+
+/* --------------------------------------------------------------------------
+   STEP 2 & WARDROBE COUNT: CAPPED STEPPER ROWS
+   -------------------------------------------------------------------------- */
+.cp-room-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.85rem 1.25rem;
+  border: 1px solid var(--rule-light);
+  background-color: var(--ivory);
+  transition: border-color var(--t-fast) ease, background-color var(--t-fast) ease;
+}
+
+.cp-room-row.is-zero {
+  opacity: 0.62;
+}
+
+.cp-room-row.is-at-max {
+  border-left: 3px solid var(--navy);
+}
+
+.cp-room-info strong {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.cp-cap-tag {
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--navy);
+  background-color: rgba(219, 182, 106, 0.22);
+  padding: 0.18rem 0.45rem;
+}
+
+.cp-room-info span {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--ink-meta);
+  margin-top: 0.15rem;
+}
+
+.cp-counter {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-shrink: 0;
+}
+
+.cp-counter button {
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--rule-strong);
+  color: var(--navy);
+  font-size: 1.15rem;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  transition: background-color var(--t-fast) ease, color var(--t-fast) ease, border-color var(--t-fast) ease;
+}
+
+.cp-counter button:hover:not(:disabled) {
+  background-color: var(--navy);
+  border-color: var(--navy);
+  color: var(--ivory);
+}
+
+.cp-counter button:disabled {
+  opacity: 0.28;
+  cursor: not-allowed;
+}
+
+.cp-counter output {
+  min-width: 26px;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--ink);
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.cp-counter output.is-bumped {
+  transform: scale(1.28);
+  color: var(--navy);
+}
+
+.cp-limit-note {
+  margin-top: 1.1rem;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-meta);
+}
+
+/* --------------------------------------------------------------------------
+   VISUAL PICK CARDS (PACKAGES, WARDROBE TYPE, FINISH, CORE MATERIAL)
+   -------------------------------------------------------------------------- */
+.cp-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.35rem;
+}
+
+.cp-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+.cp-pick-card {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  border: 1px solid var(--rule-light);
+  background-color: var(--ivory);
+  transition: border-color var(--t-fast) ease, transform 0.45s var(--ease), background-color var(--t-fast) ease;
+}
+
+.cp-pick-card:hover {
+  border-color: var(--navy);
+  transform: translateY(-2px);
+}
+
+.cp-pick-card.is-selected {
+  border-color: var(--navy);
+  border-top: 3px solid var(--gold);
+  background-color: rgba(11, 31, 59, 0.03);
+}
+
+.cp-pick-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1.15rem 1.25rem 0.75rem;
+}
+
+.cp-pick-title {
+  font-family: var(--font-serif);
+  font-size: 1.48rem;
+  font-weight: 500;
+  line-height: 1.1;
+  color: var(--ink);
+}
+
+.cp-pick-tier {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  color: var(--navy);
+  margin-left: auto;
+}
+
+.cp-pick-img {
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  background-color: rgba(11, 31, 59, 0.05);
+}
+
+.cp-pick-img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.75s var(--ease);
+}
+
+.cp-pick-card:hover .cp-pick-img img {
+  transform: scale(1.04);
+}
+
+.cp-pick-body {
+  padding: 1rem 1.25rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  flex: 1;
+  font-size: 0.84rem;
+  color: var(--ink-body);
+}
+
+.cp-check-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.42rem;
+  margin-top: 0.25rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--rule-light);
+  font-size: 0.8rem;
+}
+
+.cp-check-list li::before {
+  content: '—  ';
+  color: var(--navy);
+}
+
+.cp-pick-meta {
+  margin-top: auto;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--rule-light);
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-meta);
+}
+
+/* --------------------------------------------------------------------------
+   STEP 4: MINIMAL CLIENT DETAILS FORM
+   -------------------------------------------------------------------------- */
+.cp-form {
+  max-width: 500px;
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+}
+
+.cp-field label {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--ink-meta);
+  margin-bottom: 0.35rem;
+}
+
+.cp-field input,
+.cp-field select {
+  width: 100%;
+  padding: 0.88rem 1rem;
+  border: 1px solid var(--rule-strong);
+  background-color: var(--ivory);
+  color: var(--ink);
+  font-size: 0.96rem;
+  transition: border-color var(--t-fast) ease;
+}
+
+.cp-field input:focus,
+.cp-field select:focus {
+  outline: none;
+  border-color: var(--navy);
+}
+
+.cp-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  font-size: 0.86rem;
+  color: var(--ink-body);
+  cursor: pointer;
+}
+
+.cp-checkbox input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--navy);
+}
+
+/* --------------------------------------------------------------------------
+   STAGE 1 HOME QUOTE & STAGE 2 FINAL ESTIMATE SCREENS
+   -------------------------------------------------------------------------- */
+.cp-result-hero {
+  background-color: var(--navy);
+  color: var(--ivory);
+  border-top: 3px solid var(--gold);
+  padding: clamp(2rem, 4vw, 3rem);
+  text-align: center;
+  margin-bottom: 1.75rem;
+}
+
+.cp-result-kicker {
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.cp-result-range {
+  font-family: var(--font-serif);
+  font-size: clamp(2.4rem, 1.8rem + 2.8vw, 4.25rem);
+  font-weight: 400;
+  line-height: 1.04;
+  color: var(--ivory);
+  margin-block: 0.6rem 0.7rem;
+}
+
+.cp-result-note {
+  font-size: 0.88rem;
+  color: var(--ivory-body);
+  max-width: 54ch;
+  margin-inline: auto;
+}
+
+.cp-breakdown {
+  border-top: 1px solid var(--rule-strong);
+  margin-bottom: 1.9rem;
+}
+
+.cp-breakdown__row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  padding-block: 0.9rem;
+  border-bottom: 1px solid var(--rule-light);
+  font-size: 0.9rem;
+}
+
+.cp-breakdown__row strong {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  color: var(--navy);
+  white-space: nowrap;
+}
+
+.cp-result-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+}
+
+.cp-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  padding: 1rem 2.1rem;
+  background-color: var(--navy);
+  color: var(--ivory);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  transition: background-color var(--t-fast) ease, color var(--t-fast) ease;
+}
+
+.cp-btn-primary:hover {
+  background-color: var(--ink);
+}
+
+.cp-btn-gold {
+  background-color: var(--gold);
+  color: var(--navy);
+}
+
+.cp-btn-gold:hover {
+  background-color: var(--navy);
+  color: var(--ivory);
+}
+
+.cp-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.85rem;
+}
+
+.cp-btn-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.88rem 1.5rem;
+  border: 1px solid var(--rule-strong);
+  color: var(--navy);
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  transition: background-color var(--t-fast) ease, color var(--t-fast) ease;
+}
+
+.cp-btn-outline:hover {
+  background-color: var(--navy);
+  color: var(--ivory);
+}
+
+.cp-text-link {
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--ink-meta);
+  border-bottom: 1px solid var(--rule-strong);
+  padding-bottom: 0.2rem;
+  transition: color var(--t-fast) ease, border-color var(--t-fast) ease;
+}
+
+.cp-text-link:hover {
+  color: var(--navy);
+  border-bottom-color: var(--gold);
+}
+
+.cp-err {
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+  color: var(--navy);
+  min-height: 1.25em;
+  margin-top: 1rem;
+}
+
+/* --------------------------------------------------------------------------
+   STICKY BOTTOM NAVIGATION BAR
+   -------------------------------------------------------------------------- */
+.cp-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 40;
+  background-color: rgba(247, 243, 235, 0.96);
+  backdrop-filter: blur(10px);
+  border-top: 1px solid var(--rule-strong);
+}
+
+.cp-footer__inner {
+  height: 76px;
+  max-width: 1260px;
+  margin-inline: auto;
+  padding-inline: clamp(1.25rem, 4vw, 2.75rem);
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.cp-back {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-meta);
+  transition: color var(--t-fast) ease;
+}
+
+.cp-back:hover { color: var(--navy); }
+.cp-back.is-hidden { visibility: hidden; }
+
+.cp-context {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.cp-context__label {
+  font-family: var(--font-serif);
+  font-size: 1.18rem;
+  font-weight: 500;
+  line-height: 1.1;
+  color: var(--navy);
+}
+
+.cp-context__sub {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-meta);
+}
+
+.cp-next {
+  padding: 0.9rem 2rem;
+  background-color: var(--navy);
+  color: var(--ivory);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  transition: background-color var(--t-fast) ease, color var(--t-fast) ease;
+}
+
+.cp-next:hover {
+  background-color: var(--gold);
+  color: var(--navy);
+}
+
+/* --------------------------------------------------------------------------
+   STAGE 1 -> STAGE 2 FULL-SCREEN TRANSITION VEIL
+   -------------------------------------------------------------------------- */
+.cp-transition-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background-color: var(--navy);
+  color: var(--ivory);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  opacity: 0;
+  pointer-events: none;
+  text-align: center;
+}
+
+.cp-veil-kicker {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: 0.85rem;
+}
+
+.cp-veil-title {
+  font-family: var(--font-serif);
+  font-size: clamp(2.2rem, 4.5vw, 3.8rem);
+  font-weight: 400;
+  line-height: 1.08;
+  margin-bottom: 0.65rem;
+}
+
+.cp-veil-sub {
+  font-size: 0.92rem;
+  color: var(--ivory-body);
+}
+
+/* --------------------------------------------------------------------------
+   RESPONSIVE
+   -------------------------------------------------------------------------- */
+@media (max-width: 900px) {
+  .cp-grid-3 {
+    grid-template-columns: 1fr;
+  }
+  .cp-stepper {
+    gap: 0.25rem;
+  }
+  .cp-step-text {
+    display: none;
+  }
+}
+
+@media (max-width: 680px) {
+  .cp-stage-pill { display: none; }
+  .cp-grid-2,
+  .cp-sub-options {
+    grid-template-columns: 1fr;
+  }
+  .cp-radio-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.35rem;
+    padding: 0.95rem 1.15rem;
+  }
+  .cp-radio-meta {
+    text-align: left;
+    padding-left: 2.15rem;
+  }
+  .cp-context {
+    display: none;
+  }
+  .cp-footer__inner {
+    grid-template-columns: auto auto;
+    justify-content: space-between;
+  }
+  .cp-next {
+    padding: 0.85rem 1.45rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

@@ -209,8 +209,8 @@
       grid.innerHTML = D.journeySteps
         .map((step) => {
           const isQuoteStep = step.num === '02';
-          const tag = isQuoteStep ? 'button' : 'article';
-          const attrs = isQuoteStep ? 'type="button" data-open-quote class="j-card j-card--action"' : 'class="j-card"';
+          const tag = isQuoteStep ? 'a' : 'article';
+          const attrs = isQuoteStep ? 'href="calculator.html" class="j-card j-card--action"' : 'class="j-card"';
           return `
             <${tag} ${attrs}>
               <div class="j-art">${SVGS[step.num] || ''}</div>
