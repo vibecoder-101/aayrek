@@ -12,7 +12,8 @@ Editorial interior design and turnkey execution website built for **AAYREK Inter
 | Charcoal Ink | `#1F1F1F` |
 
 ## Highlights
-- **Navigation with nested dropdowns:** `Home`, `Our Services ▾` (including nested `Custom Furniture ▸`: Sofa, Bed, Curtain, Blinds, Invisible Grill, Wallpaper), `Packages ▾`, `Design Journey ▾` (6 steps), and `Inquire`.
+- **Navigation with nested dropdowns:** `Home`, `About` (`about.html`), `Our Services ▾` (including nested `Custom Furniture ▸`: Sofa, Bed, Curtain, Blinds, Invisible Grill, Wallpaper), `Packages ▾`, `Design Journey ▾` (6 steps), and `Inquire`.
+- **Dedicated About Page (`about.html`) & Homepage Summary (`#about`):** Full client brand narrative (*Creating Spaces That Feel Like Home*), Design Philosophy, What We Do, Commitment to Quality, 5-pillar Why Choose Us grid, Vision & Mission, and closing brand signature.
 - **Three Signature Packages (`#packages`):** `Essential Living` (`₹₹`), `Signature Residence` (`₹₹₹`, featured), and `Atelier Reserve` (`₹₹₹₹`), each launching the calculator pre-loaded to that tier.
 - **6-Step Illustrated Design Journey (`#journey`, `scripts/journey-art.js`):** Animated line-art SVG illustrations (Home Visit & Introduction → Select Package & Get Quote → Design & Customization → Factory Production & Prep → Site Execution & Supervision → Quality Audit & Handover) with stroke-draw reveals and subtle continuous micro-animations.
 - **Two-Stage Quote & Wardrobe Calculator (`calculator.html`, `scripts/calculator.js`):**

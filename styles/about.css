@@ -1,0 +1,428 @@
+/* ==========================================================================
+   AAYREK INTERIORS — About Page & Homepage About Spread Styles (v8)
+   Pure 0px knife-edge monograph aesthetic · Client's 5-color palette:
+     #0B1F3B Navy · #DBB66A Brass · #F7F3EB Ivory · #6B7280 Slate · #1F1F1F Ink
+   ========================================================================== */
+
+/* Active/solid header override on light-ground subpages */
+.about-page .site-header {
+  background-color: rgba(247, 243, 235, 0.96);
+  backdrop-filter: blur(10px);
+  color: var(--navy);
+  border-bottom-color: var(--rule-light);
+}
+
+/* --------------------------------------------------------------------------
+   01. ABOUT HERO — Airy Cotton Ivory Magazine Masthead
+   -------------------------------------------------------------------------- */
+.ab-hero {
+  padding-top: clamp(5.75rem, 8.5vw, 7.25rem);
+  padding-bottom: clamp(3.25rem, 5.5vw, 4.75rem);
+  background-color: var(--ivory);
+  border-bottom: 1px solid var(--rule-light);
+}
+
+.ab-hero__grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: clamp(1.5rem, 3.5vw, 3.5rem);
+  row-gap: 3rem;
+  align-items: end;
+}
+
+.ab-hero__copy {
+  grid-column: 1 / 7;
+}
+
+.ab-hero__title {
+  font-family: var(--font-serif);
+  font-size: clamp(2.4rem, 1.7rem + 3vw, 4.25rem);
+  font-weight: 400;
+  line-height: 1.02;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+  margin-block: 0.65rem 1.35rem;
+  max-width: 14ch;
+}
+
+.ab-hero__prose {
+  display: flex;
+  flex-direction: column;
+  gap: 1.05rem;
+  font-size: clamp(0.95rem, 0.92rem + 0.14vw, 1.02rem);
+  line-height: 1.72;
+  color: var(--ink-body);
+  max-width: 54ch;
+}
+
+.ab-hero__media {
+  grid-column: 8 / 13;
+}
+
+.ab-hero__media figure {
+  overflow: hidden;
+  background-color: rgba(11, 31, 59, 0.04);
+}
+
+.ab-hero__media img {
+  aspect-ratio: 4 / 4.25;
+  width: 100%;
+  object-fit: cover;
+}
+
+.ab-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.25rem 2rem;
+  margin-top: 2.25rem;
+}
+
+/* --------------------------------------------------------------------------
+   02. DESIGN PHILOSOPHY — Asymmetric Midnight Navy Band
+   -------------------------------------------------------------------------- */
+.ab-philosophy {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: clamp(1.5rem, 3.5vw, 3.5rem);
+  row-gap: 2.25rem;
+  align-items: start;
+}
+
+.ab-philosophy__label {
+  grid-column: 1 / 5;
+}
+
+.ab-philosophy__body {
+  grid-column: 5 / 13;
+}
+
+.ab-philosophy__headline {
+  font-family: var(--font-serif);
+  font-size: clamp(2.15rem, 1.55rem + 2.3vw, 3.7rem);
+  font-weight: 400;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  color: var(--ivory);
+  margin-bottom: 1.75rem;
+  max-width: 18ch;
+}
+
+.ab-philosophy__text {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem 2.75rem;
+  max-width: 66ch;
+  font-size: 0.96rem;
+  line-height: 1.72;
+  color: var(--ivory-body);
+}
+
+/* --------------------------------------------------------------------------
+   03. WHAT WE DO — Ruled 2-Column Editorial Index
+   -------------------------------------------------------------------------- */
+.ab-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1.25rem 3rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid var(--rule-strong);
+  margin-bottom: clamp(2rem, 4vw, 3.25rem);
+}
+
+.ab-section-head--dark {
+  border-bottom-color: var(--rule-dark-strong);
+}
+
+.ab-services-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: clamp(2rem, 5vw, 5rem);
+  border-top: 1px solid var(--rule-light);
+}
+
+.ab-service-row {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  gap: 0.85rem;
+  padding-block: 1.55rem;
+  border-bottom: 1px solid var(--rule-light);
+  align-items: baseline;
+}
+
+.ab-service-row__title {
+  font-family: var(--font-serif);
+  font-size: clamp(1.4rem, 1.2rem + 0.6vw, 1.85rem);
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--navy);
+  margin-bottom: 0.4rem;
+}
+
+.ab-service-row__desc {
+  font-size: 0.9rem;
+  line-height: 1.65;
+  color: var(--ink-body);
+}
+
+/* --------------------------------------------------------------------------
+   04. OUR COMMITMENT TO QUALITY — Split Plate + Ruled Standards
+   -------------------------------------------------------------------------- */
+.ab-quality-band {
+  background-color: var(--ivory);
+  border-top: 1px solid var(--rule-light);
+}
+
+.ab-quality-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: clamp(1.5rem, 3.5vw, 3.75rem);
+  row-gap: 3rem;
+  align-items: start;
+}
+
+.ab-quality__plate {
+  grid-column: 1 / 6;
+}
+
+.ab-quality__plate figure {
+  overflow: hidden;
+  background-color: rgba(11, 31, 59, 0.04);
+}
+
+.ab-quality__plate img {
+  aspect-ratio: 4 / 3;
+  width: 100%;
+  object-fit: cover;
+}
+
+.ab-quality__content {
+  grid-column: 7 / 13;
+}
+
+.ab-quality__lead {
+  font-family: var(--font-serif);
+  font-size: clamp(1.6rem, 1.25rem + 1.1vw, 2.25rem);
+  line-height: 1.22;
+  color: var(--ink);
+  margin-block: 0.75rem 1.75rem;
+}
+
+.ab-check-ledger {
+  border-top: 1px solid var(--rule-strong);
+  margin-bottom: 2rem;
+}
+
+.ab-check-ledger li {
+  list-style: none;
+  display: grid;
+  grid-template-columns: 38px 1fr;
+  gap: 0.75rem;
+  align-items: baseline;
+  padding-block: 0.95rem;
+  border-bottom: 1px solid var(--rule-light);
+  font-size: 0.93rem;
+  color: var(--ink);
+}
+
+.ab-quality__note {
+  font-size: 0.92rem;
+  line-height: 1.7;
+  color: var(--ink-body);
+  padding-left: 1.25rem;
+  border-left: 2px solid var(--gold);
+  max-width: 54ch;
+  margin-bottom: 1.75rem;
+}
+
+/* --------------------------------------------------------------------------
+   05. WHY CHOOSE AAYREK — 5 Architectural Pillars on Midnight Navy
+   -------------------------------------------------------------------------- */
+.ab-pillars {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  border-top: 1px solid var(--rule-dark-strong);
+  border-left: 1px solid var(--rule-dark);
+}
+
+.ab-pillar {
+  padding: clamp(1.75rem, 3vw, 2.5rem);
+  border-right: 1px solid var(--rule-dark);
+  border-bottom: 1px solid var(--rule-dark);
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.ab-pillar--cta {
+  background-color: rgba(219, 182, 106, 0.08);
+  justify-content: space-between;
+}
+
+.ab-pillar__title {
+  font-family: var(--font-serif);
+  font-size: clamp(1.45rem, 1.25rem + 0.5vw, 1.85rem);
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--ivory);
+}
+
+.ab-pillar__desc {
+  font-size: 0.88rem;
+  line-height: 1.68;
+  color: var(--ivory-body);
+}
+
+/* --------------------------------------------------------------------------
+   06. VISION & MISSION — Balanced Twin Columns
+   -------------------------------------------------------------------------- */
+.ab-vm-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-top: 1px solid var(--rule-strong);
+}
+
+.ab-vm-col {
+  padding-block: clamp(2.25rem, 4.5vw, 3.75rem);
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+}
+
+.ab-vm-col:first-child {
+  padding-right: clamp(1.75rem, 4vw, 4.5rem);
+  border-right: 1px solid var(--rule-light);
+}
+
+.ab-vm-col:last-child {
+  padding-left: clamp(1.75rem, 4vw, 4.5rem);
+}
+
+.ab-vm-col__statement {
+  font-family: var(--font-serif);
+  font-size: clamp(1.5rem, 1.2rem + 1.05vw, 2.2rem);
+  font-weight: 400;
+  line-height: 1.3;
+  color: var(--ink);
+  max-width: 28ch;
+}
+
+/* --------------------------------------------------------------------------
+   07. CLOSING BRAND SIGNATURE
+   -------------------------------------------------------------------------- */
+.ab-closing-top {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: clamp(1.5rem, 3.5vw, 3.5rem);
+  row-gap: 2.5rem;
+  align-items: end;
+  padding-bottom: clamp(3.5rem, 6vw, 5.5rem);
+  border-bottom: 1px solid var(--rule-dark);
+}
+
+.ab-closing__left {
+  grid-column: 1 / 8;
+}
+
+.ab-closing__right {
+  grid-column: 9 / 13;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  align-items: flex-start;
+}
+
+.ab-closing__title {
+  font-family: var(--font-serif);
+  font-size: clamp(2.3rem, 1.65rem + 2.6vw, 4.25rem);
+  font-weight: 400;
+  line-height: 1.04;
+  color: var(--ivory);
+  margin-block: 0.75rem 1.25rem;
+  max-width: 16ch;
+}
+
+.ab-closing__sub {
+  font-size: 0.96rem;
+  line-height: 1.7;
+  color: var(--ivory-body);
+  max-width: 48ch;
+}
+
+.ab-closing__meta {
+  border-top: 1px solid var(--rule-dark);
+  width: 100%;
+}
+
+.ab-closing__meta div {
+  padding-block: 0.75rem;
+  border-bottom: 1px solid var(--rule-dark);
+  font-size: 0.9rem;
+  color: var(--ivory-body);
+}
+
+.ab-closing__meta a:hover {
+  color: var(--gold);
+}
+
+.ab-closing__btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.9rem;
+  padding-top: 0.5rem;
+}
+
+/* Homepage About spread action row */
+.studio-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.25rem 2rem;
+  margin-top: 2rem;
+}
+
+/* --------------------------------------------------------------------------
+   RESPONSIVE
+   -------------------------------------------------------------------------- */
+@media (max-width: 1024px) {
+  .ab-hero__copy,
+  .ab-hero__media,
+  .ab-philosophy__label,
+  .ab-philosophy__body,
+  .ab-quality__plate,
+  .ab-quality__content,
+  .ab-closing__left,
+  .ab-closing__right {
+    grid-column: 1 / -1;
+  }
+
+  .ab-hero__media img {
+    aspect-ratio: 16 / 10;
+  }
+
+  .ab-pillars {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .ab-philosophy__text,
+  .ab-services-grid,
+  .ab-pillars,
+  .ab-vm-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ab-vm-col:first-child {
+    padding-right: 0;
+    border-right: none;
+    border-bottom: 1px solid var(--rule-light);
+  }
+
+  .ab-vm-col:last-child {
+    padding-left: 0;
+  }
+}
