@@ -2,3 +2,12 @@
 WhatsApp Image*.jpeg
 .DS_Store
 Thumbs.db
+
+# Backend runtime files
+data/
+uploads/
+__pycache__/
+*.pyc
+
+# Internal client documents
+assets/Document/

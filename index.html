@@ -17,13 +17,16 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="styles/tokens.css?v=8" />
-  <link rel="stylesheet" href="styles/main.css?v=8" />
-  <link rel="stylesheet" href="styles/calculator.css?v=8" />
-  <link rel="stylesheet" href="styles/about.css?v=9" />
+  <link rel="stylesheet" href="styles/tokens.css?v=12" />
+  <link rel="stylesheet" href="styles/main.css?v=12" />
+  <link rel="stylesheet" href="styles/calculator.css?v=12" />
+  <link rel="stylesheet" href="styles/about.css?v=12" />
+  <link rel="stylesheet" href="styles/swatches.css?v=12" />
+  <link rel="stylesheet" href="styles/materials.css?v=12" />
+  <link rel="stylesheet" href="styles/furniture.css?v=12" />
   <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -55,84 +58,37 @@
 
       <nav class="nav-links" aria-label="Primary">
         <a href="#top">Home</a>
-
-        <!-- Our Services Dropdown (with nested Custom Furniture submenu) -->
         <div class="nav-item">
           <button type="button" class="nav-trigger" aria-haspopup="true">
-            Our Services <span class="nav-caret" aria-hidden="true">▾</span>
+            Services <span class="nav-caret" aria-hidden="true">▾</span>
           </button>
-          <div class="dropdown-panel dropdown-panel--wide" role="menu">
-            <a href="#process" class="dd-link" role="menuitem" data-disc-jump="0">
-              <span>Home Interiors</span>
-              <span class="dd-meta">Full Home</span>
-            </a>
-            <a href="#process" class="dd-link" role="menuitem" data-disc-jump="1">
-              <span>Home Renovation</span>
-              <span class="dd-meta">Turnkey</span>
-            </a>
-            <a href="calculator.html" class="dd-link" role="menuitem">
-              <span>Modular Kitchen &amp; Wardrobe</span>
-              <span class="dd-meta">Calculate →</span>
-            </a>
+          <div class="dropdown-panel dropdown-panel--wide">
+            <a href="#services" class="dd-link" data-disc-jump="0">Home interiors</a>
+            <a href="#services" class="dd-link" data-disc-jump="1">Home renovation</a>
+            <a href="#services" class="dd-link" data-disc-jump="2">Modular kitchen &amp; wardrobe</a>
             <div class="dd-group">
               <button type="button" class="dd-btn" aria-haspopup="true">
-                <span>Custom Furniture</span>
-                <span class="dd-meta">▸</span>
+                <span>Custom furniture</span>
+                <span class="dd-meta" aria-hidden="true">▸</span>
               </button>
-              <div class="dd-subpanel" role="menu" aria-label="Custom Furniture categories">
-                <a href="#consultation" role="menuitem">Sofa</a>
-                <a href="#consultation" role="menuitem">Bed</a>
-                <a href="#consultation" role="menuitem">Curtain</a>
-                <a href="#consultation" role="menuitem">Blinds</a>
-                <a href="#consultation" role="menuitem">Invisible Grill</a>
-                <a href="#consultation" role="menuitem">Wallpaper</a>
+              <div class="dd-subpanel" aria-label="Custom furniture">
+                <a href="furniture.html?item=sofa">Sofa</a>
+                <a href="furniture.html?item=bed">Bed</a>
+                <a href="furniture.html?item=curtain">Curtain</a>
+                <a href="furniture.html?item=blinds">Blinds</a>
+                <a href="furniture.html?item=invisible-grill">Invisible grill</a>
+                <a href="furniture.html?item=wallpaper">Wallpaper</a>
               </div>
             </div>
-            <a href="#process" class="dd-link" role="menuitem" data-disc-jump="4">
-              <span>Turnkey Execution</span>
-              <span class="dd-meta">End-to-End</span>
-            </a>
+            <a href="#services" class="dd-link" data-disc-jump="4">Turnkey execution</a>
           </div>
         </div>
-
-        <!-- Packages Dropdown -->
-        <div class="nav-item">
-          <button type="button" class="nav-trigger" aria-haspopup="true">
-            Packages <span class="nav-caret" aria-hidden="true">▾</span>
-          </button>
-          <div class="dropdown-panel dropdown-panel--packages" role="menu">
-            <a href="#packages" class="dd-link" role="menuitem">
-              <span>Essential Living</span>
-              <span class="dd-meta">₹₹ · Smart</span>
-            </a>
-            <a href="#packages" class="dd-link" role="menuitem">
-              <span>Signature Residence</span>
-              <span class="dd-meta">₹₹₹ · Popular</span>
-            </a>
-            <a href="#packages" class="dd-link" role="menuitem">
-              <span>Atelier Reserve</span>
-              <span class="dd-meta">₹₹₹₹ · Bespoke</span>
-            </a>
-          </div>
-        </div>
-
-        <!-- Design Journey (6 Steps) Dropdown -->
-        <div class="nav-item">
-          <button type="button" class="nav-trigger" aria-haspopup="true">
-            Design Journey <span class="nav-caret" aria-hidden="true">▾</span>
-          </button>
-          <div class="dropdown-panel dropdown-panel--wide" role="menu">
-            <a href="#journey" class="dd-link" role="menuitem"><span>01 · Home Visit &amp; Introduction</span><span class="dd-meta">Site Visit</span></a>
-            <a href="calculator.html" class="dd-link" role="menuitem"><span>02 · Select Package &amp; Get Quote</span><span class="dd-meta">Calculator</span></a>
-            <a href="#journey" class="dd-link" role="menuitem"><span>03 · Design &amp; Customization</span><span class="dd-meta">3D &amp; Tray</span></a>
-            <a href="#journey" class="dd-link" role="menuitem"><span>04 · Factory Production &amp; Prep</span><span class="dd-meta">CNC Build</span></a>
-            <a href="#journey" class="dd-link" role="menuitem"><span>05 · Site Execution</span><span class="dd-meta">Turnkey</span></a>
-            <a href="#journey" class="dd-link" role="menuitem"><span>06 · Quality Audit &amp; Handover</span><span class="dd-meta">Warranty</span></a>
-          </div>
-        </div>
-
+        <a href="#packages">Packages</a>
+        <a href="materials.html">Materials</a>
+        <a href="#journey">How it works</a>
         <a href="about.html">About</a>
-        <a href="#consultation" class="nav-inquire">Inquire</a>
+        <a href="#consultation">Contact</a>
+        <a href="calculator.html" class="nav-inquire">Get a quote</a>
       </nav>
 
       <button
@@ -150,43 +106,26 @@
   <div class="mobile-sheet" id="mobileSheet" role="dialog" aria-modal="true" aria-label="Navigation">
     <div class="mobile-sheet__top">
       <span class="wordmark__main" style="font-size:1.3rem;">AAYREK</span>
-      <button type="button" class="mono" id="menuClose" style="color:var(--ivory);">Close</button>
+      <button type="button" class="label" id="menuClose" style="color:var(--ivory);">Close</button>
     </div>
     <nav class="mobile-sheet__nav" aria-label="Mobile">
-      <a href="#top">Home <span>01</span></a>
+      <a href="#top">Home</a>
       <details class="mobile-acc">
-        <summary>Our Services <span>02 ▾</span></summary>
+        <summary>Services <span aria-hidden="true">▾</span></summary>
         <div class="mobile-acc__list">
-          <a href="#process">Home Interiors</a>
-          <a href="#process">Home Renovation</a>
-          <a href="calculator.html">Modular Kitchen &amp; Wardrobe →</a>
-          <p class="mobile-acc__sub">Custom Furniture</p>
-          <a href="#consultation">Sofa · Bed · Curtain</a>
-          <a href="#consultation">Blinds · Invisible Grill · Wallpaper</a>
-          <a href="#process">Turnkey Execution</a>
+          <a href="#services">Home interiors</a>
+          <a href="#services">Home renovation</a>
+          <a href="#services">Modular kitchen &amp; wardrobe</a>
+          <a href="furniture.html">Custom furniture</a>
+          <a href="#services">Turnkey execution</a>
         </div>
       </details>
-      <details class="mobile-acc">
-        <summary>Packages <span>03 ▾</span></summary>
-        <div class="mobile-acc__list">
-          <a href="calculator.html?pkg=essential">Essential Living (₹₹)</a>
-          <a href="calculator.html?pkg=signature">Signature Residence (₹₹₹)</a>
-          <a href="calculator.html?pkg=atelier">Atelier Reserve (₹₹₹₹)</a>
-        </div>
-      </details>
-      <details class="mobile-acc">
-        <summary>Design Journey <span>04 ▾</span></summary>
-        <div class="mobile-acc__list">
-          <a href="#journey">01 · Home Visit &amp; Introduction</a>
-          <a href="calculator.html">02 · Select Package &amp; Get Quote</a>
-          <a href="#journey">03 · Design &amp; Customization</a>
-          <a href="#journey">04 · Factory Production &amp; Prep</a>
-          <a href="#journey">05 · Site Execution</a>
-          <a href="#journey">06 · Quality Audit &amp; Handover</a>
-        </div>
-      </details>
-      <a href="about.html">About <span>05</span></a>
-      <a href="#consultation">Inquire <span>06</span></a>
+      <a href="#packages">Packages</a>
+      <a href="materials.html">Materials</a>
+      <a href="#journey">How it works</a>
+      <a href="about.html">About</a>
+      <a href="#consultation">Contact</a>
+      <a href="calculator.html" class="mobile-sheet__cta">Get a quote →</a>
     </nav>
     <div class="mobile-sheet__foot">
       <p>Road No. 36, Jubilee Hills, Hyderabad</p>
@@ -197,204 +136,143 @@
         rel="noopener noreferrer"
         class="text-action"
         style="color:var(--gold);align-self:flex-start;margin-top:0.5rem;"
-      >WhatsApp Desk →</a>
+      >Chat on WhatsApp</a>
     </div>
   </div>
 
   <main id="main">
-    <!-- 02. HERO — Architectural Cover Plate -->
-    <section class="hero" id="top" aria-label="Featured interior photography">
+    <!-- HERO -->
+    <section class="hero" id="top" aria-label="Welcome">
       <div class="hero__stack" id="heroStack"></div>
       <div class="hero__veil" aria-hidden="true"></div>
 
       <div class="wrap hero__inner">
         <div>
-          <h1 class="hero__h1" style="max-width:17ch;">Thoughtful designs, spaces beautifully crafted.</h1>
-          <p class="hero__lead" style="margin-bottom:1.25rem;">Designing premium home interiors in Hyderabad &amp; Machilipatnam.</p>
-          <div class="hero__meta-row" style="gap:1.25rem 1.75rem;">
-            <a href="calculator.html" class="hero__cta-primary">
-              Calculate Your Quote →
-            </a>
+          <h1 class="hero__h1">Thoughtful designs, spaces beautifully crafted.</h1>
+          <p class="hero__lead">Premium home interiors, modular kitchens and wardrobes in Hyderabad &amp; Machilipatnam.</p>
+          <div class="hero__meta-row">
+            <a href="calculator.html" class="hero__cta-primary">Get a quote →</a>
+            <a href="#services" class="hero__cta-secondary">See what we do</a>
           </div>
         </div>
 
-        <aside class="hero__plate-info" aria-label="Hero plate navigation">
+        <aside class="hero__plate-info" aria-label="Hero photos">
           <div>
-            <p class="hero__plate-name" id="heroPlateName">Jubilee Hills Pavilion</p>
-            <p class="mono mono--ivory" id="heroPlateMeta">5,200 sq.ft · Completed 2026</p>
+            <p class="hero__plate-name" id="heroPlateName"></p>
+            <p class="label label--ivory" id="heroPlateMeta"></p>
           </div>
-          <div class="hero__pager" id="heroPager" role="group" aria-label="Select cover photograph"></div>
+          <div class="hero__pager" id="heroPager" role="group" aria-label="Choose a photo"></div>
         </aside>
       </div>
     </section>
 
-    <!-- 03. ABOUT AAYREK INTERIORS (Editorial Summary -> Full about.html) -->
-    <section class="band band--ivory" id="about" aria-labelledby="aboutHeading">
-      <div class="wrap studio-spread reveal">
-        <div class="studio-spread__plate">
-          <figure>
-            <img
-              src="assets/images/studio-atelier.jpg"
-              alt="AAYREK Interiors consultation room in Hyderabad with warm limewash walls, dark walnut table, and stone sample tray"
-              loading="lazy"
-            />
-            <figcaption class="fig-caption">
-              <span class="mono mono--muted">Fig. 01 — AAYREK Interiors</span>
-              <span class="mono mono--muted">Hyderabad, Telangana</span>
-            </figcaption>
-          </figure>
-        </div>
-
-        <div class="studio-spread__text">
-          <p class="mono mono--muted" id="aboutHeading" style="margin-bottom:1.1rem;">About AAYREK Interiors</p>
-          <h2 class="studio-spread__statement">
-            Creating Spaces That Feel Like Home.
-          </h2>
-          <p class="studio-spread__copy">
-            At AAYREK Interiors, we bring together thoughtful design, quality materials
-            and precise execution to create interiors that reflect the lifestyle,
-            personality and aspirations of the people who live in them. Based in
-            Hyderabad, we deliver residential interiors, modular kitchens, wardrobes,
-            custom furniture, home renovations and turnkey execution—guided by one
-            principle: <strong>Design with Purpose. Execute with Precision.</strong>
-          </p>
-
-          <dl class="ledger">
-            <div class="ledger__row">
-              <dt>01 · Design</dt>
-              <dd>Thoughtful solutions shaped around your lifestyle, space &amp; budget</dd>
-            </div>
-            <div class="ledger__row">
-              <dt>02 · Clarity</dt>
-              <dd>Transparent material specifications, finishes &amp; structured packages</dd>
-            </div>
-            <div class="ledger__row">
-              <dt>03 · Planning</dt>
-              <dd>Functional layouts balancing aesthetics, storage &amp; everyday usability</dd>
-            </div>
-            <div class="ledger__row">
-              <dt>04 · Execution</dt>
-              <dd>Coordinated fabrication, site installation &amp; finishing craftsmanship</dd>
-            </div>
-            <div class="ledger__row">
-              <dt>05 · Approach</dt>
-              <dd>Customer-focused guidance with clear communication throughout</dd>
-            </div>
-          </dl>
-
-          <div class="studio-actions">
-            <a href="about.html" class="text-action" style="color:var(--navy);">Read Full Story →</a>
-            <a href="calculator.html" class="hero__cta-primary">Start Your Interior Project →</a>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 04. MATERIAL SPECIFICATION SHEET (NAVY) -->
-    <section class="band band--navy" id="materials" aria-labelledby="materialsHeading">
-      <div class="wrap materials-spread reveal">
-        <div class="materials-spread__plate">
-          <figure>
-            <img
-              src="assets/images/material-flatlay.jpg"
-              alt="Overhead material tray displaying honed travertine, midnight navy velvet, brushed aged brass, fluted walnut, and raw Belgian linen"
-              loading="lazy"
-            />
-            <figcaption class="fig-caption" style="border-top-color:var(--rule-dark);">
-              <span class="mono mono--ivory">Fig. 02 — Core Material Tray</span>
-              <span class="mono mono--gold">Approved Pre-Site</span>
-            </figcaption>
-          </figure>
-        </div>
-
-        <div class="materials-spread__spec">
-          <p class="mono mono--gold" style="margin-bottom:0.8rem;">Specification Library</p>
-          <h2 class="serif" id="materialsHeading" style="font-size:var(--fs-h2);color:var(--ivory);margin-bottom:1rem;">
-            Materials chosen for heat, dust, and decades of wear.
-          </h2>
-          <p style="font-size:var(--fs-sm);color:var(--ivory-body);max-width:48ch;">
-            Before factory cutting starts, clients inspect actual quarry offcuts,
-            lacquer swatches, and brass sections inside our Jubilee Hills studio.
-          </p>
-
-          <div class="mat-index" id="matIndex" role="group" aria-label="Material specifications"></div>
-
-          <dl class="mat-sheet" aria-live="polite">
-            <div>
-              <dt>Origin / Finish</dt>
-              <dd id="matOrigin"></dd>
-            </div>
-            <div>
-              <dt>Climate Performance</dt>
-              <dd id="matSuitability"></dd>
-            </div>
-            <div class="mat-sheet__full">
-              <dt>Primary Applications</dt>
-              <dd id="matUse"></dd>
-            </div>
-          </dl>
-        </div>
-      </div>
-    </section>
-
-    <!-- 06B. PACKAGES — 3 Architectural Tier Cards -->
-    <section class="band packages-band" id="packages" aria-labelledby="packagesHeading">
-      <div class="wrap">
-        <div class="packages-head reveal">
-          <div>
-            <p class="mono mono--muted" style="margin-bottom:0.75rem;">Packages</p>
-            <h2 class="serif" id="packagesHeading" style="font-size:var(--fs-h2);">Three tailored levels of craft.</h2>
-          </div>
-          <p style="font-size:var(--fs-sm);color:var(--ink-body);max-width:44ch;">
-            Select any package to open the quote calculator pre-loaded with that tier,
-            or adjust finishes, core material, and wardrobe dimensions step by step.
-          </p>
-        </div>
-
-        <div class="packages-grid" id="packagesGrid"></div>
-      </div>
-    </section>
-
-    <!-- 07. CAPABILITIES & 6-STEP DESIGN JOURNEY -->
-    <section class="band band--ivory" id="process" aria-labelledby="disciplinesHeading">
+    <!-- SERVICES -->
+    <section class="band band--ivory" id="services" aria-labelledby="disciplinesHeading">
       <div class="wrap">
         <div class="disciplines-spread reveal">
           <div class="disciplines-spread__list">
-            <p class="mono mono--muted" style="margin-bottom:0.75rem;">Our Services</p>
-            <h2 class="serif" id="disciplinesHeading" style="font-size:var(--fs-h2);">Complete interior capabilities.</h2>
+            <p class="section-tag">Services</p>
+            <h2 class="heading section-title" id="disciplinesHeading">What we do</h2>
             <div class="disc-list" id="discList"></div>
           </div>
-
           <div class="disciplines-spread__photo">
             <div class="disc-plate" id="discPlate"></div>
           </div>
         </div>
 
-        <div class="process-block reveal" id="journey">
-          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:1.25rem;">
+        <div class="fn-strip" id="furniture" role="region" aria-labelledby="furnitureHeading">
+          <div class="fn-strip__head">
             <div>
-              <p class="mono mono--muted" style="margin-bottom:0.5rem;">Design Journey</p>
-              <h2 class="serif" style="font-size:var(--fs-h2);">Six steps from visit to handover.</h2>
+              <h2 class="heading section-title" id="furnitureHeading">Custom furniture</h2>
+              <p class="section-lead">Made to your size and matched to your home. Choose an item to see the materials we use.</p>
             </div>
-            <a href="calculator.html" class="text-action" style="color:var(--navy);">
-              Start Step 02 — Calculate Quote →
-            </a>
+            <a href="furniture.html" class="action-navy">See custom furniture →</a>
           </div>
-          <div class="journey-grid" id="journeyGrid"></div>
+          <div class="fn-cards" id="fnCards"></div>
         </div>
       </div>
     </section>
 
-    <!-- 08. COMMISSION BRIEF + ARCHITECTURAL FOOTER -->
+    <!-- PACKAGES -->
+    <section class="band packages-band" id="packages" aria-labelledby="packagesHeading">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <p class="section-tag">Packages</p>
+          <h2 class="heading section-title" id="packagesHeading">Three packages. Pick your level.</h2>
+          <p class="section-lead">Choose a package to see an estimate for your home. You can change every detail later.</p>
+        </div>
+        <div class="packages-grid" id="packagesGrid"></div>
+      </div>
+    </section>
+
+    <!-- MATERIALS -->
+    <section class="band band--navy" id="materials" aria-labelledby="materialsHeading">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <p class="section-tag">Materials</p>
+          <h2 class="heading section-title" id="materialsHeading">Know what goes into your home</h2>
+          <p class="section-lead">From the plywood inside your wardrobe to the finish you touch every day.</p>
+        </div>
+        <div class="mat-cards" id="matCards"></div>
+        <div class="brand-strip">
+          <h3 class="brand-strip__title">Brands we work with</h3>
+          <div class="brand-groups" id="brandGroups"></div>
+        </div>
+        <a href="materials.html" class="action-flat">See all materials →</a>
+      </div>
+    </section>
+
+    <!-- HOW IT WORKS -->
+    <section class="band band--ivory" id="journey" aria-labelledby="journeyHeading">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <p class="section-tag">How it works</p>
+          <h2 class="heading section-title" id="journeyHeading">Six steps from first visit to handover</h2>
+        </div>
+        <div class="journey-grid" id="journeyGrid"></div>
+      </div>
+    </section>
+
+    <!-- ABOUT -->
+    <section class="band about-band" id="about" aria-labelledby="aboutHeading">
+      <div class="wrap studio-spread reveal">
+        <div class="studio-spread__plate">
+          <figure>
+            <img
+              src="assets/images/studio-atelier.jpg"
+              alt="Consultation room with warm walls, a dark walnut table and a tray of stone samples"
+              loading="lazy"
+            />
+          </figure>
+        </div>
+        <div class="studio-spread__text">
+          <p class="section-tag">About us</p>
+          <h2 class="studio-spread__statement" id="aboutHeading">Creating spaces that feel like home.</h2>
+          <p class="studio-spread__copy">
+            At AAYREK Interiors, we bring together thoughtful design, quality materials
+            and precise execution to create interiors that reflect the lifestyle,
+            personality and aspirations of the people who live in them.
+          </p>
+          <ul class="tick-list">
+            <li>Designs shaped around your lifestyle, space and budget</li>
+            <li>Clear material specifications and structured packages</li>
+            <li>Coordinated fabrication, installation and finishing</li>
+          </ul>
+          <a href="about.html" class="text-action">More about us →</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- CONTACT + FOOTER -->
     <section class="closing-band" id="consultation" aria-labelledby="consultHeading">
       <div class="wrap">
         <div class="commission-grid">
           <div class="commission__left">
-            <p class="mono mono--gold">Commission Brief</p>
-            <h2 class="commission__title" id="consultHeading">Start a conversation.</h2>
+            <p class="section-tag">Contact</p>
+            <h2 class="commission__title" id="consultHeading">Tell us about your project</h2>
             <p class="commission__note">
-              We take on a limited number of turnkey residences each quarter so a
-              principal architect stays directly involved on site.
+              Answer four short questions and our team will call you back.
+              Want a price first? <a href="calculator.html">Get a quote</a>.
             </p>
             <div class="commission__contact">
               <div><a href="tel:+919100609218">+91 91006 09218</a></div>
@@ -412,12 +290,12 @@
                 <span class="brief-bar"></span>
                 <span class="brief-bar"></span>
               </div>
-              <span class="mono mono--gold" id="briefStepText">01 / 04</span>
+              <span class="label label--gold" id="briefStepText">Step 1 of 4</span>
             </div>
 
             <form id="briefForm" novalidate>
               <div class="brief-step is-active" data-step="1">
-                <h3 class="brief-q">Project type</h3>
+                <h3 class="brief-q">What do you need?</h3>
                 <div class="option-list" id="optSpace" role="group" aria-label="Project type">
                   <button type="button" class="option-row" data-val="New Apartment" aria-pressed="false">New Apartment</button>
                   <button type="button" class="option-row" data-val="New Villa" aria-pressed="false">Independent Villa</button>
@@ -425,13 +303,13 @@
                   <button type="button" class="option-row" data-val="Kitchen / Wardrobes" aria-pressed="false">Kitchen / Wardrobes</button>
                 </div>
                 <div class="field" style="margin-top:0.5rem;">
-                  <label class="mono mono--ivory" for="inLocality">Locality or community (optional)</label>
+                  <label class="label label--ivory" for="inLocality">Your area or community (optional)</label>
                   <input type="text" id="inLocality" placeholder="Kokapet, Jubilee Hills, My Home Bhooja" />
                 </div>
               </div>
 
               <div class="brief-step" data-step="2">
-                <h3 class="brief-q">Expected handover or start</h3>
+                <h3 class="brief-q">When would you like to start?</h3>
                 <div class="option-list" id="optTime" role="group" aria-label="Timeline">
                   <button type="button" class="option-row" data-val="Keys in hand" aria-pressed="false">Keys in hand</button>
                   <button type="button" class="option-row" data-val="1–3 months" aria-pressed="false">1–3 months</button>
@@ -441,33 +319,33 @@
               </div>
 
               <div class="brief-step" data-step="3">
-                <h3 class="brief-q">Estimated budget range</h3>
+                <h3 class="brief-q">What is your budget?</h3>
                 <div class="option-list" id="optBudget" role="group" aria-label="Budget range">
                   <button type="button" class="option-row" data-val="₹15L – ₹30L" aria-pressed="false">₹15L – ₹30L</button>
                   <button type="button" class="option-row" data-val="₹30L – ₹60L" aria-pressed="false">₹30L – ₹60L</button>
                   <button type="button" class="option-row" data-val="₹60L – ₹1.2Cr" aria-pressed="false">₹60L – ₹1.2Cr</button>
-                  <button type="button" class="option-row" data-val="₹1.2Cr+" aria-pressed="false">₹1.2Cr+ Bespoke</button>
+                  <button type="button" class="option-row" data-val="₹1.2Cr+" aria-pressed="false">₹1.2Cr+</button>
                 </div>
               </div>
 
               <div class="brief-step" data-step="4">
-                <h3 class="brief-q">Contact details</h3>
+                <h3 class="brief-q">How can we reach you?</h3>
                 <div class="field-pair">
                   <div class="field">
-                    <label class="mono mono--ivory" for="inName">Name *</label>
+                    <label class="label label--ivory" for="inName">Name *</label>
                     <input type="text" id="inName" placeholder="Full name" required />
                   </div>
                   <div class="field">
-                    <label class="mono mono--ivory" for="inPhone">Phone / WhatsApp *</label>
+                    <label class="label label--ivory" for="inPhone">Phone or WhatsApp *</label>
                     <input type="tel" id="inPhone" placeholder="+91 98XXX XXXXX" required />
                   </div>
                 </div>
                 <div class="option-list" id="optChannel" role="group" aria-label="Preferred contact">
                   <button type="button" class="option-row is-selected" data-val="WhatsApp" aria-pressed="true">WhatsApp</button>
-                  <button type="button" class="option-row" data-val="Studio Visit" aria-pressed="false">Studio Visit</button>
+                  <button type="button" class="option-row" data-val="Phone call" aria-pressed="false">Phone call</button>
                 </div>
                 <div class="field">
-                  <label class="mono mono--ivory" for="inNote">Notes (optional)</label>
+                  <label class="label label--ivory" for="inNote">Anything else? (optional)</label>
                   <input type="text" id="inNote" placeholder="Area in sq.ft, BHK, or project reference" />
                 </div>
               </div>
@@ -481,12 +359,13 @@
             </form>
 
             <div class="brief-done" id="briefDone" role="status" aria-live="polite">
-              <p class="mono mono--gold">Brief Ready</p>
-              <h3 class="brief-q">Forward your brief directly to our principal desk.</h3>
+              <h3 class="brief-q" id="briefDoneTitle"></h3>
+              <p id="briefDoneText"></p>
               <div class="brief-summary" id="briefSummary"></div>
-              <div style="display:flex;flex-wrap:wrap;gap:1rem;">
-                <a href="#" id="briefWa" target="_blank" rel="noopener noreferrer" class="action-flat">Open in WhatsApp →</a>
-                <button type="button" class="action-outline" id="briefReset">New Brief</button>
+              <div class="brief-done__actions">
+                <button type="button" class="action-flat" id="briefRetry">Try again</button>
+                <a href="#" id="briefWa" target="_blank" rel="noopener noreferrer" class="action-outline">Share on WhatsApp</a>
+                <button type="button" class="brief-back" id="briefReset">Start again</button>
               </div>
             </div>
           </div>
@@ -495,84 +374,57 @@
         <footer class="footer-base">
           <div>
             <p class="footer-mark">AAYREK</p>
-            <p class="mono mono--ivory">Designed for Living. Crafted for Life.</p>
+            <p class="label label--ivory">Designed for Living. Crafted for Life.</p>
           </div>
-        <div class="footer-col">
-            <p class="mono mono--gold">Explore</p>
+          <div class="footer-col">
+            <p class="label label--gold">Explore</p>
             <ul>
-              <li><a href="about.html">About Us</a></li>
+              <li><a href="#services">Services</a></li>
               <li><a href="#packages">Packages</a></li>
-              <li><a href="#journey">Design Journey</a></li>
-              <li><a href="#materials">Materials</a></li>
-              <li><a href="calculator.html" style="color:var(--gold);">Calculate Quote →</a></li>
+              <li><a href="furniture.html">Custom furniture</a></li>
+              <li><a href="materials.html">Materials</a></li>
+              <li><a href="#journey">How it works</a></li>
+              <li><a href="about.html">About us</a></li>
             </ul>
           </div>
           <div class="footer-col">
-            <p class="mono mono--gold">Practice</p>
+            <p class="label label--gold">Get started</p>
             <ul>
-              <li><a href="#process">Residences &amp; Villas</a></li>
-              <li><a href="#process">Modular Kitchens</a></li>
-              <li><a href="#process">Wardrobes</a></li>
-              <li><a href="#process">Turnkey Contracting</a></li>
+              <li><a href="calculator.html">Get a quote</a></li>
+              <li><a href="#consultation">Contact us</a></li>
             </ul>
           </div>
           <div class="footer-col">
-            <p class="mono mono--gold">Direct</p>
+            <p class="label label--gold">Talk to us</p>
             <ul>
               <li><a href="tel:+919100609218">+91 91006 09218</a></li>
-              <li><a href="mailto:hello@aayrekinteriors.com">Email Studio</a></li>
               <li>
-                <a
-                  href="https://wa.me/919100609218?text=Hello%20AAYREK%20Interiors."
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >WhatsApp ↗</a>
+                <a href="https://wa.me/919100609218?text=Hello%20AAYREK%20Interiors." target="_blank" rel="noopener noreferrer">WhatsApp</a>
               </li>
             </ul>
           </div>
         </footer>
 
         <div class="footer-legal">
-          <span class="mono mono--ivory">© <span id="yearNow">2026</span> AAYREK Interiors · Hyderabad &amp; Machilipatnam</span>
-          <div style="display:flex;align-items:center;gap:1.5rem;">
-            <button type="button" id="openVaultBtn">Saved Quotes (<span id="vaultCount">0</span>)</button>
-            <button type="button" id="topBtn">Top ↑</button>
+          <span class="label label--ivory">© <span id="yearNow">2026</span> AAYREK Interiors · Hyderabad &amp; Machilipatnam</span>
+          <div class="footer-legal__links">
+            <a href="/admin">Staff login</a>
+            <button type="button" id="topBtn">Back to top</button>
           </div>
         </div>
       </div>
     </section>
   </main>
 
-  <!-- 10. OWNER SAVED QUOTES VAULT -->
-  <div class="vault-modal" id="vaultModal" role="dialog" aria-modal="true" aria-hidden="true" aria-label="Saved Quotes Vault">
-    <div class="vault-scrim" id="vaultScrim"></div>
-    <div class="vault-panel">
-      <div class="monograph__bar">
-        <span class="mono mono--muted">Owner Lead Vault · Local Storage</span>
-        <button type="button" class="mono" id="vaultClose" style="color:var(--navy);">Close ×</button>
-      </div>
-      <div class="monograph__content">
-        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:1rem;">
-          <h2 class="serif" style="font-size:2rem;">Saved Quote Briefs</h2>
-          <div style="display:flex;gap:0.75rem;">
-            <button type="button" class="action-flat" id="vaultExportCsv" style="background:var(--navy);color:var(--ivory);padding:0.7rem 1.2rem;">Export CSV</button>
-            <button type="button" class="action-outline" id="vaultClearAll" style="color:var(--navy);border-color:var(--rule-strong);padding:0.7rem 1.2rem;">Clear</button>
-          </div>
-        </div>
-        <p style="font-size:0.8rem;color:var(--ink-meta);">
-          Every completed quote from the calculator is stored here automatically in this browser so the owner can review or export CSV leads. Connect to Supabase or a Google Sheets webhook for multi-device cloud syncing.
-        </p>
-        <div id="vaultBody" style="display:flex;flex-direction:column;gap:0.85rem;"></div>
-      </div>
-    </div>
-  </div>
-
   <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/ScrollTrigger.min.js" defer></script>
-  <script src="scripts/data.js?v=8" defer></script>
-  <script src="scripts/journey-art.js?v=8" defer></script>
-  <script src="scripts/app.js?v=8" defer></script>
-  <script src="scripts/motion.js?v=8" defer></script>
+  <script src="scripts/data.js?v=12" defer></script>
+  <script src="scripts/leads.js?v=12" defer></script>
+  <script src="scripts/materials.js?v=12" defer></script>
+  <script src="scripts/furniture.js?v=12" defer></script>
+  <script src="scripts/journey-art.js?v=12" defer></script>
+  <script src="scripts/app.js?v=12" defer></script>
+  <script src="scripts/motion.js?v=12" defer></script>
 </body>
 </html>

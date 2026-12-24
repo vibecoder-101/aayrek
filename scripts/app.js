@@ -50,49 +50,92 @@
     revEls.forEach((el) => el.classList.add('is-visible'));
   }
 
-  /* 4. Hero Cover Plates */
+  /* 4. Hero Cover Plates (Dynamic from Backend API with static fallback) */
   const heroStack = qs('#heroStack');
   const heroPager = qs('#heroPager');
   const heroName = qs('#heroPlateName');
   const heroMeta = qs('#heroPlateMeta');
+  let activeSlides = D.heroSlides.slice();
   let hIdx = 0;
   let hTimer = null;
 
   function setHero(i) {
-    hIdx = (i + D.heroSlides.length) % D.heroSlides.length;
+    if (!activeSlides.length) return;
+    hIdx = (i + activeSlides.length) % activeSlides.length;
     qsa('.hero__slide', heroStack).forEach((el, n) => el.classList.toggle('is-active', n === hIdx));
     qsa('.hero__step', heroPager).forEach((el, n) => {
       const on = n === hIdx;
       el.classList.toggle('is-active', on);
       el.setAttribute('aria-pressed', String(on));
     });
-    const s = D.heroSlides[hIdx];
-    heroName.textContent = s.title;
-    heroMeta.textContent = s.meta;
+    const s = activeSlides[hIdx];
+    heroName.textContent = s.title || '';
+    heroMeta.textContent = s.meta || '';
   }
-
-  heroStack.innerHTML = D.heroSlides
-    .map((s, i) => `<div class="hero__slide ${i === 0 ? 'is-active' : ''}"><img src="${s.image}" alt="${s.alt}" ${i === 0 ? 'fetchpriority="high"' : 'decoding="async"'} /></div>`)
-    .join('');
-
-  heroPager.innerHTML = D.heroSlides
-    .map((s, i) => `<button type="button" class="hero__step ${i === 0 ? 'is-active' : ''}" data-i="${i}" aria-pressed="${i === 0}">${s.index}</button>`)
-    .join('');
 
   const restartHero = () => {
     clearInterval(hTimer);
-    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (activeSlides.length > 1 && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       hTimer = setInterval(() => setHero(hIdx + 1), 6500);
     }
   };
-  qsa('.hero__step', heroPager).forEach((b) =>
-    b.addEventListener('click', () => {
-      setHero(Number(b.dataset.i));
-      restartHero();
+
+  function renderHeroSlides(slides) {
+    if (!Array.isArray(slides) || !slides.length) return;
+    const signature = (list) => JSON.stringify(list.map((s) => [s.image || s.image_url, s.title, s.meta]));
+    if (heroStack.children.length && signature(slides) === signature(activeSlides)) return;
+    activeSlides = slides.map((s, idx) => ({
+      index: s.index || String(idx + 1).padStart(2, '0'),
+      image: s.image || s.image_url,
+      alt: s.alt || s.alt_text || s.title || 'AAYREK Interiors Showcase',
+      title: s.title || '',
+      meta: s.meta || '',
+    }));
+
+    heroStack.innerHTML = activeSlides
+      .map(
+        (s, i) =>
+          `<div class="hero__slide ${i === 0 ? 'is-active' : ''}"><img ${i === 0 ? 'src' : 'data-src'}="${s.image}" alt="${s.alt.replace(/"/g, '&quot;')}" ${i === 0 ? 'fetchpriority="high"' : 'decoding="async"'} /></div>`
+      )
+      .join('');
+
+    heroPager.innerHTML = activeSlides
+      .map(
+        (s, i) =>
+          `<button type="button" class="hero__step ${i === 0 ? 'is-active' : ''}" data-i="${i}" aria-pressed="${i === 0}">${s.index}</button>`
+      )
+      .join('');
+
+    qsa('.hero__step', heroPager).forEach((b) =>
+      b.addEventListener('click', () => {
+        setHero(Number(b.dataset.i));
+        restartHero();
+      })
+    );
+    setHero(0);
+    restartHero();
+
+    /* The first photo loads right away; the rest wait until the page is ready */
+    const loadRest = () => qsa('img[data-src]', heroStack).forEach((img) => {
+      img.src = img.dataset.src;
+      img.removeAttribute('data-src');
+    });
+    if (document.readyState === 'complete') loadRest();
+    else window.addEventListener('load', loadRest, { once: true });
+  }
+
+  renderHeroSlides(D.heroSlides);
+
+  fetch('/api/hero-slides', { cache: 'no-store' })
+    .then((res) => (res.ok ? res.json() : null))
+    .then((data) => {
+      if (data && Array.isArray(data.slides) && data.slides.length > 0) {
+        renderHeroSlides(data.slides);
+      }
     })
-  );
-  setHero(0);
-  restartHero();
+    .catch(() => {
+      /* Static fallback already rendered */
+    });
 
   /* 5. Selected Works / Monograph / Before-After / Reviews removed per client direction.
      (Only escape-key close for mobileSheet remains active here.) */
@@ -101,39 +144,6 @@
       toggleMenu(false);
     }
   });
-
-  /* 8. Material Specification Library */
-  const matIndex = qs('#matIndex');
-  const matOrigin = qs('#matOrigin');
-  const matSuit = qs('#matSuitability');
-  const matUse = qs('#matUse');
-
-  function setMat(id) {
-    const m = D.materials.find((x) => x.id === id);
-    if (!m) return;
-    qsa('.mat-btn', matIndex).forEach((b) => {
-      const on = b.dataset.id === id;
-      b.classList.toggle('is-active', on);
-      b.setAttribute('aria-pressed', String(on));
-    });
-    matOrigin.textContent = m.origin;
-    matSuit.textContent = m.suitability;
-    matUse.textContent = m.use;
-  }
-
-  matIndex.innerHTML = D.materials
-    .map(
-      (m, i) => `
-      <button type="button" class="mat-btn ${i === 0 ? 'is-active' : ''}" data-id="${m.id}" aria-pressed="${i === 0}">
-        <span class="mono mono--ivory">${m.code}</span>
-        <span class="mat-btn__swatch" style="background:${m.swatch};"></span>
-        <span class="mat-btn__name">${m.name}</span>
-        <span class="mono mono--ivory mat-btn__group">${m.group}</span>
-      </button>`
-    )
-    .join('');
-  qsa('.mat-btn', matIndex).forEach((b) => b.addEventListener('click', () => setMat(b.dataset.id)));
-  setMat(D.materials[0].id);
 
   /* 9. Disciplines Ledger */
   const discList = qs('#discList');
@@ -151,11 +161,11 @@
     .map(
       (d, i) => `
       <button type="button" class="disc-row ${i === 0 ? 'is-active' : ''}" aria-expanded="${i === 0}">
-        <span class="mono mono--muted">${d.index}</span>
         <span class="disc-row__title">${d.title}</span>
-        <span class="mono mono--muted">${d.timeline}</span>
-        <span class="disc-row__detail">${d.summary}<span class="disc-row__deliv mono">${d.deliverables}</span></span>
-      </button>`
+        <span class="label label--muted">${d.timeline}</span>
+        <span class="disc-row__detail">${d.summary}</span>
+      </button>
+      ${d.link ? `<div class="disc-more"><a href="${d.link.href}" class="text-action">${d.link.label} →</a></div>` : ''}`
     )
     .join('');
 
@@ -187,8 +197,8 @@
           </div>
           <div class="pkg-card__body">
             <div class="pkg-card__top">
-              <span class="pkg-card__tier">${pkg.code}</span>
               <span class="pkg-card__price">${pkg.priceMark}</span>
+              <span class="pkg-card__tier">${pkg.code}</span>
             </div>
             <h3 class="pkg-card__name">${pkg.name}</h3>
             <p class="pkg-card__sub">${pkg.subtitle}</p>
@@ -196,9 +206,9 @@
               ${pkg.highlights.map((item) => `<li>${item}</li>`).join('')}
             </ul>
             <div class="pkg-card__foot">
-              <span class="mono" style="font-size:0.62rem;opacity:0.72;">${pkg.idealFor} · ${pkg.warranty}</span>
-              <a href="calculator.html?pkg=${pkg.id}" class="pkg-card__btn" style="text-align:center;display:block;">
-                Calculate with ${pkg.name} →
+              <p class="pkg-card__for">Best for ${pkg.idealFor}</p>
+              <a href="calculator.html?pkg=${pkg.id}" class="pkg-card__btn" aria-label="Get an estimate for ${pkg.name}">
+                Get an estimate →
               </a>
             </div>
           </div>
@@ -212,8 +222,8 @@
     window.AAYREK_JOURNEY.render();
   }
 
-  /* 11. Printed-Dossier Commission Brief */
-  const brief = { step: 1, space: '', locality: '', time: '', budget: '', name: '', phone: '', channel: 'WhatsApp', note: '' };
+  /* 11. Contact Form */
+  const brief = { step: 1, space: '', locality: '', time: '', budget: '', name: '', phone: '', channel: 'WhatsApp', note: '', ref: '' };
   const briefForm = qs('#briefForm');
   const briefBars = qsa('.brief-bar');
   const briefStepText = qs('#briefStepText');
@@ -227,9 +237,9 @@
   const syncBrief = () => {
     qsa('.brief-step', briefForm).forEach((s) => s.classList.toggle('is-active', Number(s.dataset.step) === brief.step));
     briefBars.forEach((b, i) => b.classList.toggle('is-done', i < brief.step));
-    briefStepText.textContent = `0${brief.step} / 04`;
+    briefStepText.textContent = `Step ${brief.step} of 4`;
     briefBack.hidden = brief.step === 1;
-    briefNext.textContent = brief.step === 4 ? 'Prepare Brief →' : 'Continue →';
+    briefNext.textContent = brief.step === 4 ? 'Send my details' : 'Next →';
     briefErr.textContent = '';
   };
 
@@ -253,39 +263,73 @@
   bindOpts('#optBudget', 'budget');
   bindOpts('#optChannel', 'channel');
 
-  function prefillBrief(spaceVal, noteVal) {
-    const match = qs(`#optSpace .option-row[data-val="${spaceVal}"]`);
-    if (match) match.click();
-    if (noteVal) {
-      qs('#inNote').value = noteVal;
-      brief.note = noteVal;
-    }
-    briefDone.classList.remove('is-active');
-    briefForm.style.display = 'block';
-    brief.step = 1;
-    syncBrief();
+  function showBriefStatus(status) {
+    const copy = {
+      sending: ['Sending your details…', ''],
+      sent: ['Your details have been sent', `Thank you, ${brief.name}. Our team will contact you on ${brief.phone}.`],
+      error: ['Your details were not sent', 'Please check your connection and try again, or share them with us on WhatsApp.'],
+    }[status];
+    qs('#briefDoneTitle').textContent = copy[0];
+    qs('#briefDoneText').textContent = copy[1];
+    qs('#briefRetry').hidden = status !== 'error';
+    qs('#briefReset').hidden = status === 'sending';
+    briefForm.style.display = 'none';
+    briefDone.classList.add('is-active');
   }
+
+  async function sendBrief() {
+    const loc = brief.locality || 'Hyderabad';
+    const lines = [
+      `Name: ${brief.name}`,
+      `Phone: ${brief.phone}`,
+      `Project: ${brief.space} (${loc})`,
+      `Start: ${brief.time}`,
+      `Budget: ${brief.budget}`,
+      `Contact by: ${brief.channel}`,
+      brief.note ? `Notes: ${brief.note}` : '',
+    ].filter(Boolean);
+    briefSummary.textContent = lines.join('\n');
+    briefWa.href = `https://wa.me/${D.brand.phoneRaw}?text=${encodeURIComponent(['Hello AAYREK Interiors', ...lines].join('\n'))}`;
+
+    brief.ref = brief.ref || window.AAYREK_LEADS.newRef('ENQ');
+    showBriefStatus('sending');
+    try {
+      await window.AAYREK_LEADS.send({
+        quoteId: brief.ref,
+        source: 'commission_brief',
+        stage: 'BRIEF',
+        submitted: true,
+        name: brief.name,
+        phone: brief.phone,
+        city: loc,
+        projectType: brief.space,
+        timeline: brief.time,
+        budget: brief.budget,
+        channel: brief.channel,
+        note: brief.note,
+      });
+      showBriefStatus('sent');
+    } catch {
+      showBriefStatus('error');
+    }
+  }
+  qs('#briefRetry').addEventListener('click', sendBrief);
 
   briefNext.addEventListener('click', () => {
     if (brief.step === 1) {
       brief.locality = qs('#inLocality').value.trim();
-      if (!brief.space) return (briefErr.textContent = 'Select a project type.');
+      if (!brief.space) return (briefErr.textContent = 'Please choose what you need.');
     }
-    if (brief.step === 2 && !brief.time) return (briefErr.textContent = 'Select a timeline.');
-    if (brief.step === 3 && !brief.budget) return (briefErr.textContent = 'Select an estimated range.');
+    if (brief.step === 2 && !brief.time) return (briefErr.textContent = 'Please choose when you would like to start.');
+    if (brief.step === 3 && !brief.budget) return (briefErr.textContent = 'Please choose a budget.');
     if (brief.step === 4) {
       brief.name = qs('#inName').value.trim();
       brief.phone = qs('#inPhone').value.trim();
       brief.note = qs('#inNote').value.trim();
-      if (!brief.name) return (briefErr.textContent = 'Enter your name.');
-      if (brief.phone.replace(/\D/g, '').length < 8) return (briefErr.textContent = 'Enter a valid phone number.');
+      if (!brief.name) return (briefErr.textContent = 'Please enter your name.');
+      if (brief.phone.replace(/\D/g, '').length < 8) return (briefErr.textContent = 'Please enter a valid phone number.');
 
-      briefForm.style.display = 'none';
-      const loc = brief.locality || 'Hyderabad';
-      briefSummary.innerHTML = `${brief.name} · ${brief.phone}<br />${brief.space} (${loc})<br />${brief.time} · ${brief.budget} · Via ${brief.channel}${brief.note ? `<br />${brief.note}` : ''}`;
-      const msg = [`Hello AAYREK Interiors — Commission Brief`, `Name: ${brief.name}`, `Phone: ${brief.phone}`, `Project: ${brief.space} (${loc})`, `Timeline: ${brief.time}`, `Budget: ${brief.budget}`, `Channel: ${brief.channel}`, brief.note ? `Notes: ${brief.note}` : ''].filter(Boolean).join('\n');
-      briefWa.href = `https://wa.me/${D.brand.phoneRaw}?text=${encodeURIComponent(msg)}`;
-      return briefDone.classList.add('is-active');
+      return sendBrief();
     }
     brief.step += 1;
     syncBrief();
@@ -299,7 +343,7 @@
   });
 
   qs('#briefReset').addEventListener('click', () => {
-    Object.assign(brief, { step: 1, space: '', locality: '', time: '', budget: '', name: '', phone: '', channel: 'WhatsApp', note: '' });
+    Object.assign(brief, { step: 1, space: '', locality: '', time: '', budget: '', name: '', phone: '', channel: 'WhatsApp', note: '', ref: '' });
     qsa('.option-row').forEach((b) => {
       b.classList.remove('is-selected');
       b.setAttribute('aria-pressed', 'false');
@@ -319,103 +363,4 @@
   });
   qs('#yearNow').textContent = new Date().getFullYear();
 
-  /* 12. Owner Saved Quotes Vault (reads leads written by calculator.html) */
-  const STORAGE_KEY = 'aayrek_saved_quotes_v1';
-  const vaultModal = qs('#vaultModal');
-  const vaultBody = qs('#vaultBody');
-  const vaultScrim = qs('#vaultScrim');
-  const vaultClose = qs('#vaultClose');
-  const vaultOpen = qs('#openVaultBtn');
-  const vaultCsv = qs('#vaultExportCsv');
-  const vaultClear = qs('#vaultClearAll');
-  const vaultCount = qs('#vaultCount');
-
-  function loadQuotes() {
-    try {
-      return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-    } catch {
-      return [];
-    }
-  }
-
-  function updateVaultCount() {
-    if (vaultCount) vaultCount.textContent = String(loadQuotes().length);
-  }
-
-  function renderVault() {
-    if (!vaultBody) return;
-    const list = loadQuotes();
-    if (!list.length) {
-      vaultBody.innerHTML = `<p style="color:var(--ink-meta);font-size:0.9rem;">No saved quotes yet. Complete the Quote Calculator to store leads here for CSV export or WhatsApp follow-up.</p>`;
-      return;
-    }
-    vaultBody.innerHTML = list
-      .map(
-        (rec) => `
-        <div class="vault-entry">
-          <div style="display:flex;justify-content:space-between;gap:1rem;">
-            <strong style="color:var(--navy);">${rec.name} · ${rec.city}</strong>
-            <span class="mono mono--muted">${rec.quoteId} · ${rec.stage === 'COMPLETE' ? 'HOME + WARDROBE' : 'HOME ONLY'}</span>
-          </div>
-          <p class="mono mono--muted">${rec.updatedAtLabel || rec.createdAtLabel} · ${rec.phone}${rec.email ? ` · ${rec.email}` : ''}</p>
-          <p>${rec.bhkLabel} · ${rec.packageName} (${rec.estimateRange || rec.homeEstimateRange})</p>
-          <p style="color:var(--ink-meta);font-size:0.8rem;">
-            Wardrobes: ${rec.wardrobeCount > 0 ? `${rec.wardrobeCount} (${rec.wardrobeHeight}, ${rec.wardrobeType}, ${rec.finishLabel}, ${rec.coreLabel})` : 'Pending / None'}
-          </p>
-        </div>`
-      )
-      .join('');
-  }
-
-  function openVault() {
-    if (!vaultModal) return;
-    renderVault();
-    vaultModal.classList.add('is-open');
-    vaultModal.setAttribute('aria-hidden', 'false');
-    document.body.classList.add('no-scroll');
-    if (window.AAYREK_MOTION) window.AAYREK_MOTION.pause();
-  }
-
-  function closeVault() {
-    if (!vaultModal) return;
-    vaultModal.classList.remove('is-open');
-    vaultModal.setAttribute('aria-hidden', 'true');
-    document.body.classList.remove('no-scroll');
-    if (window.AAYREK_MOTION) window.AAYREK_MOTION.resume();
-  }
-
-  if (vaultOpen) vaultOpen.addEventListener('click', openVault);
-  if (vaultClose) vaultClose.addEventListener('click', closeVault);
-  if (vaultScrim) vaultScrim.addEventListener('click', closeVault);
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && vaultModal && vaultModal.classList.contains('is-open')) closeVault();
-  });
-  if (vaultCsv) {
-    vaultCsv.addEventListener('click', () => {
-      const list = loadQuotes();
-      if (!list.length) return;
-      const headers = ['QuoteID', 'Stage', 'Timestamp', 'Name', 'Phone', 'Email', 'City', 'BHK', 'Package', 'Wardrobes', 'Height', 'Type', 'Finish', 'Core', 'EstimateRange'];
-      const rows = list.map((r) =>
-        [r.quoteId, r.stage || 'COMPLETE', r.updatedAtLabel || r.createdAtLabel, r.name, r.phone, r.email, r.city, r.bhkLabel, r.packageName, r.wardrobeCount, r.wardrobeHeight, r.wardrobeType, r.finishLabel, r.coreLabel, r.estimateRange || r.homeEstimateRange]
-          .map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`)
-          .join(',')
-      );
-      const blob = new Blob([[headers.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `AAYREK-Saved-Quotes.csv`;
-      a.click();
-      URL.revokeObjectURL(url);
-    });
-  }
-  if (vaultClear) {
-    vaultClear.addEventListener('click', () => {
-      localStorage.removeItem(STORAGE_KEY);
-      updateVaultCount();
-      renderVault();
-    });
-  }
-  window.addEventListener('storage', updateVaultCount);
-  updateVaultCount();
 })();

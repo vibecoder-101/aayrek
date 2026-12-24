@@ -18,10 +18,8 @@
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  font-family: var(--font-mono);
-  font-size: 0.66rem;
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
+  font-family: var(--font-sans);
+  font-size: var(--fs-sm);
   padding-block: 0.25rem;
   opacity: 0.88;
   position: relative;
@@ -54,7 +52,7 @@
 }
 
 .nav-caret {
-  font-size: 0.6rem;
+  font-size: 0.812rem;
   opacity: 0.72;
   transition: transform var(--t-fast) var(--ease);
 }
@@ -87,10 +85,6 @@
 
 .dropdown-panel--wide {
   min-width: 315px;
-}
-
-.dropdown-panel--packages {
-  min-width: 320px;
 }
 
 .nav-item:hover > .dropdown-panel,
@@ -139,10 +133,8 @@
 }
 
 .dd-meta {
-  font-family: var(--font-mono);
-  font-size: 0.6rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font-family: var(--font-sans);
+  font-size: 0.812rem;
   color: var(--ink-meta);
   white-space: nowrap;
 }
@@ -215,9 +207,10 @@
   justify-content: space-between;
   align-items: baseline;
   padding-block: 0.78rem;
-  font-family: var(--font-serif);
-  font-size: clamp(1.7rem, 7vw, 2.5rem);
-  line-height: 1.1;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: clamp(1.326rem, 5.46vw, 1.95rem);
+  line-height: 1.18;
   cursor: pointer;
 }
 
@@ -226,10 +219,9 @@
 }
 
 .mobile-acc > summary span {
-  font-family: var(--font-mono);
-  font-size: var(--fs-mono);
+  font-family: var(--font-sans);
+  font-size: var(--fs-label);
   color: var(--gold);
-  letter-spacing: 0.14em;
 }
 
 .mobile-acc__list {
@@ -247,32 +239,12 @@
   color: var(--ivory-body);
 }
 
-.mobile-acc__sub {
-  font-family: var(--font-mono);
-  font-size: 0.62rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--gold);
-  padding-top: 0.45rem;
-}
-
 /* --------------------------------------------------------------------------
    02. PACKAGES SECTION — 3 Architectural Tier Cards
    -------------------------------------------------------------------------- */
 .packages-band {
   background-color: var(--ivory);
   border-top: 1px solid var(--rule-light);
-}
-
-.packages-head {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: flex-end;
-  gap: 1.5rem 3rem;
-  padding-bottom: 1.5rem;
-  border-bottom: 1px solid var(--rule-strong);
-  margin-bottom: clamp(2.5rem, 5vw, 4rem);
 }
 
 .packages-grid {
@@ -334,10 +306,8 @@
 }
 
 .pkg-card__tier {
-  font-family: var(--font-mono);
-  font-size: 0.64rem;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+  font-family: var(--font-sans);
+  font-size: 0.812rem;
   color: var(--ink-meta);
 }
 
@@ -346,9 +316,8 @@
 }
 
 .pkg-card__price {
-  font-family: var(--font-mono);
-  font-size: 0.82rem;
-  letter-spacing: 0.06em;
+  font-family: var(--font-sans);
+  font-size: 1rem;
   color: var(--navy);
   font-weight: 500;
 }
@@ -358,10 +327,10 @@
 }
 
 .pkg-card__name {
-  font-family: var(--font-serif);
-  font-size: clamp(1.75rem, 1.35rem + 0.9vw, 2.25rem);
-  font-weight: 400;
-  line-height: 1.08;
+  font-family: var(--font-display);
+  font-size: clamp(1.365rem, 1.053rem + 0.702vw, 1.755rem);
+  font-weight: 600;
+  line-height: 1.18;
 }
 
 .pkg-card__sub {
@@ -419,15 +388,19 @@
   border-top-color: var(--rule-dark);
 }
 
+.pkg-card__for { font-size: var(--fs-sm); color: var(--ink-meta); }
+.pkg-card--featured .pkg-card__for { color: var(--ivory-meta); }
+
 .pkg-card__btn {
+  display: block;
+  text-align: center;
+  font-weight: 600;
   width: 100%;
   padding: 0.95rem 1.25rem;
   background-color: var(--navy);
   color: var(--ivory);
-  font-family: var(--font-mono);
-  font-size: var(--fs-mono);
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+  font-family: var(--font-sans);
+  font-size: var(--fs-sm);
   transition: background-color var(--t-fast) ease, color var(--t-fast) ease;
 }
 
@@ -498,9 +471,9 @@
 }
 
 .j-step-label {
-  font-family: var(--font-serif);
-  font-size: clamp(1.22rem, 1.05rem + 0.4vw, 1.45rem);
-  font-weight: 500;
+  font-family: var(--font-display);
+  font-size: clamp(0.952rem, 0.819rem + 0.312vw, 1.131rem);
+  font-weight: 600;
   line-height: 1.2;
   color: var(--navy);
   margin-bottom: 0.55rem;
@@ -646,10 +619,8 @@
   position: relative;
   padding: 0.85rem 0.5rem;
   text-align: center;
-  font-family: var(--font-mono);
-  font-size: 0.6rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font-family: var(--font-sans);
+  font-size: 0.812rem;
   color: var(--ink-meta);
   transition: color var(--t-fast) ease;
 }
@@ -702,10 +673,10 @@
 }
 
 .qm-title {
-  font-family: var(--font-serif);
-  font-size: clamp(2rem, 1.45rem + 2vw, 3.1rem);
-  font-weight: 400;
-  line-height: 1.08;
+  font-family: var(--font-display);
+  font-size: clamp(1.56rem, 1.131rem + 1.56vw, 2.418rem);
+  font-weight: 600;
+  line-height: 1.18;
   text-align: center;
   color: var(--ink);
   margin-bottom: 0.6rem;
@@ -724,10 +695,8 @@
   color: var(--navy);
   padding: 0.7rem 1rem;
   text-align: center;
-  font-family: var(--font-mono);
-  font-size: 0.66rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font-family: var(--font-sans);
+  font-size: 0.812rem;
   margin-bottom: 1.65rem;
 }
 
@@ -819,7 +788,7 @@
 
 .qm-sub-btn small {
   display: block;
-  font-size: 0.76rem;
+  font-size: 0.812rem;
   opacity: 0.72;
 }
 
@@ -842,7 +811,7 @@
 }
 
 .qm-room-info span {
-  font-size: 0.8rem;
+  font-size: 0.812rem;
   color: var(--ink-meta);
 }
 
@@ -877,8 +846,8 @@
 .qm-counter output {
   min-width: 24px;
   text-align: center;
-  font-family: var(--font-mono);
-  font-size: 0.95rem;
+  font-family: var(--font-sans);
+  font-size: 1rem;
   color: var(--ink);
 }
 
@@ -922,9 +891,10 @@
 }
 
 .qm-pick-card__title {
-  font-family: var(--font-serif);
-  font-size: 1.45rem;
-  line-height: 1.1;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.131rem;
+  line-height: 1.18;
   color: var(--ink);
 }
 
@@ -954,10 +924,8 @@
   justify-content: space-between;
   padding-top: 0.55rem;
   border-top: 1px solid var(--rule-light);
-  font-family: var(--font-mono);
-  font-size: 0.66rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font-family: var(--font-sans);
+  font-size: 0.812rem;
   color: var(--navy);
 }
 
@@ -967,7 +935,7 @@
   flex-direction: column;
   gap: 0.45rem;
   margin-top: 0.35rem;
-  font-size: 0.8rem;
+  font-size: 0.812rem;
 }
 
 .qm-check-list li::before {
@@ -987,10 +955,8 @@
 
 .qm-field label {
   display: block;
-  font-family: var(--font-mono);
-  font-size: 0.64rem;
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
+  font-family: var(--font-sans);
+  font-size: 0.812rem;
   color: var(--ink-meta);
   margin-bottom: 0.35rem;
 }
@@ -1037,9 +1003,10 @@
 }
 
 .qm-result-range {
-  font-family: var(--font-serif);
-  font-size: clamp(2.4rem, 1.8rem + 2.6vw, 4rem);
-  line-height: 1.05;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: clamp(1.872rem, 1.404rem + 2.028vw, 3.12rem);
+  line-height: 1.18;
   color: var(--gold);
   margin-block: 0.5rem 0.65rem;
 }
@@ -1060,7 +1027,7 @@
 }
 
 .qm-breakdown__row strong {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   color: var(--navy);
   font-weight: 500;
 }
@@ -1086,62 +1053,11 @@
 
 .qm-err {
   color: var(--navy);
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  letter-spacing: 0.1em;
+  font-family: var(--font-sans);
+  font-size: 0.83rem;
   text-align: center;
   margin-top: 1rem;
   min-height: 1.2em;
-}
-
-/* Owner Saved Quotes Vault Drawer */
-.vault-modal {
-  position: fixed;
-  inset: 0;
-  z-index: 130;
-  display: flex;
-  justify-content: flex-end;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity var(--t-med) var(--ease);
-}
-
-.vault-modal.is-open {
-  opacity: 1;
-  pointer-events: auto;
-}
-
-.vault-scrim {
-  position: absolute;
-  inset: 0;
-  background-color: rgba(11, 31, 59, 0.72);
-}
-
-.vault-panel {
-  position: relative;
-  z-index: 1;
-  width: min(720px, 100vw);
-  height: 100%;
-  background-color: var(--ivory);
-  color: var(--ink);
-  display: flex;
-  flex-direction: column;
-  overflow-y: auto;
-  transform: translateX(30px);
-  transition: transform var(--t-med) var(--ease);
-}
-
-.vault-modal.is-open .vault-panel {
-  transform: translateX(0);
-}
-
-.vault-entry {
-  border: 1px solid var(--rule-light);
-  padding: 1.15rem 1.25rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.45rem;
-  font-size: 0.84rem;
 }
 
 /* Hero CTA emphasis pair */
@@ -1152,11 +1068,9 @@
   padding: 0.88rem 1.65rem;
   background-color: var(--gold);
   color: var(--navy);
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-family: var(--font-sans);
+  font-size: var(--fs-sm);
   font-weight: 500;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
   transition: background-color var(--t-fast) ease, color var(--t-fast) ease;
 }
 
@@ -1178,9 +1092,14 @@
 }
 
 .nav-links > a.nav-inquire {
-  height: auto;
-  padding-block: 0.25rem;
+  padding: 0.6rem 1.15rem;
+  border: 0;
+  background-color: var(--gold);
+  color: var(--navy);
+  font-weight: 600;
 }
+
+.mobile-sheet__nav .mobile-sheet__cta { color: var(--gold); }
 
 /* Fix mobile menu scrolling on tall expanded dropdown accordions */
 .mobile-sheet__nav {

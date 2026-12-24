@@ -68,7 +68,7 @@
         <g class="j-float-card">
           <rect x="166" y="18" width="66" height="32" fill="#0B1F3B"/>
           <rect x="166" y="18" width="66" height="3" fill="#DBB66A"/>
-          <text x="199" y="39" text-anchor="middle" fill="#DBB66A" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="500">₹ QUOTE</text>
+          <text x="199" y="39" text-anchor="middle" fill="#DBB66A" font-family="Plus Jakarta Sans, sans-serif" font-size="10.5" font-weight="500">₹ QUOTE</text>
         </g>
         <!-- Bottom datum -->
         <line class="j-draw" x1="20" y1="142" x2="240" y2="142" stroke="#0B1F3B" stroke-width="1.2" stroke-opacity="0.35"/>
@@ -195,7 +195,7 @@
 
         <!-- 10-Yr warranty badge -->
         <rect x="150" y="22" width="76" height="22" fill="#0B1F3B"/>
-        <text x="188" y="36.5" text-anchor="middle" fill="#DBB66A" font-family="IBM Plex Mono, monospace" font-size="8.5" letter-spacing="1.2">10-YR CARE</text>
+        <text x="188" y="36.5" text-anchor="middle" fill="#DBB66A" font-family="Plus Jakarta Sans, sans-serif" font-size="8.5" letter-spacing="1.2">10-YR CARE</text>
         <line class="j-draw" x1="20" y1="140" x2="240" y2="140" stroke="#0B1F3B" stroke-width="1.2" stroke-opacity="0.35"/>
       </svg>`,
   };
@@ -216,7 +216,7 @@
               <div class="j-art">${SVGS[step.num] || ''}</div>
               <p class="j-step-label">Step ${Number(step.num)}. ${step.title}</p>
               <p class="j-step-desc">${step.summary}</p>
-              ${isQuoteStep ? '<span class="j-step-cta mono">Open Quote Calculator →</span>' : ''}
+              ${isQuoteStep ? '<span class="j-step-cta label">Get your estimate →</span>' : ''}
             </${tag}>`;
         })
         .join('');

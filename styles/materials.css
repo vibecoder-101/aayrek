@@ -1,0 +1,98 @@
+/* ==========================================================================
+   AAYREK INTERIORS — Materials: home page cards, brands, and materials.html
+   ========================================================================== */
+.mat-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+.mat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding-bottom: 1.4rem;
+  border: 1px solid var(--rule-dark);
+  transition: border-color var(--t-fast) ease;
+}
+.mat-card:hover { border-color: var(--gold); }
+.mat-card__swatch { height: 96px; margin-bottom: 0.9rem; }
+.mat-card__name { padding-inline: 1.25rem; font-size: 1.125rem; font-weight: 600; }
+.mat-card__text { padding-inline: 1.25rem; font-size: var(--fs-sm); color: var(--ivory-body); }
+
+.brand-strip { margin-block: 3rem 2.25rem; padding-top: 2rem; border-top: 1px solid var(--rule-dark); }
+.brand-strip__title { font-size: 1.25rem; font-weight: 600; margin-bottom: 1.25rem; }
+.brand-groups { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.5rem 2rem; }
+.brand-groups__names { margin-top: 0.35rem; line-height: 1.6; }
+
+/* materials.html */
+.mg-hero { padding-top: clamp(7rem, 11vw, 9rem); padding-bottom: clamp(2rem, 4vw, 3rem); }
+
+.mg-tabs {
+  position: sticky;
+  top: 67px;
+  z-index: 20;
+  background-color: var(--ivory);
+  border-block: 1px solid var(--rule-light);
+}
+.mg-tabs__row { display: flex; gap: 1.75rem; overflow-x: auto; scrollbar-width: none; }
+.mg-tabs__row a {
+  flex-shrink: 0;
+  padding-block: 1rem;
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--ink-meta);
+  border-bottom: 2px solid transparent;
+}
+.mg-tabs__row a:hover,
+.mg-tabs__row a.is-active { color: var(--navy); }
+.mg-tabs__row a.is-active { border-bottom-color: var(--gold); }
+
+.mg-body { padding-bottom: var(--band); }
+.mg-group {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+  gap: 2rem clamp(2rem, 5vw, 5rem);
+  align-items: start;
+  padding-block: clamp(2.5rem, 5vw, 4rem);
+  border-bottom: 1px solid var(--rule-light);
+}
+section.mg-group { scroll-margin-top: 122px; }
+.mg-group__swatch { height: 110px; margin-bottom: 1.25rem; }
+.mg-group__intro h2 { font-size: 1.6rem; margin-bottom: 0.5rem; }
+.mg-group__intro p { color: var(--ink-body); }
+
+.mg-list > div {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 0.25rem 1.5rem;
+  padding-block: 0.85rem;
+  border-bottom: 1px solid var(--rule-light);
+}
+.mg-list > div:first-child { padding-top: 0; }
+.mg-list dt { font-weight: 600; color: var(--navy); }
+.mg-list dd { color: var(--ink-body); }
+.mg-note { margin-top: 1.1rem; font-size: var(--fs-sm); color: var(--ink-meta); }
+
+.mg-cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem 3rem;
+  padding-bottom: clamp(3rem, 6vw, 5rem);
+  border-bottom: 1px solid var(--rule-dark);
+}
+.mg-cta .section-title { margin-bottom: 0; }
+
+@media (max-width: 1080px) {
+  .mat-cards, .brand-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 860px) {
+  .mg-group { grid-template-columns: 1fr; }
+  .mg-group__swatch { height: 72px; }
+}
+@media (max-width: 600px) {
+  .mat-cards, .brand-groups, .mg-list > div { grid-template-columns: 1fr; }
+  .mat-card__swatch { height: 64px; }
+}
