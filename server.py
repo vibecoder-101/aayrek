@@ -943,8 +943,8 @@ class AayrekHandler(SimpleHTTPRequestHandler):
 
         current_pw = str(body.get("current_password") or "")
         new_pw = str(body.get("new_password") or "")
-        if len(new_pw) < 10 or new_pw == SHIPPED_PASSWORD:
-            return self.send_json({"error": "Choose a new password with at least 10 characters."}, status=400)
+        if len(new_pw) < 6 or new_pw == SHIPPED_PASSWORD:
+            return self.send_json({"error": "Choose a new password with at least 6 characters (not the default password)."}, status=400)
 
         with get_db() as conn:
             row = conn.execute("SELECT password_hash FROM admins WHERE id = ?", (admin["id"],)).fetchone()

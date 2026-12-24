@@ -12,7 +12,7 @@
     href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="/admin/admin.css" />
+  <link rel="stylesheet" href="/admin/admin.css?v=2" />
 </head>
 <body>
   <!-- LOGIN VIEW -->
@@ -32,7 +32,10 @@
         </div>
         <div class="form-group">
           <label for="loginPass">Password</label>
-          <input type="password" id="loginPass" name="password" placeholder="Enter password" required autocomplete="current-password" />
+          <div class="pw-field">
+            <input type="password" id="loginPass" name="password" placeholder="Enter password" required autocomplete="current-password" />
+            <button type="button" class="pw-toggle" data-toggle-pw="loginPass" aria-label="Show password" aria-pressed="false"></button>
+          </div>
         </div>
         <p class="form-error" id="loginError" role="alert"></p>
         <button type="submit" class="btn btn--primary btn--full" id="loginSubmit">Sign In →</button>
@@ -367,11 +370,17 @@
               <form id="changePasswordForm" class="settings-form">
                 <div class="form-group">
                   <label for="curPw">Current Password</label>
-                  <input type="password" id="curPw" required autocomplete="current-password" />
+                  <div class="pw-field">
+                    <input type="password" id="curPw" required autocomplete="current-password" />
+                    <button type="button" class="pw-toggle" data-toggle-pw="curPw" aria-label="Show password" aria-pressed="false"></button>
+                  </div>
                 </div>
                 <div class="form-group">
-                  <label for="newPw">New Password (min 10 characters)</label>
-                  <input type="password" id="newPw" required minlength="10" autocomplete="new-password" />
+                  <label for="newPw">New Password (min 6 characters)</label>
+                  <div class="pw-field">
+                    <input type="password" id="newPw" required minlength="6" autocomplete="new-password" />
+                    <button type="button" class="pw-toggle" data-toggle-pw="newPw" aria-label="Show password" aria-pressed="false"></button>
+                  </div>
                 </div>
                 <button type="submit" class="btn btn--primary">Update Password</button>
                 <p class="form-msg" id="pwMsg"></p>
@@ -391,7 +400,7 @@
                 <a href="/" target="_blank" rel="noopener noreferrer" class="btn btn--ghost">Open Public Homepage ↗</a>
               </div>
               <p class="settings-note">
-                All leads and uploaded hero photographs are stored persistently in SQLite (<code>data/aayrek.db</code>) and <code>uploads/hero/</code>.
+                All leads and uploaded hero photographs are stored persistently in your database (Supabase Postgres when <code>DATABASE_URL</code> is set, or local SQLite).
               </p>
             </div>
           </div>
@@ -522,6 +531,6 @@
   <!-- TOAST -->
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="/admin/admin.js"></script>
+  <script src="/admin/admin.js?v=2"></script>
 </body>
 </html>
