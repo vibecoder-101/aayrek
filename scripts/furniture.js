@@ -15,8 +15,10 @@
         (f) => `
         <a class="fn-card" href="furniture.html?item=${f.id}">
           <span class="fn-card__img"><img src="${f.image}" alt="${f.alt}" loading="${loading}" /></span>
-          <span class="fn-card__name">${f.name}<span aria-hidden="true">→</span></span>
-          <span class="fn-card__text">${f.summary}</span>
+          <span class="fn-card__body">
+            <span class="fn-card__name">${f.name}<span aria-hidden="true">→</span></span>
+            <span class="fn-card__text">${f.summary}</span>
+          </span>
         </a>`
       )
       .join('');

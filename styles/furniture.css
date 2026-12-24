@@ -2,21 +2,6 @@
    AAYREK INTERIORS — Custom furniture: home page cards and furniture.html
    ========================================================================== */
 
-/* Navy button for ivory backgrounds */
-.action-navy {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.7rem;
-  padding: 0.95rem 2rem;
-  background-color: var(--navy);
-  color: var(--ivory);
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  transition: background-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
-}
-.action-navy:hover { background-color: var(--gold); color: var(--navy); }
-
 /* Link under an open row in the services list */
 .disc-more { display: none; padding-block: 1.1rem 1.35rem; border-bottom: 1px solid var(--navy); }
 .disc-row.is-active + .disc-more { display: block; }
@@ -35,7 +20,7 @@
 .fn-strip__head .section-title { margin-bottom: 0.5rem; }
 
 .fn-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem 1.25rem; }
-.fn-card { display: block; color: var(--ink); }
+.fn-card, .fn-card__body { display: block; color: var(--ink); }
 .fn-card__img { display: block; aspect-ratio: 3 / 2; overflow: hidden; background-color: rgba(11, 31, 59, 0.06); }
 .fn-card__img img { width: 100%; height: 100%; object-fit: cover; transition: transform var(--t-slow) var(--ease); }
 .fn-card:hover .fn-card__img img { transform: scale(1.04); }
@@ -53,6 +38,113 @@
 .fn-card__text { display: block; margin-top: 0.25rem; font-size: var(--fs-sm); color: var(--ink-body); }
 
 .fn-strip .section-lead, .fn-hero .section-lead { text-wrap: balance; }
+
+/* Scroll scene on the home page (scripts/furniture-stage.js adds .is-stage).
+   --hero is 1 for the card in the middle and 0 for the cards beside it. */
+.fn-strip.is-stage {
+  --h: min(100svh - 24rem, 30vw, 520px);   /* hero photo height */
+  --w: calc(var(--h) * 1.5);
+  --drop: 0.05;                            /* how much lower the other cards stand */
+  height: calc(100svh + (var(--items) - 1) * 42svh);
+  scroll-margin-top: 0;
+}
+.is-stage .fn-stage {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 100svh;
+  padding-block: calc(68px + clamp(1.25rem, 3.5svh, 2.25rem)) clamp(1rem, 3svh, 1.75rem);
+  overflow: clip;
+}
+.is-stage .fn-strip__head { width: 100%; margin-bottom: 0; }
+.is-stage .fn-stage__scene { width: 100%; perspective: calc(var(--w) * 2.3); perspective-origin: 50% 42%; }
+.is-stage .fn-cards {
+  position: relative;
+  display: block;
+  height: calc(var(--h) + 3.75rem);
+  transform-style: preserve-3d;
+  touch-action: pan-y;
+}
+.is-stage .fn-card {
+  position: absolute;
+  top: 1rem;
+  left: 50%;
+  width: var(--w);
+  height: var(--h);
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+/* The hero casts a deep shadow on the cards behind it */
+.is-stage .fn-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  box-shadow: 0 2.75rem 5rem -0.5rem rgba(11, 31, 59, 0.6), 0 0.75rem 2rem rgba(11, 31, 59, 0.28);
+  opacity: calc(0.12 + 0.88 * var(--hero));
+}
+.is-stage .fn-card__img { position: relative; height: 100%; aspect-ratio: auto; }
+.is-stage .fn-card__img img,
+.is-stage .fn-card:hover .fn-card__img img {
+  width: 116%;
+  max-width: none;
+  margin-left: -8%;
+  transform: translateX(var(--slide)) scale(calc(1 + 0.03 * var(--hero)));
+  transition: none;
+}
+/* Cards beside the hero fade back towards the page colour */
+.is-stage .fn-card__img::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-color: var(--ivory);
+  opacity: calc(0.34 * (1 - var(--hero)));
+  transition: background-color var(--t-fast) ease;
+}
+.is-stage .fn-card__body {
+  position: absolute;
+  left: 50%;
+  bottom: -2.75rem;
+  width: min(86%, 30rem);
+  padding: 1rem 1.4rem 1.15rem;
+  border-top: 2px solid var(--gold);
+  background-color: var(--navy);
+  opacity: calc(var(--hero) * 2 - 1);
+  transform: translate3d(-50%, calc((1 - var(--hero)) * 1.5rem), calc(var(--w) * 0.1)) scale(0.9565); /* 2.2 / 2.3 of the perspective keeps the text sharp */
+  pointer-events: none;
+}
+.is-stage .fn-card__name { margin-top: 0; font-size: 1.3rem; color: var(--ivory); }
+.is-stage .fn-card__name span { color: var(--gold); }
+.is-stage .fn-card__text { color: var(--ivory-body); }
+.is-stage .fn-card:focus-visible { outline: none; }
+.is-stage .fn-card:focus-visible .fn-card__img { outline: 3px solid var(--gold); outline-offset: 5px; }
+
+/* Wide screens: the hero rises between the title and the button */
+@media (min-width: 1200px) {
+  .fn-strip.is-stage { --h: min(100svh - 17.5rem, 26vw, 540px); --drop: 0.24; }
+  .is-stage .fn-strip__head { position: absolute; inset-inline: 0; z-index: 1; align-items: flex-start; pointer-events: none; }
+  .is-stage .fn-strip__head > div { max-width: calc((100% - var(--w)) / 2 - 1.5rem); }
+  .is-stage .fn-strip__head > a { pointer-events: auto; }
+  /* Smaller on short windows, so the text stays above the side cards */
+  .is-stage .fn-strip__head .section-title { font-size: min(var(--fs-h2), 5vh); }
+  .is-stage .fn-strip__head .section-lead { font-size: min(1.0625rem, 2.35vh); line-height: 1.5; }
+  .is-stage .fn-stage__scene { margin-block: auto; perspective-origin: 50% 62%; }
+}
+
+.fn-pager { display: flex; justify-content: center; gap: clamp(1rem, 2.4vw, 2.5rem); width: 100%; }
+.fn-pager[hidden] { display: none; }
+.fn-tick {
+  position: relative;
+  padding: 0.6rem 0.15rem;
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: color-mix(in srgb, var(--navy) calc(var(--on) * 100%), var(--ink-meta));
+}
+.fn-tick::before,
+.fn-tick::after { content: ''; position: absolute; inset: auto 0 0.25rem; height: 2px; background-color: var(--rule-light); }
+.fn-tick::after { background-color: var(--gold); transform: scaleX(var(--on)); transform-origin: left; }
+.fn-tick:hover { color: var(--navy); }
 
 /* furniture.html */
 .fn-hero {
@@ -118,8 +210,14 @@
   .fn-hero, .fn-materials { grid-template-columns: 1fr; }
   .fn-hero { padding-bottom: clamp(2.5rem, 7vw, 4rem); }
   .fn-cards, .fn-others .fn-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem 0.9rem; }
+  .fn-strip.is-stage { --w: min(76vw, 30rem); --h: min(var(--w) * 1.12, 100svh - 26.5rem); }
+  .is-stage .fn-strip__head { gap: 1rem; }
+  .is-stage .fn-card__body { width: 90%; }
+  .fn-pager { gap: 0.6rem; }
+  .fn-tick { flex: 1; max-width: 3.5rem; padding-block: 1.1rem; }
+  .fn-tick span { display: none; }
 }
 @media (max-width: 480px) {
   .fn-card__name { font-size: 1rem; }
-  .fn-strip .fn-card__text { display: none; }
+  .fn-strip:not(.is-stage) .fn-card__text { display: none; }
 }

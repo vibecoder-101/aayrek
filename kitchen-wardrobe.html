@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Modular Kitchens &amp; Wardrobes — AAYREK Interiors</title>
+  <meta name="theme-color" content="#0B1F3B" />
+  <link rel="icon" href="favicon.ico" sizes="48x48" />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="assets/icons/favicon-32.png" sizes="32x32" type="image/png" />
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png" sizes="180x180" />
+  <link rel="manifest" href="site.webmanifest" />
+  <meta
+    name="description"
+    content="Explore AAYREK Interiors modular kitchen layouts, wardrobe systems, plywood & HDHMR core boards, shutter finishes, hardware, countertops and brands we work with in Hyderabad."
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Gilda+Display&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles/tokens.css?v=19" />
+  <link rel="stylesheet" href="styles/main.css?v=19" />
+  <link rel="stylesheet" href="styles/calculator.css?v=14" />
+  <link rel="stylesheet" href="styles/about.css?v=19" />
+  <link rel="stylesheet" href="styles/materials.css?v=19" />
+  <link rel="stylesheet" href="styles/kitchen-wardrobe.css?v=19" />
+  <link rel="stylesheet" href="styles/transitions.css?v=14" />
+  <script src="scripts/transitions.js?v=14"></script>
+  <script src="scripts/data.js?v=19" defer blocking="render"></script>
+  <script src="scripts/leads.js?v=14" defer blocking="render"></script>
+  <script src="scripts/kitchen-wardrobe.js?v=19" defer blocking="render"></script>
+</head>
+<body class="about-page">
+  <a href="#main" class="skip-link">Skip to content</a>
+
+  <!-- HEADER -->
+  <header class="site-header is-scrolled" id="siteHeader">
+    <div class="wrap header__bar">
+      <a href="index.html" class="wordmark" aria-label="AAYREK Interiors Home">
+        <span class="wordmark__main">AAYREK</span>
+        <span class="wordmark__loc">Hyderabad</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary">
+        <a href="index.html#top">Home</a>
+        <div class="nav-item">
+          <button type="button" class="nav-trigger" aria-haspopup="true">
+            Services <span class="nav-caret" aria-hidden="true">▾</span>
+          </button>
+          <div class="dropdown-panel dropdown-panel--wide">
+            <a href="index.html#services" class="dd-link" data-disc-jump="0">Home interiors</a>
+            <a href="index.html#services" class="dd-link" data-disc-jump="1">Home renovation</a>
+            <a href="kitchen-wardrobe.html" class="dd-link">Modular kitchen &amp; wardrobe</a>
+            <div class="dd-group">
+              <button type="button" class="dd-btn" aria-haspopup="true">
+                <span>Custom furniture</span>
+                <span class="dd-meta" aria-hidden="true">▸</span>
+              </button>
+              <div class="dd-subpanel" aria-label="Custom furniture">
+                <a href="furniture.html?item=sofa">Sofa</a>
+                <a href="furniture.html?item=bed">Bed</a>
+                <a href="furniture.html?item=curtain">Curtain</a>
+                <a href="furniture.html?item=blinds">Blinds</a>
+                <a href="furniture.html?item=invisible-grill">Invisible grill</a>
+                <a href="furniture.html?item=wallpaper">Wallpaper</a>
+              </div>
+            </div>
+            <a href="index.html#services" class="dd-link" data-disc-jump="4">Turnkey execution</a>
+          </div>
+        </div>
+        <a href="index.html#packages">Packages</a>
+        <a href="materials.html">Materials</a>
+        <a href="index.html#journey">How it works</a>
+        <a href="about.html">About</a>
+        <a href="index.html#consultation">Contact</a>
+        <a href="calculator.html" class="nav-inquire">Get a quote</a>
+      </nav>
+
+      <button
+        type="button"
+        class="menu-btn"
+        id="menuBtn"
+        aria-expanded="false"
+        aria-controls="mobileSheet"
+      >Menu</button>
+    </div>
+    <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
+  </header>
+
+  <!-- Mobile Navigation Sheet -->
+  <div class="mobile-sheet" id="mobileSheet" role="dialog" aria-modal="true" aria-label="Navigation">
+    <div class="mobile-sheet__top">
+      <span class="wordmark__main" style="font-size:1.3rem;">AAYREK</span>
+      <button type="button" class="label" id="menuClose" style="color:var(--ivory);">Close</button>
+    </div>
+    <nav class="mobile-sheet__nav" aria-label="Mobile">
+      <a href="index.html#top">Home</a>
+      <details class="mobile-acc">
+        <summary>Services <span aria-hidden="true">▾</span></summary>
+        <div class="mobile-acc__list">
+          <a href="index.html#services">Home interiors</a>
+          <a href="index.html#services">Home renovation</a>
+          <a href="kitchen-wardrobe.html">Modular kitchen &amp; wardrobe</a>
+          <a href="furniture.html">Custom furniture</a>
+          <a href="index.html#services">Turnkey execution</a>
+        </div>
+      </details>
+      <a href="index.html#packages">Packages</a>
+      <a href="materials.html">Materials</a>
+      <a href="index.html#journey">How it works</a>
+      <a href="about.html">About</a>
+      <a href="index.html#consultation">Contact</a>
+      <a href="calculator.html" class="mobile-sheet__cta">Get a quote →</a>
+    </nav>
+    <div class="mobile-sheet__foot">
+      <p>Hyderabad, Telangana</p>
+      <a href="tel:+919100609218">+91 91006 09218</a>
+      <a
+        href="https://wa.me/919100609218?text=Hello%20AAYREK%20Interiors%2C%20I%20would%20like%20to%20discuss%20a%20modular%20kitchen%20or%20wardrobe."
+        target="_blank"
+        rel="noopener noreferrer"
+        class="text-action"
+        style="color:var(--gold);align-self:flex-start;margin-top:0.5rem;"
+      >Chat on WhatsApp</a>
+    </div>
+  </div>
+
+  <main id="main">
+    <!-- 01. HERO -->
+    <section class="kw-hero">
+      <div class="wrap kw-hero__grid">
+        <div class="kw-hero__text">
+          <p class="section-tag">Modular Kitchen &amp; Wardrobe</p>
+          <h1 class="heading kw-hero__title">Built around the way you cook and live.</h1>
+          <p class="section-lead kw-hero__lead">
+            Precision factory-made modular kitchens and sliding or swing wardrobes in Hyderabad &amp; Machilipatnam — with clear material specs from core boards to soft-close hardware.
+          </p>
+          <div class="kw-hero__actions">
+            <a href="calculator.html" class="action-navy">Calculate your quote →</a>
+            <a href="#anatomy" class="text-action">Explore materials ↓</a>
+          </div>
+        </div>
+        <div class="kw-hero__media">
+          <figure class="kw-hero__main">
+            <img src="assets/images/hero/kitchen-1600.webp" alt="Modern modular kitchen with clean cabinetry and warm lighting" fetchpriority="high" />
+          </figure>
+          <figure class="kw-hero__sub">
+            <img src="assets/images/project-wardrobe.webp" alt="Custom modular wardrobe with warm wood finishes and soft lighting" loading="lazy" />
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- 02. KNOW YOUR KITCHEN (Livspace-inspired layouts + work triangle) -->
+    <section class="band band--ivory kw-section" id="layouts" aria-labelledby="layoutsHeading">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="section-tag">Know Your Kitchen</p>
+          <h2 class="heading section-title" id="layoutsHeading">Six layouts built around your floor plan</h2>
+          <p class="section-lead">Every layout keeps cooking, washing, and refrigeration within a smooth ergonomic work triangle.</p>
+        </div>
+        <div class="kw-layouts" id="kwLayouts"></div>
+      </div>
+    </section>
+
+    <!-- 03. COMPLETE MATERIAL & HARDWARE ANATOMY (from assets/Document/int.pdf) -->
+    <section class="band band--white kw-section" id="anatomy" aria-labelledby="anatomyHeading">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="section-tag">Materials &amp; Specifications</p>
+          <h2 class="heading section-title" id="anatomyHeading">What goes inside your kitchen &amp; wardrobe</h2>
+          <p class="section-lead">Every board, shutter finish, fitting, countertop and glass option documented from our material specification sheet.</p>
+        </div>
+
+        <div class="kw-tabs" id="kwTabs" role="tablist" aria-label="Material categories">
+          <button type="button" class="kw-tab is-active" role="tab" aria-selected="true" data-tab="boards">Core Boards &amp; Ply</button>
+          <button type="button" class="kw-tab" role="tab" aria-selected="false" data-tab="finishes">Shutter Finishes</button>
+          <button type="button" class="kw-tab" role="tab" aria-selected="false" data-tab="hardware">Hardware &amp; Accessories</button>
+          <button type="button" class="kw-tab" role="tab" aria-selected="false" data-tab="surfaces">Countertops &amp; Glass</button>
+        </div>
+
+        <div class="kw-panel" id="kwPanel" role="tabpanel"></div>
+        <p class="kw-credit">
+          Board photos, cropped, from Wikimedia Commons: HDHMR by <a href="https://commons.wikimedia.org/wiki/File:Formline_DHF_2009.jpg" target="_blank" rel="noopener noreferrer">Elke Wetzig</a>,
+          MR plywood by <a href="https://commons.wikimedia.org/wiki/File:Spruce_plywood.JPG" target="_blank" rel="noopener noreferrer">Bystander</a>,
+          BWR plywood by <a href="https://commons.wikimedia.org/wiki/File:Birch_plywood.jpg" target="_blank" rel="noopener noreferrer">Bystander</a>,
+          BWP plywood by <a href="https://commons.wikimedia.org/wiki/File:Birke_Multiplex.JPG" target="_blank" rel="noopener noreferrer">Lutzeputz</a>,
+          under <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 3.0</a>.
+        </p>
+      </div>
+    </section>
+
+    <!-- 04. BRANDS WE WORK WITH (strictly following int.pdf naming guideline) -->
+    <section class="band band--navy" id="brands" aria-labelledby="brandsHeading">
+      <div class="wrap">
+        <div class="section-head section-head--dark">
+          <p class="section-tag section-tag--gold">Specification Partners</p>
+          <h2 class="heading section-title" id="brandsHeading" style="color:var(--ivory);">Brands we work with</h2>
+          <p class="section-lead" style="color:var(--ivory-body);">
+            Material and hardware brands referenced across our kitchen, wardrobe, and home interior specifications.
+          </p>
+        </div>
+        <div class="kw-brands" id="kwBrands"></div>
+      </div>
+    </section>
+
+    <!-- 05. 4-STEP FLOWCHART -->
+    <section class="band band--ivory" id="kwProcess" aria-labelledby="processHeading">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="section-tag">How It Flows</p>
+          <h2 class="heading section-title" id="processHeading">From measurement to handover</h2>
+        </div>
+        <div class="kw-steps">
+          <div class="kw-step">
+            <span class="kw-step__num">01</span>
+            <h3>Site Measurement</h3>
+            <p>We measure plumbing points, electrical outlets, slab height, and wall angles on site.</p>
+          </div>
+          <div class="kw-step">
+            <span class="kw-step__num">02</span>
+            <h3>Layout &amp; Material Tray</h3>
+            <p>Review your 3D kitchen &amp; wardrobe layout and approve real board, finish, and hardware swatches.</p>
+          </div>
+          <div class="kw-step">
+            <span class="kw-step__num">03</span>
+            <h3>Factory CNC Build</h3>
+            <p>Modules are precision-cut, edge-banded, and quality-checked in factory before delivery.</p>
+          </div>
+          <div class="kw-step">
+            <span class="kw-step__num">04</span>
+            <h3>Site Installation</h3>
+            <p>Dedicated technicians assemble cabinets, align shutters, fit hardware, and hand over cleanly.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 06. CONSULTATION FORM + FOOTER -->
+    <section class="closing-band" id="consultation" aria-labelledby="kwConsultHeading">
+      <div class="wrap">
+        <div class="kw-consult-grid">
+          <div class="kw-consult__left">
+            <p class="label label--gold">Plan your space</p>
+            <h2 class="heading kw-consult__title" id="kwConsultHeading">Book a kitchen &amp; wardrobe consult.</h2>
+            <p class="kw-consult__copy">
+              Share your number and we'll walk you through layout ideas, exact board &amp; finish options, and pricing — or jump straight into our instant quote calculator.
+            </p>
+            <a href="calculator.html" class="text-action" style="color:var(--gold);margin-top:0.5rem;display:inline-flex;">Open Quote Calculator →</a>
+          </div>
+
+          <div class="kw-consult__right">
+            <form id="kwForm" class="kw-form" novalidate>
+              <div class="field-pair">
+                <div class="field">
+                  <label class="label label--ivory" for="kwName">Your name *</label>
+                  <input type="text" id="kwName" required autocomplete="name" placeholder="Full name" />
+                </div>
+                <div class="field">
+                  <label class="label label--ivory" for="kwPhone">Phone / WhatsApp *</label>
+                  <input type="tel" id="kwPhone" required autocomplete="tel" placeholder="+91 98XXX XXXXX" />
+                </div>
+              </div>
+              <div class="field-pair">
+                <div class="field">
+                  <label class="label label--ivory" for="kwInterest">Looking for</label>
+                  <select id="kwInterest">
+                    <option value="Modular Kitchen + Wardrobes">Modular Kitchen + Wardrobes</option>
+                    <option value="Modular Kitchen Only">Modular Kitchen Only</option>
+                    <option value="Modular Wardrobes Only">Modular Wardrobes Only</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label class="label label--ivory" for="kwCity">Area or city</label>
+                  <input type="text" id="kwCity" placeholder="Jubilee Hills, Kokapet" />
+                </div>
+              </div>
+              <div class="field">
+                <label class="label label--ivory" for="kwNote">Notes (optional)</label>
+                <input type="text" id="kwNote" placeholder="e.g., L-shaped kitchen, 3 sliding wardrobes" />
+              </div>
+              <p class="brief-err" id="kwErr" role="alert"></p>
+              <div class="kw-form__foot">
+                <button type="submit" class="action-flat" id="kwSend">Send my details</button>
+                <a href="https://wa.me/919100609218?text=Hello%20AAYREK%20Interiors%2C%20I%20would%20like%20details%20about%20a%20modular%20kitchen%20and%20wardrobes." target="_blank" rel="noopener noreferrer" class="text-action" style="color:var(--ivory);">Ask on WhatsApp</a>
+              </div>
+            </form>
+
+            <div class="kw-done" id="kwDone" role="status" hidden>
+              <h3 class="brief-q">Your details have been saved</h3>
+              <p id="kwDoneText"></p>
+              <a href="calculator.html" class="text-action" style="color:var(--gold);">Get an instant quote now →</a>
+            </div>
+          </div>
+        </div>
+
+        <footer class="footer-base">
+          <div>
+            <p class="footer-mark">AAYREK</p>
+            <p class="label label--ivory">Designed for Living. Crafted for Life.</p>
+          </div>
+          <div class="footer-col">
+            <p class="label label--gold">Explore</p>
+            <ul>
+              <li><a href="index.html#services">Services</a></li>
+              <li><a href="index.html#packages">Packages</a></li>
+              <li><a href="kitchen-wardrobe.html">Kitchen &amp; wardrobe</a></li>
+              <li><a href="furniture.html">Custom furniture</a></li>
+              <li><a href="materials.html">Materials</a></li>
+              <li><a href="about.html">About us</a></li>
+            </ul>
+          </div>
+          <div class="footer-col">
+            <p class="label label--gold">Get started</p>
+            <ul>
+              <li><a href="calculator.html">Get a quote</a></li>
+              <li><a href="index.html#consultation">Contact us</a></li>
+            </ul>
+          </div>
+          <div class="footer-col">
+            <p class="label label--gold">Talk to us</p>
+            <ul>
+              <li><a href="tel:+919100609218">+91 91006 09218</a></li>
+              <li>
+                <a href="https://wa.me/919100609218?text=Hello%20AAYREK%20Interiors." target="_blank" rel="noopener noreferrer">WhatsApp</a>
+              </li>
+            </ul>
+          </div>
+        </footer>
+
+        <div class="footer-legal">
+          <span class="label label--ivory">© <span id="yearNow">2026</span> AAYREK Interiors · Hyderabad &amp; Machilipatnam</span>
+          <button type="button" id="topBtn">Back to top</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/ScrollTrigger.min.js" defer></script>
+  <script src="scripts/about-motion.js?v=13" defer></script>
+</body>
+</html>

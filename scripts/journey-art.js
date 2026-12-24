@@ -1,14 +1,13 @@
 /* ==========================================================================
    AAYREK INTERIORS — Illustrated 6-Step Design Journey (Line-Art SVGs)
    Palette: #0B1F3B Navy Ink · #DBB66A Brushed Brass Wash · #F7F3EB Ground
-   Includes progressive stroke-draw reveals + subtle continuous motion cues.
+   Each drawing is presented by the designer in scripts/journey-guide.js.
    ========================================================================== */
 (function () {
   'use strict';
 
   const SVGS = {
     '01': `
-      <svg viewBox="0 0 260 170" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="j-svg">
         <!-- Soft architectural wash planes -->
         <rect x="44" y="68" width="118" height="72" fill="#DBB66A" fill-opacity="0.18"/>
         <path d="M162 68L206 86V140H162V68Z" fill="#0B1F3B" fill-opacity="0.06"/>
@@ -37,11 +36,9 @@
           <circle cx="192" cy="52" r="16" fill="#DBB66A" fill-opacity="0.18" class="j-pulse"/>
           <path d="M192 34C185 34 180 39.5 180 46C180 54.5 192 67 192 67C192 67 204 54.5 204 46C204 39.5 199 34 192 34Z" fill="#F7F3EB" stroke="#0B1F3B" stroke-width="1.5"/>
           <circle cx="192" cy="46" r="4" fill="#DBB66A"/>
-        </g>
-      </svg>`,
+        </g>`,
 
     '02': `
-      <svg viewBox="0 0 260 170" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="j-svg">
         <!-- Tablet frame -->
         <rect x="34" y="28" width="192" height="114" fill="#F7F3EB" stroke="#0B1F3B" stroke-width="1.6"/>
         <rect x="44" y="38" width="172" height="94" fill="#0B1F3B" fill-opacity="0.03" stroke="#0B1F3B" stroke-width="1"/>
@@ -71,11 +68,9 @@
           <text x="199" y="39" text-anchor="middle" fill="#DBB66A" font-family="Plus Jakarta Sans, sans-serif" font-size="10.5" font-weight="500">₹ QUOTE</text>
         </g>
         <!-- Bottom datum -->
-        <line class="j-draw" x1="20" y1="142" x2="240" y2="142" stroke="#0B1F3B" stroke-width="1.2" stroke-opacity="0.35"/>
-      </svg>`,
+        <line class="j-draw" x1="20" y1="142" x2="240" y2="142" stroke="#0B1F3B" stroke-width="1.2" stroke-opacity="0.35"/>`,
 
     '03': `
-      <svg viewBox="0 0 260 170" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="j-svg">
         <!-- Laptop housing -->
         <rect class="j-draw" x="34" y="28" width="166" height="102" fill="#F7F3EB" stroke="#0B1F3B" stroke-width="1.6"/>
         <path class="j-draw" d="M22 130H212L204 140H30L22 130Z" fill="#F7F3EB" stroke="#0B1F3B" stroke-width="1.5" stroke-linejoin="round"/>
@@ -103,11 +98,9 @@
           <rect x="188" y="68" width="34" height="12" fill="#F7F3EB"/>
           <rect x="188" y="84" width="34" height="12" fill="#DBB66A"/>
           <rect x="188" y="100" width="34" height="12" fill="#6B7280"/>
-        </g>
-      </svg>`,
+        </g>`,
 
     '04': `
-      <svg viewBox="0 0 260 170" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="j-svg">
         <!-- Factory precision modular cabinet wall -->
         <rect x="38" y="34" width="184" height="106" fill="#0B1F3B" fill-opacity="0.04" stroke="#0B1F3B" stroke-width="1.5"/>
         <!-- Horizontal & vertical CNC panel grid -->
@@ -128,11 +121,9 @@
           <circle cx="38" cy="86" r="3" fill="#DBB66A"/>
         </g>
         <!-- Bottom baseline -->
-        <line class="j-draw" x1="20" y1="140" x2="240" y2="140" stroke="#0B1F3B" stroke-width="1.4"/>
-      </svg>`,
+        <line class="j-draw" x1="20" y1="140" x2="240" y2="140" stroke="#0B1F3B" stroke-width="1.4"/>`,
 
     '05': `
-      <svg viewBox="0 0 260 170" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="j-svg">
         <!-- Soft kitchen/wardrobe elevation washes -->
         <rect x="42" y="34" width="64" height="42" fill="#DBB66A" fill-opacity="0.2"/>
         <rect x="154" y="34" width="64" height="42" fill="#DBB66A" fill-opacity="0.2"/>
@@ -162,11 +153,9 @@
         <line x1="60" y1="100" x2="68" y2="100" stroke="#DBB66A" stroke-width="2"/>
         <line x1="104" y1="100" x2="112" y2="100" stroke="#DBB66A" stroke-width="2"/>
         <line x1="148" y1="100" x2="156" y2="100" stroke="#DBB66A" stroke-width="2"/>
-        <line x1="192" y1="100" x2="200" y2="100" stroke="#DBB66A" stroke-width="2"/>
-      </svg>`,
+        <line x1="192" y1="100" x2="200" y2="100" stroke="#DBB66A" stroke-width="2"/>`,
 
     '06': `
-      <svg viewBox="0 0 260 170" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="j-svg">
         <!-- Checklist clipboard -->
         <rect class="j-draw" x="38" y="34" width="96" height="106" fill="#F7F3EB" stroke="#0B1F3B" stroke-width="1.5"/>
         <rect x="66" y="26" width="40" height="12" fill="#0B1F3B"/>
@@ -196,9 +185,15 @@
         <!-- 10-Yr warranty badge -->
         <rect x="150" y="22" width="76" height="22" fill="#0B1F3B"/>
         <text x="188" y="36.5" text-anchor="middle" fill="#DBB66A" font-family="Plus Jakarta Sans, sans-serif" font-size="8.5" letter-spacing="1.2">10-YR CARE</text>
-        <line class="j-draw" x1="20" y1="140" x2="240" y2="140" stroke="#0B1F3B" stroke-width="1.2" stroke-opacity="0.35"/>
-      </svg>`,
+        <line class="j-draw" x1="20" y1="140" x2="240" y2="140" stroke="#0B1F3B" stroke-width="1.2" stroke-opacity="0.35"/>`,
   };
+
+  /* One scene per step: the designer on the left, the drawing on the right */
+  const scene = (step) => `
+    <svg viewBox="0 0 380 226" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="j-svg">
+      <g class="j-drawing" transform="translate(122 66)">${SVGS[step]}</g>
+      ${window.AAYREK_GUIDE.figure(step)}
+    </svg>`;
 
   window.AAYREK_JOURNEY = {
     render() {
@@ -213,7 +208,10 @@
           const attrs = isQuoteStep ? 'href="calculator.html" class="j-card j-card--action"' : 'class="j-card"';
           return `
             <${tag} ${attrs}>
-              <div class="j-art">${SVGS[step.num] || ''}</div>
+              <div class="j-art">
+                ${scene(step.num)}
+                <p class="j-says">${step.says}</p>
+              </div>
               <p class="j-step-label">Step ${Number(step.num)}. ${step.title}</p>
               <p class="j-step-desc">${step.summary}</p>
               ${isQuoteStep ? '<span class="j-step-cta label">Get your estimate →</span>' : ''}
@@ -221,57 +219,17 @@
         })
         .join('');
 
-      this.initAnimations(grid);
-    },
-
-    initAnimations(grid) {
-      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const cards = grid.querySelectorAll('.j-card');
-
-      // Measure every stroke path so SVG stroke-dashoffset draws cleanly
+      // Each line is hidden by its own length, so it can draw itself in
       grid.querySelectorAll('.j-draw').forEach((el) => {
-        try {
-          const len = el.getTotalLength();
-          if (len > 0) {
-            el.style.strokeDasharray = String(len);
-            el.style.strokeDashoffset = reduceMotion ? '0' : String(len);
-          }
-        } catch {
-          /* ignore non-geometry elements */
-        }
+        el.style.setProperty('--length', Math.ceil(el.getTotalLength()));
       });
 
-      if (reduceMotion) {
-        cards.forEach((c) => c.classList.add('is-drawn'));
-        return;
-      }
-
-      if ('IntersectionObserver' in window) {
-        const io = new IntersectionObserver(
-          (entries, obs) => {
-            entries.forEach((entry) => {
-              if (!entry.isIntersecting) return;
-              const target = entry.target;
-              cards.forEach((card, i) => {
-                setTimeout(() => {
-                  card.classList.add('is-drawn');
-                  card.querySelectorAll('.j-draw').forEach((p) => {
-                    p.style.strokeDashoffset = '0';
-                  });
-                }, i * 110);
-              });
-              obs.unobserve(target);
-            });
-          },
-          { threshold: 0.14 }
-        );
-        io.observe(grid);
-      } else {
-        cards.forEach((c) => {
-          c.classList.add('is-drawn');
-          c.querySelectorAll('.j-draw').forEach((p) => (p.style.strokeDashoffset = '0'));
-        });
-      }
+      // Steps in the same row take turns, left to right
+      const cards = Array.from(grid.children);
+      cards.forEach((card, i) => {
+        const column = cards.filter((other, n) => n < i && other.offsetTop === card.offsetTop).length;
+        window.AAYREK_GUIDE.perform(card, D.journeySteps[i].num, column * 420);
+      });
     },
   };
 })();

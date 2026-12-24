@@ -128,22 +128,24 @@
     ['.ab-check-ledger', 'li'],
     ['.ab-pillars', '.ab-pillar'],
     ['.ab-vm-grid', '.ab-vm-col'],
+    ['.mg-list', ':scope > div'],
+    ['.fn-others .fn-cards', '.fn-card'],
   ];
   staggerGroups.forEach(([parentSel, childSel]) => {
-    const parent = document.querySelector(parentSel);
-    if (!parent) return;
-    gsap.fromTo(
-      parent.querySelectorAll(childSel),
-      { y: 18, opacity: 0 },
-      {
-        y: 0,
-        opacity: 1,
-        duration: 0.68,
-        stagger: 0.06,
-        ease: 'power3.out',
-        scrollTrigger: { trigger: parent, start: 'top 86%', once: true },
-      }
-    );
+    document.querySelectorAll(parentSel).forEach((parent) => {
+      gsap.fromTo(
+        parent.querySelectorAll(childSel),
+        { y: 18, opacity: 0 },
+        {
+          y: 0,
+          opacity: 1,
+          duration: 0.68,
+          stagger: 0.06,
+          ease: 'power3.out',
+          scrollTrigger: { trigger: parent, start: 'top 86%', once: true },
+        }
+      );
+    });
   });
 
   window.addEventListener('load', () => ScrollTrigger.refresh());

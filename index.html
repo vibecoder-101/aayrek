@@ -17,16 +17,27 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Gilda+Display&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="styles/tokens.css?v=12" />
-  <link rel="stylesheet" href="styles/main.css?v=12" />
-  <link rel="stylesheet" href="styles/calculator.css?v=12" />
-  <link rel="stylesheet" href="styles/about.css?v=12" />
-  <link rel="stylesheet" href="styles/swatches.css?v=12" />
-  <link rel="stylesheet" href="styles/materials.css?v=12" />
-  <link rel="stylesheet" href="styles/furniture.css?v=12" />
+  <link rel="stylesheet" href="styles/tokens.css?v=19" />
+  <link rel="stylesheet" href="styles/main.css?v=19" />
+  <link rel="stylesheet" href="styles/calculator.css?v=18" />
+  <link rel="stylesheet" href="styles/about.css?v=19" />
+  <link rel="stylesheet" href="styles/materials.css?v=19" />
+  <link rel="stylesheet" href="styles/furniture.css?v=19" />
+  <link rel="stylesheet" href="styles/transitions.css?v=18" />
+  <link rel="stylesheet" href="styles/intro.css?v=16" />
+  <script src="scripts/transitions.js?v=18"></script>
+  <script src="scripts/intro.js?v=16"></script>
+  <script src="scripts/data.js?v=19" defer blocking="render"></script>
+  <script src="scripts/leads.js?v=13" defer blocking="render"></script>
+  <script src="scripts/materials.js?v=19" defer blocking="render"></script>
+  <script src="scripts/furniture.js?v=18" defer blocking="render"></script>
+  <script src="scripts/furniture-stage.js?v=18" defer blocking="render"></script>
+  <script src="scripts/journey-guide.js?v=18" defer blocking="render"></script>
+  <script src="scripts/journey-art.js?v=18" defer blocking="render"></script>
+  <script src="scripts/app.js?v=19" defer blocking="render"></script>
   <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -180,15 +191,21 @@
           </div>
         </div>
 
-        <div class="fn-strip" id="furniture" role="region" aria-labelledby="furnitureHeading">
-          <div class="fn-strip__head">
+      </div>
+
+      <div class="fn-strip" id="furniture" role="region" aria-labelledby="furnitureHeading">
+        <div class="fn-stage">
+          <div class="wrap fn-strip__head">
             <div>
               <h2 class="heading section-title" id="furnitureHeading">Custom furniture</h2>
               <p class="section-lead">Made to your size and matched to your home. Choose an item to see the materials we use.</p>
             </div>
             <a href="furniture.html" class="action-navy">See custom furniture →</a>
           </div>
-          <div class="fn-cards" id="fnCards"></div>
+          <div class="wrap fn-stage__scene">
+            <div class="fn-cards" id="fnCards"></div>
+          </div>
+          <div class="wrap fn-pager" id="fnPager" role="group" aria-label="Choose an item" hidden></div>
         </div>
       </div>
     </section>
@@ -239,8 +256,8 @@
         <div class="studio-spread__plate">
           <figure>
             <img
-              src="assets/images/studio-atelier.jpg"
-              alt="Consultation room with warm walls, a dark walnut table and a tray of stone samples"
+              src="assets/images/material-flatlay.webp"
+              alt="Samples of stone, navy velvet, brass, fluted walnut and linen laid out on a table"
               loading="lazy"
             />
           </figure>
@@ -419,12 +436,6 @@
   <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/ScrollTrigger.min.js" defer></script>
-  <script src="scripts/data.js?v=12" defer></script>
-  <script src="scripts/leads.js?v=12" defer></script>
-  <script src="scripts/materials.js?v=12" defer></script>
-  <script src="scripts/furniture.js?v=12" defer></script>
-  <script src="scripts/journey-art.js?v=12" defer></script>
-  <script src="scripts/app.js?v=12" defer></script>
-  <script src="scripts/motion.js?v=12" defer></script>
+  <script src="scripts/motion.js?v=18" defer></script>
 </body>
 </html>

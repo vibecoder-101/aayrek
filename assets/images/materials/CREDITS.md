@@ -13,8 +13,16 @@ They were chosen for how the finish looks; the makers do not state the exact pro
 | veneer.webp | @___atmos | https://unsplash.com/photos/wooden-closet-beside-a-sheer-curtained-window-XlSLMRkEXb4 |
 | paint.webp | @alexphotogram | https://unsplash.com/photos/modern-beige-wardrobe-with-black-handles-and-round-light-miyx7TMnxy4 |
 
+Close-ups cut from photos already on the site, under the same licence:
+
+| File | Cut from |
+| :--- | :--- |
+| countertop.webp, handles.webp | hero/kitchen.webp (Franco Debartolo) |
+| furnishing.webp | hero/dressing-room.webp (krishna kumar c) |
+| hinged-wardrobe.webp | laminate.webp (@lisaanna195) |
+
 ## Boards
-From Wikimedia Commons. The CC BY-SA photos must stay credited where they are shown (the calculator's board step does this from `corePhotoCredits` in `scripts/data.js`). The cropped versions are shared under the same licence.
+From Wikimedia Commons. The CC BY-SA photos must stay credited where they are shown (the calculator's board step, the material cards and the kitchen page do this). The cropped versions are shared under the same licence.
 
 | File | Shows | Creator | Licence | Source |
 | :--- | :--- | :--- | :--- | :--- |

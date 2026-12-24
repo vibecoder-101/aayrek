@@ -8,18 +8,24 @@
   const D = window.AAYREK_DATA;
   const byId = (id) => document.getElementById(id);
 
+  /* Photos under CC BY-SA must name the photographer wherever they are shown */
+  const creditLine = ([by, url]) => `
+    <p class="photo-credit">Plywood photo by <a href="${url}" target="_blank" rel="noopener noreferrer">${by}</a>, cropped,
+      <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 3.0</a></p>`;
+
   const cards = byId('matCards');
   if (cards) {
     cards.innerHTML = D.materialGuide
       .map(
         (group) => `
         <a class="mat-card" href="materials.html#${group.id}">
-          <span class="mat-card__swatch sw sw--${group.swatch}" aria-hidden="true"></span>
+          <span class="mat-card__photo"><img src="${group.image}" alt="${group.alt}" loading="lazy" /></span>
           <span class="mat-card__name">${group.name}</span>
           <span class="mat-card__text">${group.summary}</span>
         </a>`
       )
       .join('');
+    cards.insertAdjacentHTML('afterend', D.materialGuide.filter((g) => g.credit).map((g) => creditLine(g.credit)).join(''));
   }
 
   const brands = byId('brandGroups');
@@ -39,9 +45,10 @@
       (group) => `
       <section class="mg-group" id="${group.id}" aria-labelledby="${group.id}-title">
         <div class="mg-group__intro">
-          <span class="mg-group__swatch sw sw--${group.swatch}" aria-hidden="true"></span>
+          <div class="mg-group__photo"><img src="${group.image}" alt="${group.alt}" /></div>
           <h2 class="heading" id="${group.id}-title">${group.name}</h2>
           <p>${group.summary}</p>
+          ${group.credit ? creditLine(group.credit) : ''}
         </div>
         <div>
           <dl class="mg-list">

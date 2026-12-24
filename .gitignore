@@ -3,7 +3,9 @@ WhatsApp Image*.jpeg
 .DS_Store
 Thumbs.db
 
-# Backend runtime files
+# Backend runtime & secrets
+.env
+.env.local
 data/
 uploads/
 __pycache__/

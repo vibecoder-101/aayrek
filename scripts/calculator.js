@@ -13,7 +13,6 @@
   const C = D.calculator;
   const LEADS = window.AAYREK_LEADS;
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const hasGsap = typeof window.gsap !== 'undefined' && !reduceMotion;
 
   const qs = (s, ctx = document) => ctx.querySelector(s);
   const qsa = (s, ctx = document) => Array.from(ctx.querySelectorAll(s));
@@ -34,7 +33,6 @@
 
   const state = {
     step: 'home', // an id from STEPS
-    direction: 1, // +1 forward, -1 back (for directional slide animation)
     bhkId: '2bhk',
     sizeId: 'small',
     rooms: { living: 1, kitchen: 1, bedroom: 2, bathroom: 2, dining: 1 },
@@ -265,24 +263,6 @@
     nextBtn.textContent = state.sending ? 'Sending…' : state.step === 'details' ? 'See my estimate →' : 'Next →';
   }
 
-  /* Smooth Directional Render */
-  function animateStepIn() {
-    if (!hasGsap) return;
-    window.gsap.fromTo(
-      viewport,
-      { opacity: 0, x: state.direction >= 0 ? 32 : -32 },
-      { opacity: 1, x: 0, duration: 0.32, ease: 'power3.out', clearProps: 'transform' }
-    );
-    const items = viewport.querySelectorAll('.cp-option-card, .cp-extra, .cp-room-row, .cp-pick-card, .cp-field, .cp-result-hero, .cp-breakdown__row');
-    if (items.length) {
-      window.gsap.fromTo(
-        items,
-        { opacity: 0, y: 10 },
-        { opacity: 1, y: 0, duration: 0.3, stagger: 0.025, ease: 'power3.out', delay: 0.03, clearProps: 'transform' }
-      );
-    }
-  }
-
   /* Re-render after a choice on the same step: keep the scroll position and keyboard focus */
   function renderInPlace() {
     const y = window.scrollY;
@@ -290,21 +270,20 @@
     const key = dataset && Object.keys(dataset)[0];
     const value = key && dataset[key];
     const delta = dataset && dataset.delta;
-    render(true);
+    render();
     window.scrollTo({ top: y, behavior: 'auto' });
     if (!key) return;
     const match = qsa('button', viewport).find((b) => b.dataset[key] === value && b.dataset.delta === delta);
     if (match) match.focus({ preventScroll: true });
   }
 
-  function render(skipAnim = false) {
+  function render() {
     syncChrome();
     const step = STEPS.find((s) => s.id === state.step);
     viewport.classList.toggle('cp-viewport--wide', Boolean(step.wide));
     viewport.innerHTML = step.view();
     window.scrollTo({ top: 0, behavior: 'auto' });
     bindEvents();
-    if (!skipAnim) animateStepIn();
   }
 
   /* ---- Screens ---- */
@@ -705,7 +684,6 @@
         state.sizeId = bhk.sizes ? bhk.sizes[0].id : null;
         state.rooms = { ...bhk.rooms };
         state.wardrobeCount = bhk.rooms.bedroom || 0;
-        state.direction = 1;
         renderInPlace();
       })
     );
@@ -832,10 +810,28 @@
   }
 
   /* ---- Moving between steps ---- */
+  let stepTransition = null;
+
+  /* Slides to another step (styles/transitions.css). Resolves once the new step is on the page. */
   function goTo(id, direction) {
-    state.step = id;
-    state.direction = direction;
-    render();
+    const show = () => {
+      state.step = id;
+      render();
+    };
+    if (reduceMotion || !document.startViewTransition) {
+      show();
+      return Promise.resolve();
+    }
+    const root = document.documentElement;
+    root.dataset.step = direction > 0 ? 'next' : 'back';
+    const transition = document.startViewTransition(show);
+    stepTransition = transition;
+    const finish = () => {
+      if (stepTransition === transition) delete root.dataset.step;
+    };
+    transition.finished.then(finish, finish);
+    transition.ready.catch(() => {}); // skipped when the next step starts early
+    return transition.updateCallbackDone;
   }
 
   function goNext() {
@@ -899,7 +895,7 @@
 
     if (saved) {
       state.record = record;
-      goTo('estimate', 1);
+      await goTo('estimate', 1);
       qs('#cpResultTitle').focus({ preventScroll: true });
       return;
     }

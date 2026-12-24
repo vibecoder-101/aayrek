@@ -654,6 +654,26 @@
     if (f) setPreviewFile(f);
   });
 
+  /* Camera photos are resized here first: the site never shows them wider than this,
+     and online hosts refuse uploads above about 4 MB */
+  async function shrinkPhoto(file) {
+    try {
+      const photo = await createImageBitmap(file, { imageOrientation: 'from-image' });
+      const scale = Math.min(1, 2560 / Math.max(photo.width, photo.height));
+      if (scale === 1 && file.size < 1.5e6) return file;
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(photo.width * scale);
+      canvas.height = Math.round(photo.height * scale);
+      canvas.getContext('2d').drawImage(photo, 0, 0, canvas.width, canvas.height);
+      const save = (type, quality) => new Promise((done) => canvas.toBlob(done, type, quality));
+      let small = await save('image/webp', 0.86);
+      if (!small || small.type !== 'image/webp') small = await save('image/jpeg', 0.86);
+      return small && small.size < file.size ? new File([small], 'photo', { type: small.type }) : file;
+    } catch {
+      return file; /* the server still checks it */
+    }
+  }
+
   qs('#slideUploadForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const errEl = qs('#slideUploadError');
@@ -671,7 +691,6 @@
     }
 
     const fd = new FormData();
-    fd.append('image', state.selectedUploadFile);
     fd.append('title', title);
     fd.append('meta', qs('#slideMeta').value.trim());
     fd.append('alt_text', qs('#slideAlt').value.trim() || title);
@@ -681,6 +700,7 @@
     btn.disabled = true;
     btn.textContent = 'Uploading…';
     try {
+      fd.append('image', await shrinkPhoto(state.selectedUploadFile));
       await api('/api/admin/hero-slides', { method: 'POST', body: fd });
       e.target.reset();
       qs('#slideActive').checked = true;
@@ -812,7 +832,7 @@
     fd.append('is_active', qs('#esActive').checked ? '1' : '0');
     const imgInput = qs('#esImage');
     if (imgInput.files && imgInput.files[0]) {
-      fd.append('image', imgInput.files[0]);
+      fd.append('image', await shrinkPhoto(imgInput.files[0]));
     }
     try {
       await api(`/api/admin/hero-slides/${id}`, { method: 'PATCH', body: fd });

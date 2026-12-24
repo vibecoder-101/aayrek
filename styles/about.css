@@ -34,12 +34,15 @@
   grid-column: 1 / 7;
 }
 
+/* The photo moves a little on scroll; this keeps it inside its frame, clear of the caption */
+.ab-aperture__photo { overflow: hidden; background-color: rgba(11, 31, 59, 0.04); }
+
 .ab-hero__title {
-  font-family: var(--font-display);
+  font-family: var(--font-heading);
   font-size: clamp(1.872rem, 1.326rem + 2.34vw, 3.315rem);
-  font-weight: 600;
+  font-weight: 400;
   line-height: 1.18;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.01em;
   color: var(--ink);
   margin-block: 0.65rem 1.35rem;
   max-width: 14ch;
@@ -57,11 +60,6 @@
 
 .ab-hero__media {
   grid-column: 8 / 13;
-}
-
-.ab-hero__media figure {
-  overflow: hidden;
-  background-color: rgba(11, 31, 59, 0.04);
 }
 
 .ab-hero__media img {
@@ -98,11 +96,11 @@
 }
 
 .ab-philosophy__headline {
-  font-family: var(--font-display);
+  font-family: var(--font-heading);
   font-size: clamp(1.677rem, 1.209rem + 1.794vw, 2.886rem);
-  font-weight: 600;
+  font-weight: 400;
   line-height: 1.18;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
   color: var(--ivory);
   margin-bottom: 1.75rem;
   max-width: 18ch;
@@ -187,11 +185,6 @@
   grid-column: 1 / 6;
 }
 
-.ab-quality__plate figure {
-  overflow: hidden;
-  background-color: rgba(11, 31, 59, 0.04);
-}
-
 .ab-quality__plate img {
   aspect-ratio: 4 / 3;
   width: 100%;
@@ -203,8 +196,8 @@
 }
 
 .ab-quality__lead {
-  font-family: var(--font-display);
-  font-weight: 600;
+  font-family: var(--font-heading);
+  font-weight: 400;
   font-size: clamp(1.248rem, 0.975rem + 0.858vw, 1.755rem);
   line-height: 1.22;
   color: var(--ink);
@@ -303,9 +296,9 @@
 }
 
 .ab-vm-col__statement {
-  font-family: var(--font-display);
+  font-family: var(--font-heading);
   font-size: clamp(1.17rem, 0.936rem + 0.819vw, 1.716rem);
-  font-weight: 600;
+  font-weight: 400;
   line-height: 1.3;
   color: var(--ink);
   max-width: 28ch;
@@ -337,9 +330,9 @@
 }
 
 .ab-closing__title {
-  font-family: var(--font-display);
+  font-family: var(--font-heading);
   font-size: clamp(1.794rem, 1.287rem + 2.028vw, 3.315rem);
-  font-weight: 600;
+  font-weight: 400;
   line-height: 1.18;
   color: var(--ivory);
   margin-block: 0.75rem 1.25rem;

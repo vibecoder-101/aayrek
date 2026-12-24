@@ -92,10 +92,17 @@
       meta: s.meta || '',
     }));
 
+    /* The site's own hero photos have a smaller copy for phones; photos uploaded in the admin panel do not */
+    const source = (s, i) => {
+      const small = /^assets\/images\/hero\/[\w-]+\.webp$/.test(s.image) ? s.image.replace('.webp', '-1600.webp') : '';
+      const later = i === 0 ? '' : 'data-';
+      return `${small ? `${later}srcset="${small} 1600w, ${s.image} 2560w" sizes="(max-width: 760px) 500px, 100vw" ` : ''}${later}src="${s.image}"`;
+    };
+
     heroStack.innerHTML = activeSlides
       .map(
         (s, i) =>
-          `<div class="hero__slide ${i === 0 ? 'is-active' : ''}"><img ${i === 0 ? 'src' : 'data-src'}="${s.image}" alt="${s.alt.replace(/"/g, '&quot;')}" ${i === 0 ? 'fetchpriority="high"' : 'decoding="async"'} /></div>`
+          `<div class="hero__slide ${i === 0 ? 'is-active' : ''}"><img ${source(s, i)} alt="${s.alt.replace(/"/g, '&quot;')}" ${i === 0 ? 'fetchpriority="high"' : 'decoding="async"'} /></div>`
       )
       .join('');
 
@@ -117,6 +124,7 @@
 
     /* The first photo loads right away; the rest wait until the page is ready */
     const loadRest = () => qsa('img[data-src]', heroStack).forEach((img) => {
+      if (img.dataset.srcset) img.srcset = img.dataset.srcset;
       img.src = img.dataset.src;
       img.removeAttribute('data-src');
     });
@@ -170,7 +178,7 @@
     .join('');
 
   discPlate.innerHTML = D.disciplines
-    .map((d, i) => `<img src="${d.image}" alt="${d.title}" class="${i === 0 ? 'is-active' : ''}" loading="lazy" />`)
+    .map((d, i) => `<img src="${d.image}" alt="${d.title}" class="${i === 0 ? 'is-active' : ''}"${d.focus ? ` style="object-position: ${d.focus}"` : ''} loading="lazy" />`)
     .join('');
 
   qsa('.disc-row', discList).forEach((r, i) => {
@@ -208,7 +216,7 @@
             <div class="pkg-card__foot">
               <p class="pkg-card__for">Best for ${pkg.idealFor}</p>
               <a href="calculator.html?pkg=${pkg.id}" class="pkg-card__btn" aria-label="Get an estimate for ${pkg.name}">
-                Get an estimate →
+                Get an estimate <span aria-hidden="true">→</span>
               </a>
             </div>
           </div>

@@ -30,16 +30,18 @@
     linear-gradient(0deg, rgba(8, 18, 34, 0.62) 0%, rgba(8, 18, 34, 0) 45%),
     linear-gradient(75deg, rgba(8, 18, 34, 0.68) 0%, rgba(8, 18, 34, 0.3) 38%, rgba(8, 18, 34, 0) 62%);
 
-  /* Typography: one clean sans-serif family throughout, never below 13px */
+  /* Typography: a serif for the main headings, one clean sans-serif for everything else, never below 13px.
+     The serif has a single weight, so set headings that use it to font-weight 400. */
   --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-display: var(--font-sans);
+  --font-heading: 'Gilda Display', Georgia, 'Times New Roman', serif;
 
   /* Fluid Scale */
   --fs-label: 0.8125rem;
   --fs-sm: 0.9375rem;
   --fs-base: 1rem;
-  --fs-h2: clamp(1.75rem, 1.4rem + 1.4vw, 2.6rem);
-  --fs-hero: clamp(2.25rem, 1.6rem + 2.6vw, 3.9rem);
+  --fs-h2: clamp(1.85rem, 1.45rem + 1.7vw, 3rem);
+  --fs-hero: clamp(2.4rem, 1.6rem + 3vw, 4.35rem);
 
   /* Spatial Rhythm */
   --wrap: 1480px;

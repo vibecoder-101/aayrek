@@ -28,7 +28,7 @@
         lenis.scrollTo(target, { offset, duration: 1.25, easing: expOut });
       } else {
         const el = typeof target === 'string' ? document.querySelector(target) : target;
-        if (target === 0) window.scrollTo({ top: 0, behavior: 'auto' });
+        if (typeof target === 'number') window.scrollTo({ top: target, behavior: target ? 'smooth' : 'auto' });
         else if (el) el.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth' });
       }
     },
@@ -194,7 +194,7 @@
   const heroInner = document.querySelector('.hero__inner');
 
   const h1Inner = wrapMaskLine(heroH1);
-  const introTl = gsap.timeline({ defaults: { ease: 'power4.out' } });
+  const introTl = gsap.timeline({ defaults: { ease: 'power4.out' }, paused: true });
 
   if (heroStack) {
     introTl.fromTo(heroStack, { scale: 1.07 }, { scale: 1.0, duration: 1.45, ease: 'power3.out' }, 0);
@@ -207,6 +207,19 @@
   }
   if (heroPlateInfo) {
     introTl.fromTo(heroPlateInfo, { y: 16, opacity: 0 }, { y: 0, opacity: 1, duration: 0.85 }, 0.42);
+  }
+
+  /* Synchronize hero reveal with the pure-SVG intro curtain exit */
+  if (window.AAYREK_INTRO && window.AAYREK_INTRO.active) {
+    window.addEventListener(
+      'aayrek:intro-exit',
+      () => {
+        introTl.play(0);
+      },
+      { once: true }
+    );
+  } else {
+    introTl.play(0);
   }
 
   /* Scrubbed Hero Parallax Depth as user scrolls into #studio */
@@ -360,6 +373,7 @@
         duration: 0.72,
         stagger,
         ease: 'power3.out',
+        clearProps: 'transform,opacity', /* leaves hover effects to the stylesheet */
         scrollTrigger: {
           trigger: parent,
           start: 'top 86%',

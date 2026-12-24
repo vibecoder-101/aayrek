@@ -30,8 +30,8 @@ window.AAYREK_DATA = {
       subtitle: 'Practical modern interiors built for everyday clarity',
       priceMark: '₹₹',
       roomFactor: 0.85,
-      image: 'assets/images/project-bedroom.jpg',
-      alt: 'Clean modern apartment interior with warm ivory walls and oak TV unit',
+      image: 'assets/images/after-finished.webp',
+      alt: 'Simple living room with a wall-mounted TV unit, pale walls and a corner sofa',
       idealFor: '1 BHK & 2 BHK apartments, rental-ready or value-smart homes',
       warranty: '5-Year Modular Warranty',
       featured: false,
@@ -50,8 +50,8 @@ window.AAYREK_DATA = {
       subtitle: 'Elevated finishes and custom detailing tailored to your home',
       priceMark: '₹₹₹',
       roomFactor: 1.18,
-      image: 'assets/images/after-finished.jpg',
-      alt: 'Living room with fluted walnut media wall, cove lighting, and bouclé sofa',
+      image: 'assets/images/project-bedroom.webp',
+      alt: 'Bedroom with a fluted walnut feature wall, brass pendant lights and full-height curtains',
       idealFor: '2 BHK & 3 BHK family homes seeking refined everyday luxury',
       warranty: '10-Year Modular Warranty',
       featured: true,
@@ -70,8 +70,8 @@ window.AAYREK_DATA = {
       subtitle: 'Bespoke interior architecture and white-glove turnkey build',
       priceMark: '₹₹₹₹',
       roomFactor: 1.68,
-      image: 'assets/images/hero-living.jpg',
-      alt: 'Double-height living room with honed travertine, walnut paneling, and brushed brass',
+      image: 'assets/images/project-villa.webp',
+      alt: 'Villa living room with a slatted timber ceiling, stone floor and doors open to a garden',
       idealFor: '3 BHK+, penthouses & independent villas in Hyderabad & Machilipatnam',
       warranty: '10-Year Structural & Joinery Warranty',
       featured: false,
@@ -91,6 +91,7 @@ window.AAYREK_DATA = {
       num: '01',
       tag: 'Step 01 · Day 1–3',
       title: 'Home Visit & Introduction',
+      says: 'Hello! I’ll measure every room.',
       summary:
         'Book a site visit in Hyderabad or Machilipatnam. Our designer inspects your layout, daylight, and measurements while understanding your daily routines.',
     },
@@ -98,6 +99,7 @@ window.AAYREK_DATA = {
       num: '02',
       tag: 'Step 02 · Week 01',
       title: 'Select Package & Get Quote',
+      says: 'Pick a package. See your estimate.',
       summary:
         'Choose your BHK, rooms, wardrobe specifications, and preferred package using our calculator or studio desk to receive a transparent, itemized estimate.',
     },
@@ -105,6 +107,7 @@ window.AAYREK_DATA = {
       num: '03',
       tag: 'Step 03 · Week 02–04',
       title: 'Design & Customization',
+      says: 'See your rooms in 3D first.',
       summary:
         'Finalize floor plans, 3D room views, laminate or PU finishes, core materials, lighting schemes, curtains, blinds, and bespoke furniture details.',
     },
@@ -112,6 +115,7 @@ window.AAYREK_DATA = {
       num: '04',
       tag: 'Step 04 · Week 05–08',
       title: 'Factory Production & Prep',
+      says: 'Your cabinets are cut in our factory.',
       summary:
         'Precision CNC modular cabinets and wardrobes are manufactured in our dust-controlled unit while civil, electrical, and ceiling work advances on site.',
     },
@@ -119,6 +123,7 @@ window.AAYREK_DATA = {
       num: '05',
       tag: 'Step 05 · Week 09–14',
       title: 'Site Execution & Supervision',
+      says: 'I’ll send you photos every week.',
       summary:
         'Dedicated site engineers install kitchens, wardrobes, wall paneling, wallpaper, invisible grills, and custom furniture with weekly photographic updates.',
     },
@@ -126,6 +131,7 @@ window.AAYREK_DATA = {
       num: '06',
       tag: 'Step 06 · Week 15–16',
       title: 'Quality Audit & Handover',
+      says: 'All checks done. Here’s your key!',
       summary:
         'A 42-point snag inspection, lighting check, deep cleaning, and move-in key handover backed by our 10-year joinery warranty and responsive aftercare.',
     },
@@ -203,8 +209,8 @@ window.AAYREK_DATA = {
       {
         id: 'sliding',
         label: 'Sliding',
-        image: 'assets/images/project-wardrobe.jpg',
-        alt: 'Modern floor-to-ceiling sliding door wardrobe with matte ivory panels and bronze mirror band',
+        image: 'assets/images/project-wardrobe.webp',
+        alt: 'Walk-in wardrobe with full-height smoked glass doors along both sides',
         desc: 'Movable doors that slide horizontally along a metal rail and save floor space.',
         tip: 'Ideal for compact bedrooms and clean contemporary lines.',
         multiplier: 1.18,
@@ -212,8 +218,8 @@ window.AAYREK_DATA = {
       {
         id: 'swing',
         label: 'Swing',
-        image: 'assets/images/project-study.jpg',
-        alt: 'Hinged swing-door wardrobe in smoked walnut with slender brushed brass handles and open display niche',
+        image: 'assets/images/materials/hinged-wardrobe.webp',
+        alt: 'Light oak wardrobe with hinged doors, long handles and mirror panels',
         desc: 'Hinged doors that swing out to open, giving full internal visibility and extra storage.',
         tip: 'Timeless, cost-effective choice with easy corner access.',
         multiplier: 1.0,
@@ -371,16 +377,16 @@ window.AAYREK_DATA = {
       year: '2026',
       timeline: '18 Weeks',
       plateClass: 'plate--a',
-      image: 'assets/images/project-villa.jpg',
+      image: 'assets/images/project-villa.webp',
       alt: 'Courtyard living room opening onto planted stone terrace with walnut ceiling slats and travertine floor',
       summary:
         'A ground-level living hall opened across a 22-foot sliding aperture to a planted stone court. Unfilled Roman travertine runs continuously indoors to out; slatted smoked walnut on the soffit controls glare and echo.',
       materials: 'Roman travertine, smoked walnut veneer, washed linen, unlacquered brass',
       scopeTag: 'New Villa',
       gallery: [
-        { src: 'assets/images/project-villa.jpg', caption: 'Plate 01 — Garden Courtyard Living' },
-        { src: 'assets/images/hero-living.jpg', caption: 'Plate 02 — Double-Height Formal Lounge' },
-        { src: 'assets/images/project-bedroom.jpg', caption: 'Plate 03 — Primary Suite' },
+        { src: 'assets/images/project-villa.webp', caption: 'Plate 01 — Garden Courtyard Living' },
+        { src: 'assets/images/hero-living.webp', caption: 'Plate 02 — Double-Height Formal Lounge' },
+        { src: 'assets/images/project-bedroom.webp', caption: 'Plate 03 — Primary Suite' },
       ],
     },
     {
@@ -394,16 +400,16 @@ window.AAYREK_DATA = {
       year: '2026',
       timeline: '7 Weeks',
       plateClass: 'plate--b',
-      image: 'assets/images/project-kitchen.jpg',
+      image: 'assets/images/project-kitchen.webp',
       alt: 'Modular kitchen with matte navy tall cabinetry, veined ivory marble island, fluted walnut base, and brass faucet',
       summary:
         'Built for daily Indian cooking with a concealed wet utility wall behind matte PU navy pocket doors. The island wraps honed marble over a fluted walnut plinth, fitted with recessed brushed-brass channel pulls.',
       materials: '10%-sheen PU lacquer, honed marble, BWP marine ply, satin brass',
       scopeTag: 'Modular Kitchen',
       gallery: [
-        { src: 'assets/images/project-kitchen.jpg', caption: 'Plate 01 — Island Elevation' },
-        { src: 'assets/images/hero-dining.jpg', caption: 'Plate 02 — Adjacent Dining' },
-        { src: 'assets/images/material-flatlay.jpg', caption: 'Plate 03 — Specification Board' },
+        { src: 'assets/images/project-kitchen.webp', caption: 'Plate 01 — Island Elevation' },
+        { src: 'assets/images/hero-dining.webp', caption: 'Plate 02 — Adjacent Dining' },
+        { src: 'assets/images/material-flatlay.webp', caption: 'Plate 03 — Specification Board' },
       ],
     },
     {
@@ -417,16 +423,16 @@ window.AAYREK_DATA = {
       year: '2025',
       timeline: '6 Weeks',
       plateClass: 'plate--c',
-      image: 'assets/images/project-wardrobe.jpg',
+      image: 'assets/images/project-wardrobe.webp',
       alt: 'Walk-in wardrobe gallery with smoked bronze glass doors, illuminated walnut drawers, and central travertine island',
       summary:
         'Enclosed in bronze-framed smoked glass to protect garments from dust without visual heaviness. A central travertine drawer island organizes watches and linens beneath linear 2700K shelf strips.',
       materials: 'Tinted glass, anodized bronze, walnut drawers, honed travertine',
       scopeTag: 'Kitchen / Wardrobes',
       gallery: [
-        { src: 'assets/images/project-wardrobe.jpg', caption: 'Plate 01 — Wardrobe Corridor' },
-        { src: 'assets/images/project-bedroom.jpg', caption: 'Plate 02 — Connecting Suite' },
-        { src: 'assets/images/material-flatlay.jpg', caption: 'Plate 03 — Finish Samples' },
+        { src: 'assets/images/project-wardrobe.webp', caption: 'Plate 01 — Wardrobe Corridor' },
+        { src: 'assets/images/project-bedroom.webp', caption: 'Plate 02 — Connecting Suite' },
+        { src: 'assets/images/material-flatlay.webp', caption: 'Plate 03 — Finish Samples' },
       ],
     },
     {
@@ -440,16 +446,16 @@ window.AAYREK_DATA = {
       year: '2026',
       timeline: '20 Weeks',
       plateClass: 'plate--d',
-      image: 'assets/images/hero-living.jpg',
+      image: 'assets/images/hero-living.webp',
       alt: 'Double-height formal living room in warm mineral limewash plaster with vertical walnut feature wall',
       summary:
         'Two-story volume calmed with mineral limewash instead of high-gloss marble. Floor-to-ceiling fluted walnut panels anchor the fireplace axis and house concealed linear uplighting calibrated for dusk.',
       materials: 'Mineral limewash, quarter-cut walnut, navy velvet, satin brass',
       scopeTag: 'New Apartment',
       gallery: [
-        { src: 'assets/images/hero-living.jpg', caption: 'Plate 01 — Double-Height Living' },
-        { src: 'assets/images/hero-dining.jpg', caption: 'Plate 02 — Dining Salon' },
-        { src: 'assets/images/project-study.jpg', caption: 'Plate 03 — Library' },
+        { src: 'assets/images/hero-living.webp', caption: 'Plate 01 — Double-Height Living' },
+        { src: 'assets/images/hero-dining.webp', caption: 'Plate 02 — Dining Salon' },
+        { src: 'assets/images/project-study.webp', caption: 'Plate 03 — Library' },
       ],
     },
     {
@@ -463,16 +469,16 @@ window.AAYREK_DATA = {
       year: '2025',
       timeline: '14 Weeks',
       plateClass: 'plate--e',
-      image: 'assets/images/project-bedroom.jpg',
+      image: 'assets/images/project-bedroom.webp',
       alt: 'Renovated master bedroom with fluted walnut headboard wall, stone plinth nightstands, and brass pendant lamps',
       summary:
         'A full gut renovation of a 2013 tower apartment. Re-routing AC trunks recovered 14 inches of ceiling height, allowing recessed curtain pockets, wide-plank oak flooring, and bespoke bedside joinery.',
       materials: 'European oak, fluted walnut, travertine blocks, Belgian linen',
       scopeTag: 'Renovation',
       gallery: [
-        { src: 'assets/images/project-bedroom.jpg', caption: 'Plate 01 — Primary Bedroom' },
-        { src: 'assets/images/after-finished.jpg', caption: 'Plate 02 — Living Room Core' },
-        { src: 'assets/images/project-wardrobe.jpg', caption: 'Plate 03 — Dressing Gallery' },
+        { src: 'assets/images/project-bedroom.webp', caption: 'Plate 01 — Primary Bedroom' },
+        { src: 'assets/images/after-finished.webp', caption: 'Plate 02 — Living Room Core' },
+        { src: 'assets/images/project-wardrobe.webp', caption: 'Plate 03 — Dressing Gallery' },
       ],
     },
     {
@@ -486,16 +492,16 @@ window.AAYREK_DATA = {
       year: '2025',
       timeline: '12 Weeks',
       plateClass: 'plate--f',
-      image: 'assets/images/project-study.jpg',
+      image: 'assets/images/project-study.webp',
       alt: 'Private library study with midnight navy shelving, brass shelf rails, solid walnut desk, and leather chair',
       summary:
         'Two underused rooms merged into a quiet study and reading room. Full-height matte navy bookcases with solid brass retaining rails frame a custom walnut desk oriented toward northern daylight.',
       materials: 'Matte navy PU, brass bar rails, walnut slab, saddle leather',
       scopeTag: 'Renovation',
       gallery: [
-        { src: 'assets/images/project-study.jpg', caption: 'Plate 01 — Library Desk' },
-        { src: 'assets/images/hero-dining.jpg', caption: 'Plate 02 — Dining Room' },
-        { src: 'assets/images/studio-atelier.jpg', caption: 'Plate 03 — Material Study' },
+        { src: 'assets/images/project-study.webp', caption: 'Plate 01 — Library Desk' },
+        { src: 'assets/images/hero-dining.webp', caption: 'Plate 02 — Dining Room' },
+        { src: 'assets/images/studio-atelier.webp', caption: 'Plate 03 — Material Study' },
       ],
     },
   ],
@@ -505,7 +511,9 @@ window.AAYREK_DATA = {
     {
       id: 'boards',
       name: 'Plywood & boards',
-      swatch: 'ply',
+      image: 'assets/images/materials/bwp-plywood.webp',
+      alt: 'The layered edge of a birch plywood board',
+      credit: ['Lutzeputz', 'https://commons.wikimedia.org/wiki/File:Birke_Multiplex.JPG'],
       summary: 'The core that gives your wardrobes, kitchen and furniture their strength.',
       rows: [
         ['MR / commercial plywood', 'Wardrobes and general furniture'],
@@ -526,7 +534,8 @@ window.AAYREK_DATA = {
     {
       id: 'laminates',
       name: 'Laminates',
-      swatch: 'laminate',
+      image: 'assets/images/materials/laminate.webp',
+      alt: 'Fitted wardrobe with light wood-grain laminate doors',
       summary: 'The surface you see and touch every day. Choose it by look and feel.',
       rows: [
         ['Standard decorative (SF)', 'The everyday laminate used in our packages'],
@@ -550,7 +559,8 @@ window.AAYREK_DATA = {
     {
       id: 'premium',
       name: 'Acrylic, veneer & paint',
-      swatch: 'veneer',
+      image: 'assets/images/materials/veneer.webp',
+      alt: 'Wardrobe doors in warm natural wood veneer',
       summary: 'Premium finishes for shutters, wall panels and feature furniture.',
       rows: [
         ['Acrylic', 'High gloss, matte, super matte, metallic, anti-fingerprint'],
@@ -562,7 +572,8 @@ window.AAYREK_DATA = {
     {
       id: 'hardware',
       name: 'Hardware & accessories',
-      swatch: 'metal',
+      image: 'assets/images/materials/handles.webp',
+      alt: 'Kitchen drawers and cabinets with slim black handles',
       summary: 'The moving parts that make drawers and doors easy to use.',
       rows: [
         ['Wardrobe accessories', 'Trouser pull-out, tie rack, hanger lift'],
@@ -579,7 +590,8 @@ window.AAYREK_DATA = {
     {
       id: 'glass',
       name: 'Glass, mirrors & countertops',
-      swatch: 'glass',
+      image: 'assets/images/materials/countertop.webp',
+      alt: 'White marble kitchen counter with grey veins',
       summary: 'Shutters, partitions and work surfaces.',
       rows: [
         ['Glass', 'Clear, frosted, toughened, lacquered, tinted, fluted, reeded, back-painted'],
@@ -590,7 +602,8 @@ window.AAYREK_DATA = {
     {
       id: 'more',
       name: 'Walls, floors & furnishing',
-      swatch: 'fabric',
+      image: 'assets/images/materials/furnishing.webp',
+      alt: 'Dressing room with a wood floor, patterned wallpaper and an upholstered seat',
       summary: 'Everything that finishes the room.',
       rows: [
         ['Wall panels', 'PVC, WPC, MDF, fluted panels'],
@@ -621,7 +634,7 @@ window.AAYREK_DATA = {
       timeline: '12–20 weeks',
       summary: 'Space planning, false ceiling, lighting, furniture and final styling for the whole home.',
       deliverables: 'Layouts · 3D Views · Joinery · Lighting',
-      image: 'assets/images/hero-living.jpg',
+      image: 'assets/images/hero-living.webp',
     },
     {
       index: '02',
@@ -629,7 +642,8 @@ window.AAYREK_DATA = {
       timeline: '10–16 weeks',
       summary: 'Flooring, plumbing, electrical, AC, ceilings and walls, handled together.',
       deliverables: 'Civil · MEP · Ceiling · Finishes',
-      image: 'assets/images/after-finished.jpg',
+      image: 'assets/images/before-shell.webp',
+      focus: 'left',
     },
     {
       index: '03',
@@ -637,7 +651,8 @@ window.AAYREK_DATA = {
       timeline: '5–8 weeks',
       summary: 'Sliding & swing wardrobes, strong plywood or HDHMR cabinets, and laminate, acrylic, veneer or PU finishes.',
       deliverables: 'Kitchens · Wardrobes · Dressing Rooms',
-      image: 'assets/images/project-kitchen.jpg',
+      image: 'assets/images/project-kitchen.webp',
+      link: { href: 'kitchen-wardrobe.html', label: 'See modular kitchen & wardrobe' },
     },
     {
       index: '04',
@@ -645,7 +660,7 @@ window.AAYREK_DATA = {
       timeline: '4–8 weeks',
       summary: 'Made-to-measure sofas, upholstered beds, sheer curtains, motorized blinds, balcony invisible grills, and curated wallpaper.',
       deliverables: 'Sofa · Bed · Curtain · Blinds · Invisible Grill · Wallpaper',
-      image: 'assets/images/furniture/sofa.webp',
+      image: 'assets/images/hero-dining.webp',
       link: { href: 'furniture.html', label: 'See custom furniture' },
     },
     {
@@ -654,7 +669,7 @@ window.AAYREK_DATA = {
       timeline: 'Start to finish',
       summary: 'One contract for everything: production, site supervision, quality checks and handover.',
       deliverables: 'Site Engineer · Weekly Photo Log · 10-Yr Warranty',
-      image: 'assets/images/project-study.jpg',
+      image: 'assets/images/project-study.webp',
     },
   ],
 
@@ -772,7 +787,7 @@ window.AAYREK_DATA = {
         'Other studios brought flashy renders. AAYREK brought stone blocks, veneer cuts, and brass hardware to our first meeting—and the finished house feels even calmer than the drawings.',
       author: 'Arjun & Kavya Reddy',
       meta: 'Jubilee Hills Pavilion · 5,200 sq.ft',
-      image: 'assets/images/hero-living.jpg',
+      image: 'assets/images/hero-living.webp',
       alt: 'Jubilee Hills Pavilion completed double-height living room',
     },
     {
@@ -780,7 +795,7 @@ window.AAYREK_DATA = {
         'Our favorite hour in the apartment is late afternoon. There is no visual clutter anywhere—just soft light on limewash, walnut paneling, and storage built precisely where we reach for it.',
       author: 'Dr. Meera Subramanian',
       meta: 'Gachibowli Apartment · 3,100 sq.ft',
-      image: 'assets/images/project-bedroom.jpg',
+      image: 'assets/images/project-bedroom.webp',
       alt: 'Gachibowli Apartment renovated bedroom suite',
     },
     {
@@ -788,7 +803,7 @@ window.AAYREK_DATA = {
         'Every week we received site photographs beside the schedule. No sudden material substitutions, no contractor finger-pointing, and a clean snag-free handover two days ahead of move-in.',
       author: 'Rohan & Neha Kulkarni',
       meta: 'Kokapet Courtyard House · 4,800 sq.ft',
-      image: 'assets/images/project-villa.jpg',
+      image: 'assets/images/project-villa.webp',
       alt: 'Kokapet Courtyard House living room and terrace',
     },
   ],

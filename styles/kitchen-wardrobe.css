@@ -1,0 +1,381 @@
+/* ==========================================================================
+   AAYREK INTERIORS — Modular Kitchens & Wardrobes Page
+   Clean editorial layout inspired by architectural specification books
+   ========================================================================== */
+
+.kw-hero {
+  background: var(--ivory);
+  padding: clamp(6.5rem, 11vw, 9rem) 0 clamp(3.5rem, 6vw, 5.5rem);
+  border-bottom: 1px solid var(--rule-light);
+}
+
+.kw-hero__grid {
+  display: grid;
+  grid-template-columns: 1fr 1.15fr;
+  gap: clamp(2rem, 4.5vw, 4.5rem);
+  align-items: center;
+}
+
+.kw-hero__title {
+  font-size: clamp(2.1rem, 3.6vw, 3.35rem);
+  line-height: 1.08;
+  color: var(--navy);
+  margin: 0.45rem 0 1.1rem;
+  max-width: 15ch;
+}
+
+.kw-hero__lead {
+  max-width: 48ch;
+  margin-bottom: 1.75rem;
+}
+
+.kw-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.kw-hero__media {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 0.48fr;
+  gap: 1rem;
+  align-items: end;
+}
+
+.kw-hero__main,
+.kw-hero__sub {
+  margin: 0;
+  overflow: hidden;
+  background: var(--navy);
+}
+
+.kw-hero__main { aspect-ratio: 4 / 3; }
+.kw-hero__sub { aspect-ratio: 3 / 4; }
+
+.kw-hero__main img,
+.kw-hero__sub img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* ---------------- Section helpers ---------------- */
+.band--white { background: #FFFFFF; }
+.kw-section { scroll-margin-top: 5rem; }
+
+/* ---------------- Kitchen Layouts (SVG floor-plan cards) ---------------- */
+.kw-layouts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+@media (max-width: 980px) {
+  .kw-layouts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 600px) {
+  .kw-layouts { grid-template-columns: 1fr; }
+}
+
+.kw-layout-card {
+  border: 1px solid var(--rule-light);
+  background: #FFFFFF;
+  padding: 1.35rem 1.25rem 1.4rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  transition: border-color 220ms ease, transform 220ms ease;
+}
+
+.kw-layout-card:hover {
+  border-color: var(--navy);
+  transform: translateY(-2px);
+}
+
+.kw-layout-svg {
+  width: 100%;
+  height: 120px;
+  background: var(--ivory);
+  display: block;
+  padding: 0.85rem;
+}
+
+.kw-layout-card h3 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--navy);
+}
+
+.kw-layout-card p {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--ink-body);
+  line-height: 1.5;
+}
+
+.kw-layout-tag {
+  margin-top: auto;
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--rule-light);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--slate);
+}
+
+/* ---------------- Interactive Anatomy Tabs ---------------- */
+.kw-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  border-bottom: 1px solid var(--rule-light);
+  margin-bottom: 2rem;
+}
+
+.kw-tab {
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  padding: 0.85rem 1.15rem;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--ink-meta);
+  cursor: pointer;
+  margin-bottom: -1px;
+  transition: color 180ms ease, border-color 180ms ease;
+}
+
+.kw-tab:hover { color: var(--navy); }
+.kw-tab.is-active {
+  color: var(--navy);
+  border-bottom-color: var(--gold);
+}
+
+.kw-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1.15rem;
+}
+
+.kw-spec-card {
+  border: 1px solid var(--rule-light);
+  background: var(--ivory);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.kw-spec-card__img {
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #eae4d8;
+}
+
+.kw-spec-card__img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.kw-spec-card__body {
+  padding: 1.15rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  flex: 1;
+}
+
+.kw-spec-card__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.65rem;
+}
+
+.kw-spec-card h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--navy);
+}
+
+.kw-badge {
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 0.18rem 0.5rem;
+  background: rgba(219, 182, 106, 0.25);
+  color: #6b4e10;
+  white-space: nowrap;
+}
+
+.kw-spec-card p {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: var(--ink-body);
+}
+
+.kw-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.35rem;
+}
+
+.kw-chip {
+  font-size: 0.76rem;
+  padding: 0.22rem 0.55rem;
+  background: #FFFFFF;
+  border: 1px solid var(--rule-light);
+  color: var(--navy);
+}
+
+/* ---------------- Brands We Work With ---------------- */
+.kw-brands {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1.25rem;
+}
+
+.kw-brand-group {
+  border-top: 1px solid var(--brass-rule);
+  padding: 1.25rem 0 0.5rem;
+}
+
+.kw-brand-group h3 {
+  margin: 0 0 0.65rem;
+  font-size: 0.82rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--gold);
+  font-weight: 600;
+}
+
+.kw-brand-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  color: var(--ivory);
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.kw-brand-list span {
+  padding: 0.28rem 0.65rem;
+  border: 1px solid rgba(247, 243, 235, 0.16);
+  background: rgba(247, 243, 235, 0.04);
+}
+
+/* ---------------- 4-Step Execution Flow ---------------- */
+.kw-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1.5rem;
+  border-top: 1px solid var(--rule-light);
+  padding-top: 2rem;
+}
+
+.kw-step__num {
+  display: inline-block;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: #8f6c1e;
+  margin-bottom: 0.65rem;
+}
+
+.kw-step h3 {
+  margin: 0 0 0.45rem;
+  font-size: 1.12rem;
+  color: var(--navy);
+}
+
+.kw-step p {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--ink-body);
+  line-height: 1.55;
+}
+
+/* ---------------- Closing Consult ---------------- */
+.kw-consult-grid {
+  display: grid;
+  grid-template-columns: 0.9fr 1.1fr;
+  gap: clamp(2rem, 5vw, 5rem);
+  padding-bottom: clamp(3rem, 6vw, 4.5rem);
+  border-bottom: 1px solid var(--rule-dark);
+}
+
+.kw-consult__title {
+  color: var(--ivory);
+  font-size: clamp(1.9rem, 3vw, 2.75rem);
+  margin: 0.5rem 0 1rem;
+  line-height: 1.1;
+}
+
+.kw-consult__copy {
+  color: var(--ivory-body);
+  line-height: 1.65;
+  max-width: 44ch;
+  margin: 0;
+}
+
+.kw-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+}
+
+.kw-form select {
+  width: 100%;
+  background: transparent;
+  color: var(--ivory);
+  border: none;
+  border-bottom: 1px solid var(--rule-dark-strong);
+  padding: 0.7rem 0;
+  font: inherit;
+  font-size: 0.95rem;
+}
+
+.kw-form select option {
+  background: var(--navy);
+  color: var(--ivory);
+}
+
+.kw-form__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.5rem;
+  margin-top: 0.35rem;
+}
+
+.kw-done p {
+  color: var(--ivory-body);
+  line-height: 1.6;
+}
+
+/* ---------------- Responsive ---------------- */
+@media (max-width: 900px) {
+  .kw-hero__grid,
+  .kw-consult-grid {
+    grid-template-columns: 1fr;
+  }
+  .kw-hero__media {
+    grid-template-columns: 1fr 0.42fr;
+  }
+}
+
+/* Photographer credits the board photos' licence asks for */
+.kw-credit { margin-top: 1.5rem; font-size: var(--fs-label); color: var(--ink-meta); }
+.kw-credit a { text-decoration: underline; text-underline-offset: 2px; }

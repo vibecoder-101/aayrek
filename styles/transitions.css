@@ -1,0 +1,87 @@
+/* ==========================================================================
+   AAYREK INTERIORS — Page and step transitions
+   Uses the browser's own View Transitions, so there is no library to load.
+   Browsers without them, and visitors who prefer reduced motion, get a normal
+   page change. scripts/transitions.js sets the type: forward, back or photo.
+   ========================================================================== */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+
+  :root {
+    --page-ease: cubic-bezier(0.32, 0.72, 0, 1);
+    --page-time: 700ms;
+  }
+
+  /* The header stays in place while the page moves underneath it */
+  .site-header,
+  .cp-header { view-transition-name: page-header; }
+
+  ::view-transition { pointer-events: none; }
+  ::view-transition-group(page-header) { z-index: 2; }
+  ::view-transition-group(page-menu) { z-index: 3; }
+  ::view-transition-old(root),
+  ::view-transition-new(root) { mix-blend-mode: normal; }
+
+  /* Forward: the new page rises over the old one, which moves back and dims */
+  html:active-view-transition-type(forward)::view-transition,
+  html:active-view-transition-type(back)::view-transition { background-color: var(--navy); }
+
+  html:active-view-transition-type(forward)::view-transition-old(root) {
+    animation: page-recede var(--page-time) var(--page-ease) both;
+  }
+  html:active-view-transition-type(forward)::view-transition-new(root) {
+    animation: page-cover var(--page-time) var(--page-ease) both;
+  }
+
+  /* Back: the same movement in reverse */
+  html:active-view-transition-type(back)::view-transition-old(root) {
+    z-index: 1;
+    animation: page-uncover var(--page-time) var(--page-ease) both;
+  }
+  html:active-view-transition-type(back)::view-transition-new(root) {
+    animation: page-return var(--page-time) var(--page-ease) both;
+  }
+
+  /* Furniture photo: the card's photo grows into the item page, and back again */
+  html:active-view-transition-type(photo)::view-transition { background-color: var(--ivory); }
+  html:active-view-transition-type(photo)::view-transition-old(root) {
+    animation: fade-out 220ms ease both;
+  }
+  html:active-view-transition-type(photo)::view-transition-new(root) {
+    animation: rise-in 520ms var(--page-ease) 160ms both;
+  }
+  ::view-transition-group(furniture-photo) {
+    animation-duration: var(--page-time);
+    animation-timing-function: var(--page-ease);
+  }
+  ::view-transition-old(furniture-photo),
+  ::view-transition-new(furniture-photo) {
+    height: 100%;
+    object-fit: cover;
+    mix-blend-mode: normal;
+  }
+  ::view-transition-old(furniture-photo) { animation: none; }
+  ::view-transition-new(furniture-photo) { animation: fade-in 420ms ease both; }
+  ::view-transition-group(furniture-plate) { z-index: 1; }
+  ::view-transition-old(furniture-plate) { animation: fade-out 160ms ease both; }
+  ::view-transition-new(furniture-plate) { animation: fade-in 320ms ease 380ms both; }
+
+  /* Calculator steps: only the question moves */
+  html[data-step] .cp-stepper { view-transition-name: cp-steps; }
+  html[data-step] .cp-footer { view-transition-name: cp-footer; }
+  html[data-step] { --step-shift: 40px; }
+  html[data-step='back'] { --step-shift: -40px; }
+  html[data-step]::view-transition { background-color: var(--ivory); }
+  html[data-step]::view-transition-old(root) { animation: step-out 180ms ease-in both; }
+  html[data-step]::view-transition-new(root) { animation: step-in 420ms var(--page-ease) 140ms both; }
+}
+
+@keyframes page-cover { from { transform: translateY(100%); } }
+@keyframes page-uncover { to { transform: translateY(100%); } }
+@keyframes page-recede { to { transform: translateY(-10%); opacity: 0.45; } }
+@keyframes page-return { from { transform: translateY(-10%); opacity: 0.45; } }
+@keyframes rise-in { from { transform: translateY(20px); opacity: 0; } }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes fade-out { to { opacity: 0; } }
+@keyframes step-out { to { transform: translateX(calc(var(--step-shift) * -1)); opacity: 0; } }
+@keyframes step-in { from { transform: translateX(var(--step-shift)); opacity: 0; } }

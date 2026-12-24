@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 AAYREK Interiors — Production-Ready Backend & Admin API Server
-Zero external dependencies (Python 3 stdlib + SQLite 3).
+Uses Supabase Postgres when DATABASE_URL is set, otherwise a local SQLite file (see db.py).
 
 Usage:
     python server.py
@@ -11,38 +11,43 @@ Environment variables (optional):
     PORT            Default: 8000
     HOST            Default: 127.0.0.1
     ADMIN_USER      Default: admin
-    ADMIN_PASSWORD  Default: aayrek2026
+    ADMIN_PASSWORD  First password for a new database. The default only works on this computer.
+    DATABASE_URL    Supabase connection string (keep it in .env, never in Git)
 """
 
 import csv
+import functools
 import hashlib
 import hmac
 import io
 import json
+import math
 import mimetypes
 import os
 import re
 import secrets
-import sqlite3
 import sys
+import traceback
 import urllib.parse
 from datetime import datetime, timedelta, timezone
 from http import cookies
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+import db
+
 BASE_DIR = Path(__file__).resolve().parent
-DATA_DIR = BASE_DIR / "data"
-DB_PATH = DATA_DIR / "aayrek.db"
 UPLOAD_DIR = BASE_DIR / "uploads" / "hero"
 ADMIN_DIR = BASE_DIR / "admin"
 
 HOST = os.environ.get("HOST", "127.0.0.1")
 PORT = int(os.environ.get("PORT", "8000"))
 DEFAULT_ADMIN_USER = os.environ.get("ADMIN_USER", "admin")
-DEFAULT_ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "aayrek2026")
+SHIPPED_PASSWORD = "aayrek2026"  # public knowledge: only accepted on this computer
+DEFAULT_ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD") or SHIPPED_PASSWORD
 SESSION_COOKIE = "aayrek_admin_session"
 SESSION_TTL_HOURS = 72
+STUDIO_TIME = timezone(timedelta(hours=5, minutes=30))  # India
 MAX_UPLOAD_BYTES = 18 * 1024 * 1024  # 18 MB per hero image
 
 VALID_STATUSES = [
@@ -99,6 +104,15 @@ SEED_HERO_SLIDES = [
     },
 ]
 
+# Short-lived in-memory cache for public /api/hero-slides (cleared on admin edits)
+_HERO_SLIDES_CACHE: dict = {"expires": 0.0, "payload": None}
+_HERO_SLIDES_TTL_SEC = 60.0
+
+
+def invalidate_hero_cache() -> None:
+    _HERO_SLIDES_CACHE["expires"] = 0.0
+    _HERO_SLIDES_CACHE["payload"] = None
+
 # The first release shipped with these slides. If they are still exactly as shipped,
 # they are replaced by the slides above; anything the owner uploaded or edited stays.
 FIRST_RELEASE_SLIDES = {
@@ -130,6 +144,25 @@ def verify_password(password: str, stored: str) -> bool:
         return False
     actual = hash_password(password, salt).split("$", 1)[1]
     return hmac.compare_digest(actual, expected_hex)
+
+
+def clean_input(value):
+    """Drop characters the database cannot store and cut very long text, all the way through."""
+    if isinstance(value, str):
+        return value.replace("\x00", "").encode("utf-8", "ignore").decode("utf-8")[:5000]
+    if isinstance(value, list):
+        return [clean_input(v) for v in value[:200]]
+    if isinstance(value, dict):
+        return {clean_input(k): clean_input(v) for k, v in list(value.items())[:200]}
+    return value
+
+
+def number_in(value, highest: float) -> float:
+    """A number the database can hold, or ValueError."""
+    n = float(value or 0)
+    if not math.isfinite(n) or not 0 <= n <= highest:
+        raise ValueError("out of range")
+    return n
 
 
 def parse_estimated_value(record: dict) -> float:
@@ -197,112 +230,111 @@ def safe_slug(text: str) -> str:
 # Database Initialization & Queries
 # ---------------------------------------------------------------------------
 
-def get_db() -> sqlite3.Connection:
-    DATA_DIR.mkdir(parents=True, exist_ok=True)
-    UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(str(DB_PATH), timeout=15)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA journal_mode=WAL;")
-    conn.execute("PRAGMA foreign_keys=ON;")
-    return conn
+def get_db():
+    return db.get_connection()
 
 
 def init_db() -> None:
     with get_db() as conn:
-        conn.executescript(
-            """
-            CREATE TABLE IF NOT EXISTS admins (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                username TEXT UNIQUE NOT NULL,
-                display_name TEXT NOT NULL,
-                password_hash TEXT NOT NULL,
-                created_at TEXT NOT NULL
-            );
+        if db.USE_POSTGRES:
+            db.apply_postgres_schema(conn)
+        else:
+            conn.executescript(
+                """
+                CREATE TABLE IF NOT EXISTS admins (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    username TEXT UNIQUE NOT NULL,
+                    display_name TEXT NOT NULL,
+                    password_hash TEXT NOT NULL,
+                    created_at TEXT NOT NULL
+                );
 
-            CREATE TABLE IF NOT EXISTS sessions (
-                token TEXT PRIMARY KEY,
-                admin_id INTEGER NOT NULL,
-                expires_at TEXT NOT NULL,
-                created_at TEXT NOT NULL,
-                FOREIGN KEY (admin_id) REFERENCES admins(id) ON DELETE CASCADE
-            );
+                CREATE TABLE IF NOT EXISTS sessions (
+                    token TEXT PRIMARY KEY,
+                    admin_id INTEGER NOT NULL,
+                    expires_at TEXT NOT NULL,
+                    created_at TEXT NOT NULL,
+                    FOREIGN KEY (admin_id) REFERENCES admins(id) ON DELETE CASCADE
+                );
 
-            CREATE TABLE IF NOT EXISTS leads (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                quote_id TEXT UNIQUE NOT NULL,
-                source TEXT NOT NULL DEFAULT 'calculator',
-                stage TEXT NOT NULL DEFAULT 'HOME_ONLY',
-                status TEXT NOT NULL DEFAULT 'New',
-                priority TEXT NOT NULL DEFAULT 'Medium',
-                name TEXT NOT NULL,
-                phone TEXT NOT NULL,
-                email TEXT DEFAULT '',
-                city TEXT DEFAULT 'Hyderabad',
-                whatsapp_opt_in INTEGER NOT NULL DEFAULT 1,
-                bhk_label TEXT DEFAULT '',
-                size_sqft INTEGER DEFAULT 0,
-                rooms_json TEXT DEFAULT '{}',
-                package_name TEXT DEFAULT '',
-                package_price_mark TEXT DEFAULT '',
-                home_rooms_cost REAL DEFAULT 0,
-                kitchen_cost REAL DEFAULT 0,
-                wardrobe_cost REAL DEFAULT 0,
-                home_estimate_range TEXT DEFAULT '',
-                estimate_range TEXT DEFAULT '',
-                estimated_value REAL DEFAULT 0,
-                wardrobe_count INTEGER DEFAULT 0,
-                wardrobe_height TEXT DEFAULT '',
-                wardrobe_type TEXT DEFAULT '',
-                finish_label TEXT DEFAULT '',
-                core_label TEXT DEFAULT '',
-                notes TEXT DEFAULT '',
-                specs_json TEXT DEFAULT '[]',
-                submitted_at TEXT DEFAULT '',
-                admin_notes TEXT DEFAULT '',
-                follow_up_date TEXT DEFAULT '',
-                created_at TEXT NOT NULL,
-                updated_at TEXT NOT NULL
-            );
+                CREATE TABLE IF NOT EXISTS leads (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    quote_id TEXT UNIQUE NOT NULL,
+                    source TEXT NOT NULL DEFAULT 'calculator',
+                    stage TEXT NOT NULL DEFAULT 'HOME_ONLY',
+                    status TEXT NOT NULL DEFAULT 'New',
+                    priority TEXT NOT NULL DEFAULT 'Medium',
+                    name TEXT NOT NULL,
+                    phone TEXT NOT NULL,
+                    email TEXT DEFAULT '',
+                    city TEXT DEFAULT 'Hyderabad',
+                    whatsapp_opt_in INTEGER NOT NULL DEFAULT 1,
+                    bhk_label TEXT DEFAULT '',
+                    size_sqft INTEGER DEFAULT 0,
+                    rooms_json TEXT DEFAULT '{}',
+                    package_name TEXT DEFAULT '',
+                    package_price_mark TEXT DEFAULT '',
+                    home_rooms_cost REAL DEFAULT 0,
+                    kitchen_cost REAL DEFAULT 0,
+                    wardrobe_cost REAL DEFAULT 0,
+                    home_estimate_range TEXT DEFAULT '',
+                    estimate_range TEXT DEFAULT '',
+                    estimated_value REAL DEFAULT 0,
+                    wardrobe_count INTEGER DEFAULT 0,
+                    wardrobe_height TEXT DEFAULT '',
+                    wardrobe_type TEXT DEFAULT '',
+                    finish_label TEXT DEFAULT '',
+                    core_label TEXT DEFAULT '',
+                    notes TEXT DEFAULT '',
+                    specs_json TEXT DEFAULT '[]',
+                    submitted_at TEXT DEFAULT '',
+                    admin_notes TEXT DEFAULT '',
+                    follow_up_date TEXT DEFAULT '',
+                    created_at TEXT NOT NULL,
+                    updated_at TEXT NOT NULL
+                );
 
-            CREATE INDEX IF NOT EXISTS idx_leads_status ON leads(status);
-            CREATE INDEX IF NOT EXISTS idx_leads_created ON leads(created_at DESC);
-            CREATE INDEX IF NOT EXISTS idx_leads_stage ON leads(stage);
+                CREATE INDEX IF NOT EXISTS idx_leads_status ON leads(status);
+                CREATE INDEX IF NOT EXISTS idx_leads_created ON leads(created_at DESC);
+                CREATE INDEX IF NOT EXISTS idx_leads_stage ON leads(stage);
 
-            CREATE TABLE IF NOT EXISTS lead_activities (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                lead_id INTEGER NOT NULL,
-                action TEXT NOT NULL,
-                detail TEXT DEFAULT '',
-                created_at TEXT NOT NULL,
-                FOREIGN KEY (lead_id) REFERENCES leads(id) ON DELETE CASCADE
-            );
+                CREATE TABLE IF NOT EXISTS lead_activities (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    lead_id INTEGER NOT NULL,
+                    action TEXT NOT NULL,
+                    detail TEXT DEFAULT '',
+                    created_at TEXT NOT NULL,
+                    FOREIGN KEY (lead_id) REFERENCES leads(id) ON DELETE CASCADE
+                );
 
-            CREATE INDEX IF NOT EXISTS idx_lead_activities_lead ON lead_activities(lead_id, created_at DESC);
+                CREATE INDEX IF NOT EXISTS idx_lead_activities_lead ON lead_activities(lead_id, created_at DESC);
 
-            CREATE TABLE IF NOT EXISTS hero_slides (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                title TEXT NOT NULL,
-                meta TEXT DEFAULT '',
-                alt_text TEXT DEFAULT '',
-                image_url TEXT NOT NULL,
-                is_active INTEGER NOT NULL DEFAULT 1,
-                sort_order INTEGER NOT NULL DEFAULT 0,
-                created_at TEXT NOT NULL,
-                updated_at TEXT NOT NULL
-            );
-            """
-        )
+                CREATE TABLE IF NOT EXISTS hero_slides (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    title TEXT NOT NULL,
+                    meta TEXT DEFAULT '',
+                    alt_text TEXT DEFAULT '',
+                    image_url TEXT NOT NULL,
+                    is_active INTEGER NOT NULL DEFAULT 1,
+                    sort_order INTEGER NOT NULL DEFAULT 0,
+                    created_at TEXT NOT NULL,
+                    updated_at TEXT NOT NULL
+                );
+                """
+            )
 
-        # Add columns introduced after the first release to databases that already exist
-        lead_columns = {r["name"] for r in conn.execute("PRAGMA table_info(leads)")}
-        if "specs_json" not in lead_columns:
-            conn.execute("ALTER TABLE leads ADD COLUMN specs_json TEXT DEFAULT '[]'")
-        if "submitted_at" not in lead_columns:
-            conn.execute("ALTER TABLE leads ADD COLUMN submitted_at TEXT DEFAULT ''")
+            # Add columns introduced after the first release to databases that already exist
+            lead_columns = {r["name"] for r in conn.execute("PRAGMA table_info(leads)")}
+            if "specs_json" not in lead_columns:
+                conn.execute("ALTER TABLE leads ADD COLUMN specs_json TEXT DEFAULT '[]'")
+            if "submitted_at" not in lead_columns:
+                conn.execute("ALTER TABLE leads ADD COLUMN submitted_at TEXT DEFAULT ''")
 
         # Seed default admin if none exists
         row = conn.execute("SELECT COUNT(*) AS cnt FROM admins").fetchone()
         if row["cnt"] == 0:
+            if db.USE_POSTGRES and DEFAULT_ADMIN_PASSWORD == SHIPPED_PASSWORD:
+                raise SystemExit("Set ADMIN_PASSWORD in .env before the first start with an online database.")
             conn.execute(
                 "INSERT INTO admins (username, display_name, password_hash, created_at) VALUES (?, ?, ?, ?)",
                 (DEFAULT_ADMIN_USER, "AAYREK Owner", hash_password(DEFAULT_ADMIN_PASSWORD), utc_now_iso()),
@@ -331,7 +363,7 @@ def init_db() -> None:
                         slide["meta"],
                         slide["alt_text"],
                         slide["image_url"],
-                        slide["is_active"],
+                        db.db_bool(slide["is_active"]),
                         first_order + slide["sort_order"],
                         now,
                         now,
@@ -339,22 +371,16 @@ def init_db() -> None:
                 )
 
 
-def serialize_lead(row: sqlite3.Row) -> dict:
-    d = dict(row)
-    try:
-        d["rooms"] = json.loads(d.get("rooms_json") or "{}")
-    except json.JSONDecodeError:
-        d["rooms"] = {}
-    try:
-        d["specs"] = json.loads(d.pop("specs_json", None) or "[]")
-    except json.JSONDecodeError:
-        d["specs"] = []
+def serialize_lead(row) -> dict:
+    d = db.normalize_row(row)
+    d["rooms"] = db.as_json_value(d.get("rooms_json"), {})
+    d["specs"] = db.as_json_value(d.pop("specs_json", None), [])
     d["whatsapp_opt_in"] = bool(d.get("whatsapp_opt_in"))
     return d
 
 
-def serialize_slide(row: sqlite3.Row, index: int = 0) -> dict:
-    d = dict(row)
+def serialize_slide(row, index: int = 0) -> dict:
+    d = db.normalize_row(row)
     d["is_active"] = bool(d.get("is_active"))
     d["index"] = f"{index + 1:02d}"
     return d
@@ -410,9 +436,32 @@ def parse_multipart(content_type: str, body: bytes) -> tuple[dict[str, str], dic
     return fields, files
 
 
+mimetypes.add_type("image/webp", ".webp")
+mimetypes.add_type("image/avif", ".avif")
+
+
 # ---------------------------------------------------------------------------
 # HTTP Request Handler
 # ---------------------------------------------------------------------------
+
+def always_answer(route):
+    """If anything fails, log it and tell the browser, instead of dropping the request."""
+
+    @functools.wraps(route)
+    def wrapped(self):
+        self.answered = False
+        try:
+            route(self)
+        except (BrokenPipeError, ConnectionResetError):
+            self.close_connection = True  # the visitor left
+        except Exception:
+            traceback.print_exc()
+            self.close_connection = True
+            if not self.answered:
+                self.send_json({"error": "Something went wrong. Please try again."}, status=503)
+
+    return wrapped
+
 
 class AayrekHandler(SimpleHTTPRequestHandler):
     server_version = "AAYREK/1.0"
@@ -426,12 +475,25 @@ class AayrekHandler(SimpleHTTPRequestHandler):
 
     # ---- Response helpers ----
 
+    def send_response(self, code, message=None):
+        self.answered = True
+        super().send_response(code, message)
+
+    def is_local(self) -> bool:
+        """True only for a browser on this computer, not for visitors passed on by a host or proxy."""
+        return self.client_address[0] in ("127.0.0.1", "::1") and not self.headers.get("X-Forwarded-For")
+
+    def session_cookie(self, token: str, max_age: int) -> str:
+        secure = "; Secure" if self.headers.get("X-Forwarded-Proto") == "https" else ""
+        return f"{SESSION_COOKIE}={token}; HttpOnly; SameSite=Lax; Path=/; Max-Age={max_age}{secure}"
+
     def send_json(self, payload: dict | list, status: int = 200, extra_headers: dict | None = None) -> None:
         raw = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(raw)))
-        self.send_header("Cache-Control", "no-store")
+        if not extra_headers or "Cache-Control" not in extra_headers:
+            self.send_header("Cache-Control", "no-store")
         if extra_headers:
             for k, v in extra_headers.items():
                 self.send_header(k, v)
@@ -453,7 +515,7 @@ class AayrekHandler(SimpleHTTPRequestHandler):
         data = json.loads(raw.decode("utf-8"))
         if not isinstance(data, dict):
             raise ValueError("JSON body must be an object")
-        return data
+        return clean_input(data)
 
     # ---- Auth helpers ----
 
@@ -511,10 +573,12 @@ class AayrekHandler(SimpleHTTPRequestHandler):
             or ":" in norm
             or norm.rstrip("/") == "/data"
             or norm.startswith("/data/")
+            or norm.startswith("/supabase")
             or norm.startswith("/assets/document")
             or norm.startswith("/__pycache__")
-            or norm.rstrip(". ").endswith((".py", ".pyc", ".md"))
-            or norm.startswith("/.git")
+            or "/." in norm
+            or norm in ("/requirements.txt", "/vercel.json")
+            or norm.rstrip(". ").endswith((".py", ".pyc", ".md", ".sql"))
             or norm.endswith(".db")
             or norm.endswith(".db-wal")
             or norm.endswith(".db-shm")
@@ -522,6 +586,7 @@ class AayrekHandler(SimpleHTTPRequestHandler):
 
     # ---- HTTP Verb Routers ----
 
+    @always_answer
     def do_GET(self) -> None:
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
@@ -533,7 +598,9 @@ class AayrekHandler(SimpleHTTPRequestHandler):
 
         # API routes
         if path == "/api/health":
-            return self.send_json({"ok": True, "time": utc_now_iso()})
+            with get_db() as conn:
+                conn.execute("SELECT 1").fetchone()
+            return self.send_json({"ok": True, "database": "online" if db.USE_POSTGRES else "local file", "time": utc_now_iso()})
         if path == "/api/hero-slides":
             return self.handle_public_hero_slides()
         if path == "/api/admin/me":
@@ -555,18 +622,19 @@ class AayrekHandler(SimpleHTTPRequestHandler):
             self.path = "/admin/index.html"
             return super().do_GET()
 
-        # Serve uploaded hero images with long cache header
-        if path.startswith("/uploads/"):
-            return super().do_GET()
+        if path.startswith("/uploads/hero/") and self.serve_stored_photo(path.rsplit("/", 1)[1]):
+            return
 
         return super().do_GET()
 
+    @always_answer
     def do_HEAD(self) -> None:
         if self.is_private_path(urllib.parse.urlparse(self.path).path):
             self.send_json({"error": "Forbidden"}, status=403)
             return
         super().do_HEAD()
 
+    @always_answer
     def do_POST(self) -> None:
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
@@ -588,6 +656,7 @@ class AayrekHandler(SimpleHTTPRequestHandler):
 
         self.send_json({"error": "Not found"}, status=404)
 
+    @always_answer
     def do_PATCH(self) -> None:
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
@@ -602,6 +671,7 @@ class AayrekHandler(SimpleHTTPRequestHandler):
 
         self.send_json({"error": "Not found"}, status=404)
 
+    @always_answer
     def do_DELETE(self) -> None:
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
@@ -621,16 +691,24 @@ class AayrekHandler(SimpleHTTPRequestHandler):
     # -----------------------------------------------------------------------
 
     def handle_public_hero_slides(self) -> None:
+        now_ts = datetime.now(timezone.utc).timestamp()
+        if _HERO_SLIDES_CACHE["payload"] is not None and now_ts < _HERO_SLIDES_CACHE["expires"]:
+            return self.send_json(
+                _HERO_SLIDES_CACHE["payload"],
+                extra_headers={"Cache-Control": "public, max-age=60, stale-while-revalidate=300"},
+            )
         with get_db() as conn:
             rows = conn.execute(
-                "SELECT * FROM hero_slides WHERE is_active = 1 ORDER BY sort_order ASC, id DESC"
+                f"SELECT * FROM hero_slides WHERE is_active = {db.sql_bool(True)} ORDER BY sort_order ASC, id DESC"
             ).fetchall()
         slides = [serialize_slide(r, idx) for idx, r in enumerate(rows)]
-        # Map to frontend keys as well for convenience
         for s in slides:
             s["image"] = s["image_url"]
             s["alt"] = s["alt_text"] or s["title"]
-        self.send_json({"slides": slides})
+        payload = {"slides": slides}
+        _HERO_SLIDES_CACHE["payload"] = payload
+        _HERO_SLIDES_CACHE["expires"] = now_ts + _HERO_SLIDES_TTL_SEC
+        self.send_json(payload, extra_headers={"Cache-Control": "public, max-age=60, stale-while-revalidate=300"})
 
     def handle_create_or_update_public_lead(self) -> None:
         try:
@@ -658,18 +736,18 @@ class AayrekHandler(SimpleHTTPRequestHandler):
 
         email = str(body.get("email") or "").strip()
         city = str(body.get("city") or body.get("locality") or "Hyderabad").strip() or "Hyderabad"
-        whatsapp_opt_in = 1 if body.get("whatsappOptIn", True) else 0
+        whatsapp_opt_in = db.db_bool(body.get("whatsappOptIn", True))
         bhk_label = str(body.get("bhkLabel") or body.get("projectType") or "").strip()
         package_name = str(body.get("packageName") or "").strip()
         package_price_mark = str(body.get("packagePriceMark") or "").strip()
         try:
-            size_sqft = int(body.get("sizeSqft") or 0)
-            home_rooms_cost = float(body.get("homeRoomsCost") or 0)
-            kitchen_cost = float(body.get("kitchenCost") or 0)
-            wardrobe_cost = float(body.get("wardrobeCost") or 0)
-            wardrobe_count = int(body.get("wardrobeCount") or 0)
+            size_sqft = int(number_in(body.get("sizeSqft"), 1_000_000))
+            home_rooms_cost = number_in(body.get("homeRoomsCost"), 10_000_000_000)
+            kitchen_cost = number_in(body.get("kitchenCost"), 10_000_000_000)
+            wardrobe_cost = number_in(body.get("wardrobeCost"), 10_000_000_000)
+            wardrobe_count = int(number_in(body.get("wardrobeCount"), 1_000))
         except (TypeError, ValueError):
-            return self.send_json({"error": "Costs, area and counts must be numbers."}, status=400)
+            return self.send_json({"error": "Costs, area and counts must be sensible numbers."}, status=400)
         home_estimate_range = str(body.get("homeEstimateRange") or "").strip()
         estimate_range = str(body.get("estimateRange") or home_estimate_range or body.get("budget") or "").strip()
         estimated_value = parse_estimated_value(body)
@@ -690,100 +768,106 @@ class AayrekHandler(SimpleHTTPRequestHandler):
         # Smart priority suggestion based on estimated value / stage
         priority = "High" if (submitted or stage == "COMPLETE" or estimated_value >= 1_500_000) else "Medium"
 
-        with get_db() as conn:
-            existing = conn.execute("SELECT id, stage, submitted_at FROM leads WHERE quote_id = ?", (quote_id,)).fetchone()
-            if existing:
-                conn.execute(
-                    """
-                    UPDATE leads SET
-                        stage = ?, name = ?, phone = ?, email = ?, city = ?,
-                        whatsapp_opt_in = ?, bhk_label = ?, size_sqft = ?, rooms_json = ?,
-                        package_name = ?, package_price_mark = ?,
-                        home_rooms_cost = ?, kitchen_cost = ?, wardrobe_cost = ?,
-                        home_estimate_range = ?, estimate_range = ?, estimated_value = ?,
-                        wardrobe_count = ?, wardrobe_height = ?, wardrobe_type = ?,
-                        finish_label = ?, core_label = ?, notes = ?, specs_json = ?,
-                        priority = CASE WHEN priority = 'Low' THEN ? ELSE priority END,
-                        updated_at = ?
-                    WHERE id = ?
-                    """,
-                    (
-                        stage, name, phone, email, city,
-                        whatsapp_opt_in, bhk_label, size_sqft, rooms_json,
-                        package_name, package_price_mark,
-                        home_rooms_cost, kitchen_cost, wardrobe_cost,
-                        home_estimate_range, estimate_range, estimated_value,
-                        wardrobe_count, wardrobe_height, wardrobe_type,
-                        finish_label, core_label, notes, specs_json,
-                        priority, now, existing["id"],
-                    ),
-                )
-                lead_id = existing["id"]
-                if existing["stage"] != stage and stage == "COMPLETE":
+        def save() -> None:
+            with get_db() as conn:
+                existing = conn.execute("SELECT id, stage, submitted_at FROM leads WHERE quote_id = ?", (quote_id,)).fetchone()
+                if existing:
+                    conn.execute(
+                        """
+                        UPDATE leads SET
+                            stage = ?, name = ?, phone = ?, email = ?, city = ?,
+                            whatsapp_opt_in = ?, bhk_label = ?, size_sqft = ?, rooms_json = ?,
+                            package_name = ?, package_price_mark = ?,
+                            home_rooms_cost = ?, kitchen_cost = ?, wardrobe_cost = ?,
+                            home_estimate_range = ?, estimate_range = ?, estimated_value = ?,
+                            wardrobe_count = ?, wardrobe_height = ?, wardrobe_type = ?,
+                            finish_label = ?, core_label = ?, notes = ?, specs_json = ?,
+                            priority = CASE WHEN priority = 'Low' THEN ? ELSE priority END,
+                            updated_at = ?
+                        WHERE id = ?
+                        """,
+                        (
+                            stage, name, phone, email, city,
+                            whatsapp_opt_in, bhk_label, size_sqft, rooms_json,
+                            package_name, package_price_mark,
+                            home_rooms_cost, kitchen_cost, wardrobe_cost,
+                            home_estimate_range, estimate_range, estimated_value,
+                            wardrobe_count, wardrobe_height, wardrobe_type,
+                            finish_label, core_label, notes, specs_json,
+                            priority, now, existing["id"],
+                        ),
+                    )
+                    lead_id = existing["id"]
+                    if existing["stage"] != stage and stage == "COMPLETE":
+                        conn.execute(
+                            "INSERT INTO lead_activities (lead_id, action, detail, created_at) VALUES (?, ?, ?, ?)",
+                            (lead_id, "Wardrobes Added", f"{wardrobe_count} wardrobe(s) added to the quote. Range: {estimate_range}", now),
+                        )
+                else:
+                    cur = conn.execute(
+                        """
+                        INSERT INTO leads (
+                            quote_id, source, stage, status, priority,
+                            name, phone, email, city, whatsapp_opt_in,
+                            bhk_label, size_sqft, rooms_json,
+                            package_name, package_price_mark,
+                            home_rooms_cost, kitchen_cost, wardrobe_cost,
+                            home_estimate_range, estimate_range, estimated_value,
+                            wardrobe_count, wardrobe_height, wardrobe_type,
+                            finish_label, core_label, notes, specs_json,
+                            created_at, updated_at
+                        ) VALUES (
+                            ?, ?, ?, 'New', ?,
+                            ?, ?, ?, ?, ?,
+                            ?, ?, ?,
+                            ?, ?,
+                            ?, ?, ?,
+                            ?, ?, ?,
+                            ?, ?, ?,
+                            ?, ?, ?, ?,
+                            ?, ?
+                        )
+                        """,
+                        (
+                            quote_id, source, stage, priority,
+                            name, phone, email, city, whatsapp_opt_in,
+                            bhk_label, size_sqft, rooms_json,
+                            package_name, package_price_mark,
+                            home_rooms_cost, kitchen_cost, wardrobe_cost,
+                            home_estimate_range, estimate_range, estimated_value,
+                            wardrobe_count, wardrobe_height, wardrobe_type,
+                            finish_label, core_label, notes, specs_json,
+                            now, now,
+                        ),
+                    )
+                    lead_id = cur.lastrowid
+                    label = {"commission_brief": "Website Enquiry", "furniture": "Custom Furniture page", "kitchen_wardrobe": "Kitchen & Wardrobe page"}.get(source, "Quote Calculator")
                     conn.execute(
                         "INSERT INTO lead_activities (lead_id, action, detail, created_at) VALUES (?, ?, ?, ?)",
-                        (lead_id, "Wardrobes Added", f"{wardrobe_count} wardrobe(s) added to the quote. Range: {estimate_range}", now),
+                        (lead_id, "Lead Captured", f"New lead saved from {label} ({bhk_label or 'Inquiry'} · {estimate_range or 'TBD'})", now),
                     )
-            else:
-                cur = conn.execute(
-                    """
-                    INSERT INTO leads (
-                        quote_id, source, stage, status, priority,
-                        name, phone, email, city, whatsapp_opt_in,
-                        bhk_label, size_sqft, rooms_json,
-                        package_name, package_price_mark,
-                        home_rooms_cost, kitchen_cost, wardrobe_cost,
-                        home_estimate_range, estimate_range, estimated_value,
-                        wardrobe_count, wardrobe_height, wardrobe_type,
-                        finish_label, core_label, notes, specs_json,
-                        created_at, updated_at
-                    ) VALUES (
-                        ?, ?, ?, 'New', ?,
-                        ?, ?, ?, ?, ?,
-                        ?, ?, ?,
-                        ?, ?,
-                        ?, ?, ?,
-                        ?, ?, ?,
-                        ?, ?, ?,
-                        ?, ?, ?, ?,
-                        ?, ?
-                    )
-                    """,
-                    (
-                        quote_id, source, stage, priority,
-                        name, phone, email, city, whatsapp_opt_in,
-                        bhk_label, size_sqft, rooms_json,
-                        package_name, package_price_mark,
-                        home_rooms_cost, kitchen_cost, wardrobe_cost,
-                        home_estimate_range, estimate_range, estimated_value,
-                        wardrobe_count, wardrobe_height, wardrobe_type,
-                        finish_label, core_label, notes, specs_json,
-                        now, now,
-                    ),
-                )
-                lead_id = cur.lastrowid
-                label = {"commission_brief": "Website Enquiry", "furniture": "Custom Furniture page"}.get(source, "Quote Calculator")
-                conn.execute(
-                    "INSERT INTO lead_activities (lead_id, action, detail, created_at) VALUES (?, ?, ?, ?)",
-                    (lead_id, "Lead Captured", f"New lead saved from {label} ({bhk_label or 'Inquiry'} · {estimate_range or 'TBD'})", now),
-                )
 
-            # The customer pressed "Send my details" (as opposed to the automatic save)
-            if submitted:
-                first_time = not (existing and existing["submitted_at"])
-                conn.execute(
-                    "UPDATE leads SET submitted_at = ?, priority = CASE WHEN ? THEN 'High' ELSE priority END WHERE id = ?",
-                    (now, first_time, lead_id),
-                )
-                conn.execute(
-                    "INSERT INTO lead_activities (lead_id, action, detail, created_at) VALUES (?, ?, ?, ?)",
-                    (
-                        lead_id,
-                        "Details Sent by Customer" if first_time else "Customer Sent Updated Details",
-                        f"{bhk_label or 'Inquiry'} · {estimate_range or 'TBD'}",
-                        now,
-                    ),
-                )
+                # The customer pressed "Send my details" (as opposed to the automatic save)
+                if submitted:
+                    first_time = not (existing and existing["submitted_at"])
+                    conn.execute(
+                        "UPDATE leads SET submitted_at = ?, priority = CASE WHEN ? THEN 'High' ELSE priority END WHERE id = ?",
+                        (now, first_time, lead_id),
+                    )
+                    conn.execute(
+                        "INSERT INTO lead_activities (lead_id, action, detail, created_at) VALUES (?, ?, ?, ?)",
+                        (
+                            lead_id,
+                            "Details Sent by Customer" if first_time else "Customer Sent Updated Details",
+                            f"{bhk_label or 'Inquiry'} · {estimate_range or 'TBD'}",
+                            now,
+                        ),
+                    )
+
+        try:
+            save()
+        except db.IntegrityError:
+            save()  # the same lead arrived twice at once, so this time it is updated
 
         self.send_json({"ok": True, "quote_id": quote_id}, status=201)
 
@@ -807,15 +891,22 @@ class AayrekHandler(SimpleHTTPRequestHandler):
             if not admin or not verify_password(password, admin["password_hash"]):
                 return self.send_json({"error": "Invalid username or password."}, status=401)
 
+            if password == SHIPPED_PASSWORD and not self.is_local():
+                return self.send_json(
+                    {"error": "This account still has its first password. Change it on the studio computer, then sign in here."},
+                    status=403,
+                )
+
             token = secrets.token_urlsafe(32)
             now = utc_now_iso()
+            conn.execute("DELETE FROM sessions WHERE expires_at < ?", (now,))
             expires = (datetime.now(timezone.utc) + timedelta(hours=SESSION_TTL_HOURS)).isoformat(timespec="seconds")
             conn.execute(
                 "INSERT INTO sessions (token, admin_id, expires_at, created_at) VALUES (?, ?, ?, ?)",
                 (token, admin["id"], expires, now),
             )
 
-        cookie_val = f"{SESSION_COOKIE}={token}; HttpOnly; SameSite=Lax; Path=/; Max-Age={SESSION_TTL_HOURS * 3600}"
+        cookie_val = self.session_cookie(token, SESSION_TTL_HOURS * 3600)
         self.send_json(
             {
                 "ok": True,
@@ -829,7 +920,7 @@ class AayrekHandler(SimpleHTTPRequestHandler):
         if token:
             with get_db() as conn:
                 conn.execute("DELETE FROM sessions WHERE token = ?", (token,))
-        cookie_val = f"{SESSION_COOKIE}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0"
+        cookie_val = self.session_cookie("", 0)
         self.send_json({"ok": True}, extra_headers={"Set-Cookie": cookie_val})
 
     def handle_admin_me(self) -> None:
@@ -849,14 +940,16 @@ class AayrekHandler(SimpleHTTPRequestHandler):
 
         current_pw = str(body.get("current_password") or "")
         new_pw = str(body.get("new_password") or "")
-        if len(new_pw) < 6:
-            return self.send_json({"error": "New password must be at least 6 characters."}, status=400)
+        if len(new_pw) < 10 or new_pw == SHIPPED_PASSWORD:
+            return self.send_json({"error": "Choose a new password with at least 10 characters."}, status=400)
 
         with get_db() as conn:
             row = conn.execute("SELECT password_hash FROM admins WHERE id = ?", (admin["id"],)).fetchone()
             if not row or not verify_password(current_pw, row["password_hash"]):
                 return self.send_json({"error": "Current password is incorrect."}, status=400)
             conn.execute("UPDATE admins SET password_hash = ? WHERE id = ?", (hash_password(new_pw), admin["id"]))
+            # Anyone signed in with the old password is signed out
+            conn.execute("DELETE FROM sessions WHERE admin_id = ? AND token != ?", (admin["id"], admin["token"]))
         self.send_json({"ok": True})
 
     # -----------------------------------------------------------------------
@@ -866,21 +959,25 @@ class AayrekHandler(SimpleHTTPRequestHandler):
     def handle_admin_stats(self) -> None:
         if not self.require_admin():
             return
-        today_prefix = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        midnight = datetime.now(STUDIO_TIME).replace(hour=0, minute=0, second=0, microsecond=0)
+        today_start = midnight.astimezone(timezone.utc).isoformat(timespec="seconds")
         with get_db() as conn:
-            total = conn.execute("SELECT COUNT(*) AS c FROM leads").fetchone()["c"]
-            new_count = conn.execute("SELECT COUNT(*) AS c FROM leads WHERE status = 'New'").fetchone()["c"]
-            today_count = conn.execute("SELECT COUNT(*) AS c FROM leads WHERE created_at LIKE ?", (f"{today_prefix}%",)).fetchone()["c"]
-            complete_count = conn.execute("SELECT COUNT(*) AS c FROM leads WHERE stage = 'COMPLETE'").fetchone()["c"]
-            won_count = conn.execute("SELECT COUNT(*) AS c FROM leads WHERE status = 'Won'").fetchone()["c"]
-            pipeline_value = conn.execute(
-                "SELECT COALESCE(SUM(estimated_value), 0) AS v FROM leads WHERE status != 'Lost'"
-            ).fetchone()["v"]
-            won_value = conn.execute(
-                "SELECT COALESCE(SUM(estimated_value), 0) AS v FROM leads WHERE status = 'Won'"
-            ).fetchone()["v"]
-            active_slides = conn.execute("SELECT COUNT(*) AS c FROM hero_slides WHERE is_active = 1").fetchone()["c"]
-            total_slides = conn.execute("SELECT COUNT(*) AS c FROM hero_slides").fetchone()["c"]
+            k = conn.execute(
+                f"""
+                SELECT
+                    COUNT(*) AS total,
+                    COUNT(CASE WHEN status = 'New' THEN 1 END) AS new_count,
+                    COUNT(CASE WHEN created_at >= ? THEN 1 END) AS today_count,
+                    COUNT(CASE WHEN stage = 'COMPLETE' THEN 1 END) AS complete_count,
+                    COUNT(CASE WHEN status = 'Won' THEN 1 END) AS won_count,
+                    SUM(CASE WHEN status != 'Lost' THEN estimated_value END) AS pipeline_value,
+                    SUM(CASE WHEN status = 'Won' THEN estimated_value END) AS won_value,
+                    (SELECT COUNT(*) FROM hero_slides) AS total_slides,
+                    (SELECT COUNT(*) FROM hero_slides WHERE is_active = {db.sql_bool(True)}) AS active_slides
+                FROM leads
+                """,
+                (today_start,),
+            ).fetchone()
 
             status_rows = conn.execute("SELECT status, COUNT(*) AS count FROM leads GROUP BY status").fetchall()
             status_map = {s: 0 for s in VALID_STATUSES}
@@ -891,7 +988,8 @@ class AayrekHandler(SimpleHTTPRequestHandler):
                 "SELECT city, COUNT(*) AS count FROM leads GROUP BY city ORDER BY count DESC LIMIT 6"
             ).fetchall()
             package_rows = conn.execute(
-                "SELECT COALESCE(NULLIF(package_name, ''), 'Brief / Custom') AS name, COUNT(*) AS count FROM leads GROUP BY name ORDER BY count DESC"
+                "SELECT COALESCE(NULLIF(package_name, ''), 'Brief / Custom') AS name, COUNT(*) AS count "
+                "FROM leads GROUP BY COALESCE(NULLIF(package_name, ''), 'Brief / Custom') ORDER BY count DESC"
             ).fetchall()
 
             recent_rows = conn.execute("SELECT * FROM leads ORDER BY created_at DESC LIMIT 6").fetchall()
@@ -906,15 +1004,15 @@ class AayrekHandler(SimpleHTTPRequestHandler):
         self.send_json(
             {
                 "kpis": {
-                    "total_leads": total,
-                    "new_leads": new_count,
-                    "today_leads": today_count,
-                    "complete_quotes": complete_count,
-                    "won_leads": won_count,
-                    "pipeline_value": round(float(pipeline_value or 0), 2),
-                    "won_value": round(float(won_value or 0), 2),
-                    "active_slides": active_slides,
-                    "total_slides": total_slides,
+                    "total_leads": k["total"],
+                    "new_leads": k["new_count"],
+                    "today_leads": k["today_count"],
+                    "complete_quotes": k["complete_count"],
+                    "won_leads": k["won_count"],
+                    "pipeline_value": round(float(k["pipeline_value"] or 0), 2),
+                    "won_value": round(float(k["won_value"] or 0), 2),
+                    "active_slides": k["active_slides"],
+                    "total_slides": k["total_slides"],
                 },
                 "by_status": status_map,
                 "by_city": [dict(r) for r in city_rows],
@@ -958,8 +1056,9 @@ class AayrekHandler(SimpleHTTPRequestHandler):
         search = (qs.get("search", [""])[0] or "").strip()
         if search:
             like = f"%{search}%"
+            op = db.like_op()
             clauses.append(
-                "(name LIKE ? OR phone LIKE ? OR email LIKE ? OR quote_id LIKE ? OR city LIKE ? OR package_name LIKE ? OR bhk_label LIKE ?)"
+                f"(name {op} ? OR phone {op} ? OR email {op} ? OR quote_id {op} ? OR city {op} ? OR package_name {op} ? OR bhk_label {op} ?)"
             )
             params.extend([like] * 7)
 
@@ -1028,7 +1127,11 @@ class AayrekHandler(SimpleHTTPRequestHandler):
         if priority not in VALID_PRIORITIES:
             priority = "Medium"
         estimate_range = str(body.get("estimate_range") or "").strip()
-        estimated_value = float(body.get("estimated_value") or 0) or parse_estimated_value({"estimateRange": estimate_range})
+        try:
+            estimated_value = number_in(body.get("estimated_value"), 10_000_000_000)
+        except (TypeError, ValueError):
+            return self.send_json({"error": "Estimated value must be a number."}, status=400)
+        estimated_value = estimated_value or parse_estimated_value({"estimateRange": estimate_range})
 
         with get_db() as conn:
             cur = conn.execute(
@@ -1038,7 +1141,7 @@ class AayrekHandler(SimpleHTTPRequestHandler):
                     name, phone, email, city, whatsapp_opt_in,
                     bhk_label, package_name, estimate_range, estimated_value,
                     notes, admin_notes, follow_up_date, created_at, updated_at
-                ) VALUES (?, 'manual', 'MANUAL', ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ) VALUES (?, 'manual', 'MANUAL', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     quote_id,
@@ -1048,6 +1151,7 @@ class AayrekHandler(SimpleHTTPRequestHandler):
                     phone,
                     str(body.get("email") or "").strip(),
                     str(body.get("city") or "Hyderabad").strip(),
+                    db.db_bool(True),
                     str(body.get("bhk_label") or "").strip(),
                     str(body.get("package_name") or "").strip(),
                     estimate_range,
@@ -1151,7 +1255,7 @@ class AayrekHandler(SimpleHTTPRequestHandler):
                 r["bhk_label"], r["size_sqft"], r["package_name"], r["home_rooms_cost"], r["kitchen_cost"],
                 r["wardrobe_cost"], r["estimate_range"], r["estimated_value"],
                 r["wardrobe_count"], r["wardrobe_height"], r["wardrobe_type"], r["finish_label"], r["core_label"],
-                "; ".join(f"{k}: {v}" for k, v in clean_specs(json.loads(r["specs_json"] or "[]"))), r["submitted_at"],
+                "; ".join(f"{k}: {v}" for k, v in clean_specs(db.as_json_value(r["specs_json"], []))), r["submitted_at"],
                 r["follow_up_date"], r["notes"], r["admin_notes"],
             ])
 
@@ -1178,20 +1282,53 @@ class AayrekHandler(SimpleHTTPRequestHandler):
         ext = detect_image_extension(file_info["data"], file_info["filename"])
         if not ext:
             raise ValueError("Unsupported image format. Please upload a JPG, PNG, WebP, or AVIF image.")
-        UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
         fname = f"{datetime.now().strftime('%Y%m%d-%H%M%S')}-{safe_slug(title)}-{secrets.token_hex(3)}{ext}"
-        dest = UPLOAD_DIR / fname
-        dest.write_bytes(file_info["data"])
+        if db.USE_POSTGRES:
+            # Hosts clear their disk on every deploy, so photos are kept in the database
+            with get_db() as conn:
+                conn.execute("INSERT INTO hero_images (name, data) VALUES (?, ?)", (fname, file_info["data"]))
+        else:
+            UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+            (UPLOAD_DIR / fname).write_bytes(file_info["data"])
         return f"uploads/hero/{fname}"
 
-    def _delete_uploaded_file_if_local(self, image_url: str) -> None:
-        if image_url and image_url.startswith("uploads/hero/"):
-            target = (BASE_DIR / image_url).resolve()
-            if target.parent == UPLOAD_DIR.resolve() and target.exists():
-                try:
-                    target.unlink()
-                except OSError:
-                    pass
+    def serve_stored_photo(self, name: str) -> bool:
+        """Send a photo kept in the database with ETag / 304 caching. False if missing."""
+        if not db.USE_POSTGRES:
+            return False
+        etag = f'"{hashlib.sha256(name.encode("utf-8")).hexdigest()[:24]}"'
+        if self.headers.get("If-None-Match") == etag:
+            self.send_response(304)
+            self.send_header("ETag", etag)
+            self.send_header("Cache-Control", "public, max-age=31536000, immutable")
+            self.end_headers()
+            return True
+        with get_db() as conn:
+            row = conn.execute("SELECT data FROM hero_images WHERE name = ?", (name,)).fetchone()
+        if not row:
+            return False
+        payload = bytes(row["data"])
+        self.send_response(200)
+        self.send_header("Content-Type", mimetypes.guess_type(name)[0] or "application/octet-stream")
+        self.send_header("Content-Length", str(len(payload)))
+        self.send_header("ETag", etag)
+        self.send_header("Cache-Control", "public, max-age=31536000, immutable")  # each upload gets a new name
+        self.end_headers()
+        self.wfile.write(payload)
+        return True
+
+    def _delete_uploaded_photo(self, image_url: str) -> None:
+        if not (image_url or "").startswith("uploads/hero/"):
+            return
+        if db.USE_POSTGRES:
+            with get_db() as conn:
+                conn.execute("DELETE FROM hero_images WHERE name = ?", (image_url.rsplit("/", 1)[1],))
+        target = (BASE_DIR / image_url).resolve()
+        if target.parent == UPLOAD_DIR.resolve() and target.exists():
+            try:
+                target.unlink()
+            except OSError:
+                pass
 
     def handle_admin_create_slide(self) -> None:
         if not self.require_admin():
@@ -1212,7 +1349,7 @@ class AayrekHandler(SimpleHTTPRequestHandler):
             return self.send_json({"error": "Please enter a slide title."}, status=400)
         meta = str(fields.get("meta") or "").strip()
         alt_text = str(fields.get("alt_text") or title).strip()
-        is_active = 1 if str(fields.get("is_active", "1")).lower() in ("1", "true", "yes", "on") else 0
+        is_active = db.db_bool(str(fields.get("is_active", "1")).lower() in ("1", "true", "yes", "on"))
 
         if "image" in files and files["image"]["data"]:
             try:
@@ -1242,6 +1379,7 @@ class AayrekHandler(SimpleHTTPRequestHandler):
                 (title, meta, alt_text, image_url, is_active, sort_order, now, now),
             )
             row = conn.execute("SELECT * FROM hero_slides WHERE id = ?", (cur.lastrowid,)).fetchone()
+        invalidate_hero_cache()
         self.send_json({"ok": True, "slide": serialize_slide(row, 0)}, status=201)
 
     def handle_admin_update_slide(self, slide_id: int) -> None:
@@ -1268,9 +1406,9 @@ class AayrekHandler(SimpleHTTPRequestHandler):
             alt_text = str(fields.get("alt_text", existing["alt_text"])).strip()
             if "is_active" in fields:
                 raw_active = fields["is_active"]
-                is_active = 1 if (raw_active is True or str(raw_active).lower() in ("1", "true", "yes", "on")) else 0
+                is_active = db.db_bool(raw_active is True or str(raw_active).lower() in ("1", "true", "yes", "on"))
             else:
-                is_active = existing["is_active"]
+                is_active = db.db_bool(existing["is_active"])
 
             image_url = existing["image_url"]
             old_url_to_remove = None
@@ -1293,8 +1431,9 @@ class AayrekHandler(SimpleHTTPRequestHandler):
             row = conn.execute("SELECT * FROM hero_slides WHERE id = ?", (slide_id,)).fetchone()
 
         if old_url_to_remove:
-            self._delete_uploaded_file_if_local(old_url_to_remove)
+            self._delete_uploaded_photo(old_url_to_remove)
 
+        invalidate_hero_cache()
         self.send_json({"ok": True, "slide": serialize_slide(row, 0)})
 
     def handle_admin_reorder_slides(self) -> None:
@@ -1312,6 +1451,7 @@ class AayrekHandler(SimpleHTTPRequestHandler):
             for idx, slide_id in enumerate(order):
                 conn.execute("UPDATE hero_slides SET sort_order = ?, updated_at = ? WHERE id = ?", (idx, now, int(slide_id)))
             rows = conn.execute("SELECT * FROM hero_slides ORDER BY sort_order ASC, id DESC").fetchall()
+        invalidate_hero_cache()
         self.send_json({"ok": True, "slides": [serialize_slide(r, idx) for idx, r in enumerate(rows)]})
 
     def handle_admin_delete_slide(self, slide_id: int) -> None:
@@ -1322,22 +1462,21 @@ class AayrekHandler(SimpleHTTPRequestHandler):
             if not row:
                 return self.send_json({"error": "Slide not found"}, status=404)
             conn.execute("DELETE FROM hero_slides WHERE id = ?", (slide_id,))
-        self._delete_uploaded_file_if_local(row["image_url"])
+        self._delete_uploaded_photo(row["image_url"])
+        invalidate_hero_cache()
         self.send_json({"ok": True})
 
 
 def main() -> None:
-    mimetypes.add_type("image/webp", ".webp")
-    mimetypes.add_type("image/avif", ".avif")
     init_db()
 
     server = ThreadingHTTPServer((HOST, PORT), AayrekHandler)
     print("=" * 60)
     print("  AAYREK Interiors — Server Running")
+    print(f"  Database:     {db.BACKEND_NAME}")
     print(f"  Website:      http://{HOST}:{PORT}/")
     print(f"  Calculator:   http://{HOST}:{PORT}/calculator.html")
     print(f"  Admin Panel:  http://{HOST}:{PORT}/admin")
-    print(f"  Default Login: {DEFAULT_ADMIN_USER} / {DEFAULT_ADMIN_PASSWORD}")
     print("=" * 60)
     try:
         server.serve_forever()

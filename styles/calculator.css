@@ -254,44 +254,56 @@
   align-items: stretch;
 }
 
+/* Navy and gold. The whole card is the link, so pointing anywhere on it lights
+   up the frame, the photo and the "Get an estimate" button together. */
 .pkg-card {
+  position: relative;
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--rule-light);
-  background-color: var(--ivory);
-  transition: border-color var(--t-fast) ease, transform var(--t-med) var(--ease);
-}
-
-.pkg-card:hover {
-  border-color: var(--navy);
-}
-
-.pkg-card--featured {
   background-color: var(--navy);
   color: var(--ivory);
-  border-color: var(--navy);
-  border-top: 3px solid var(--gold);
+  transition: translate 620ms var(--ease), box-shadow 620ms var(--ease), opacity var(--t-med) ease;
+}
+
+/* Gold line along the top, which grows into a frame on hover */
+.pkg-card::before,
+.pkg-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+.pkg-card::before { border-top: 1px solid var(--brass-rule); }
+.pkg-card--featured::before { border-top: 3px solid var(--gold); }
+.pkg-card::after {
+  border: 2px solid var(--gold);
+  clip-path: inset(0 0 100% 0);
+  transition: clip-path 720ms var(--ease);
 }
 
 .pkg-card__img {
+  position: relative;
   aspect-ratio: 16 / 10;
   overflow: hidden;
-  background-color: rgba(11, 31, 59, 0.06);
 }
-
 .pkg-card__img img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 0.85s var(--ease);
+  transition: transform 1100ms var(--ease);
 }
-
-.pkg-card:hover .pkg-card__img img {
-  transform: scale(1.04);
+/* The photo sinks into the navy card and clears on hover */
+.pkg-card__img::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg, var(--navy) 0%, rgba(11, 31, 59, 0.35) 38%, rgba(11, 31, 59, 0.18) 100%);
+  transition: opacity 620ms ease;
 }
 
 .pkg-card__body {
-  padding: clamp(1.5rem, 2.5vw, 2.15rem);
+  padding: clamp(1.25rem, 2vw, 1.6rem) clamp(1.5rem, 2.5vw, 2.15rem) clamp(1.5rem, 2.5vw, 2.15rem);
   display: flex;
   flex-direction: column;
   flex: 1;
@@ -301,29 +313,22 @@
 .pkg-card__top {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
   gap: 0.75rem;
+  min-height: 1.75rem;
 }
-
-.pkg-card__tier {
-  font-family: var(--font-sans);
-  font-size: 0.812rem;
-  color: var(--ink-meta);
-}
-
-.pkg-card--featured .pkg-card__tier {
-  color: var(--gold);
-}
-
 .pkg-card__price {
-  font-family: var(--font-sans);
   font-size: 1rem;
-  color: var(--navy);
   font-weight: 500;
-}
-
-.pkg-card--featured .pkg-card__price {
   color: var(--gold);
+}
+.pkg-card__tier:empty { display: none; }
+.pkg-card__tier {
+  padding: 0.2rem 0.65rem;
+  background-color: var(--gold);
+  color: var(--navy);
+  font-size: 0.812rem;
+  font-weight: 600;
 }
 
 .pkg-card__name {
@@ -331,90 +336,72 @@
   font-size: clamp(1.365rem, 1.053rem + 0.702vw, 1.755rem);
   font-weight: 600;
   line-height: 1.18;
+  transition: color var(--t-med) ease;
 }
-
-.pkg-card__sub {
-  font-size: var(--fs-sm);
-  color: var(--ink-body);
-}
-
-.pkg-card--featured .pkg-card__sub {
-  color: var(--ivory-body);
-}
+.pkg-card__sub { font-size: var(--fs-sm); color: var(--ivory-body); }
 
 .pkg-card__list {
   list-style: none;
-  border-top: 1px solid var(--rule-light);
+  border-top: 1px solid var(--rule-dark);
   padding-top: 1rem;
   margin-top: 0.25rem;
   display: flex;
   flex-direction: column;
   gap: 0.65rem;
   font-size: var(--fs-sm);
-  color: var(--ink-body);
-}
-
-.pkg-card--featured .pkg-card__list {
-  border-top-color: var(--rule-dark);
   color: var(--ivory-body);
 }
-
-.pkg-card__list li {
-  display: flex;
-  gap: 0.65rem;
-  align-items: baseline;
-}
-
-.pkg-card__list li::before {
-  content: '—';
-  color: var(--navy);
-  flex-shrink: 0;
-}
-
-.pkg-card--featured .pkg-card__list li::before {
-  color: var(--gold);
-}
+.pkg-card__list li { display: flex; gap: 0.65rem; align-items: baseline; }
+.pkg-card__list li::before { content: '—'; color: var(--gold); flex-shrink: 0; }
 
 .pkg-card__foot {
   margin-top: auto;
   padding-top: 1.25rem;
-  border-top: 1px solid var(--rule-light);
+  border-top: 1px solid var(--rule-dark);
   display: flex;
   flex-direction: column;
   gap: 1rem;
 }
+.pkg-card__for { font-size: var(--fs-sm); color: var(--ivory-meta); }
 
-.pkg-card--featured .pkg-card__foot {
-  border-top-color: var(--rule-dark);
-}
-
-.pkg-card__for { font-size: var(--fs-sm); color: var(--ink-meta); }
-.pkg-card--featured .pkg-card__for { color: var(--ivory-meta); }
-
+/* Gold outline at rest; gold fills it from the left on hover */
 .pkg-card__btn {
-  display: block;
-  text-align: center;
-  font-weight: 600;
+  display: flex;
+  justify-content: center;
+  gap: 0.5rem;
   width: 100%;
   padding: 0.95rem 1.25rem;
-  background-color: var(--navy);
-  color: var(--ivory);
-  font-family: var(--font-sans);
+  border: 1px solid var(--gold);
+  background: linear-gradient(var(--gold), var(--gold)) left / 0% 100% no-repeat;
+  color: var(--gold);
   font-size: var(--fs-sm);
-  transition: background-color var(--t-fast) ease, color var(--t-fast) ease;
+  font-weight: 600;
+  transition: background-size 520ms var(--ease), color var(--t-fast) ease;
 }
+/* Reaches 12px below the card, so the pointer stays on it when the card lifts */
+.pkg-card__btn::before { content: ''; position: absolute; inset: 0 0 -12px; z-index: 2; }
+.pkg-card__btn span { transition: translate 520ms var(--ease); }
+.pkg-card__btn:focus-visible { outline: none; }
+.pkg-card:has(.pkg-card__btn:focus-visible) { outline: 3px solid var(--gold); outline-offset: 5px; }
 
-.pkg-card__btn:hover {
-  background-color: var(--ink);
+@media (hover: hover) {
+  .packages-grid:has(.pkg-card:hover) .pkg-card:not(:hover) { opacity: 0.86; }
+  .pkg-card:hover { translate: 0 -12px; box-shadow: 0 2.5rem 4rem -1.25rem rgba(11, 31, 59, 0.55); }
+  .pkg-card:hover::after { clip-path: inset(0); }
+  .pkg-card:hover .pkg-card__img img { transform: scale(1.06); }
+  .pkg-card:hover .pkg-card__img::after { opacity: 0.35; }
+  .pkg-card:hover .pkg-card__name { color: var(--gold); }
+  .pkg-card:hover .pkg-card__btn { background-size: 100% 100%; color: var(--navy); }
+  .pkg-card:hover .pkg-card__btn span { translate: 5px 0; }
 }
+/* Keyboard focus and tapping light up the button too */
+.pkg-card:has(.pkg-card__btn:focus-visible) .pkg-card__btn,
+.pkg-card:active .pkg-card__btn { background-size: 100% 100%; color: var(--navy); }
 
-.pkg-card--featured .pkg-card__btn {
-  background-color: var(--gold);
-  color: var(--navy);
-}
-
-.pkg-card--featured .pkg-card__btn:hover {
-  background-color: var(--ivory);
+@media (prefers-reduced-motion: reduce) {
+  .pkg-card, .pkg-card *, .pkg-card::after, .pkg-card__img::after { transition: none; }
+  .pkg-card:hover { translate: none; }
+  .pkg-card:hover .pkg-card__img img { transform: none; }
 }
 
 /* 6-Step Illustrated Design Journey (Line-art animation cards) */
@@ -433,14 +420,7 @@
   text-align: center;
   padding: 1.5rem 1.25rem 1.75rem;
   border-bottom: 1px solid var(--rule-light);
-  opacity: 0;
-  transform: translateY(18px);
-  transition: opacity 0.65s var(--ease), transform 0.65s var(--ease), border-color var(--t-fast) ease, background-color var(--t-fast) ease;
-}
-
-.j-card.is-drawn {
-  opacity: 1;
-  transform: translateY(0);
+  transition: border-color var(--t-fast) ease, background-color var(--t-fast) ease;
 }
 
 .j-card:hover {
@@ -453,10 +433,12 @@
   cursor: pointer;
 }
 
+/* The scene: the designer walks in, the drawing appears as she points, then she speaks */
 .j-art {
+  position: relative;
   width: 100%;
-  max-width: 260px;
-  margin-bottom: 1.25rem;
+  max-width: 480px;
+  margin-bottom: 1.5rem;
 }
 
 .j-svg {
@@ -466,9 +448,47 @@
   overflow: visible;
 }
 
+.j-drawing { opacity: 0; transition: opacity 0.7s ease; }
+.is-presenting .j-drawing { opacity: 1; }
+
 .j-draw {
+  stroke-dasharray: var(--length);
+  stroke-dashoffset: var(--length);
   transition: stroke-dashoffset 1.1s cubic-bezier(0.22, 1, 0.36, 1);
 }
+.is-presenting .j-draw { stroke-dashoffset: 0; }
+
+.j-says {
+  position: absolute;
+  bottom: 78%; /* longer lines grow upwards, away from her arm */
+  left: 28%;
+  max-width: 84%;
+  text-wrap: balance;
+  padding: 0.55rem 0.9rem 0.6rem;
+  background-color: var(--navy);
+  color: var(--ivory);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  line-height: 1.35;
+  text-align: left;
+  opacity: 0;
+  transform: scale(0.6);
+  transform-origin: -8px 80%;
+  transition: opacity 0.25s ease, transform 0.55s cubic-bezier(0.34, 1.4, 0.5, 1);
+}
+.j-says::before {
+  content: '';
+  position: absolute;
+  left: -9px;
+  bottom: 0;
+  border: solid transparent;
+  border-width: 12px 0 0 10px;
+  border-bottom: 0;
+  border-right: 10px solid var(--navy);
+  border-left: 0;
+}
+.is-talking .j-says { opacity: 1; transform: none; }
+@media (max-width: 480px) { .j-says { max-width: 62%; } }
 
 .j-step-label {
   font-family: var(--font-display);
