@@ -129,11 +129,13 @@
      3. Active Section Nav Underline Tracking
      ------------------------------------------------------------------------ */
   const navMap = [
-    { sel: '#top', link: '.nav-links a[href="#top"]' },
-    { sel: '#packages', link: '.nav-item:nth-of-type(2) > .nav-trigger' },
-    { sel: '#process', link: '.nav-item:nth-of-type(1) > .nav-trigger' },
-    { sel: '#journey', link: '.nav-item:nth-of-type(3) > .nav-trigger' },
-    { sel: '#consultation', link: '.nav-links a[href="#consultation"]' },
+    { sel: '#top', link: '.nav-links > a[href="#top"]' },
+    { sel: '#packages', link: '.nav-links > a[href="#packages"]' },
+    { sel: '#services', link: '.nav-trigger' },
+    { sel: '#materials', link: '.nav-links > a[href="materials.html"]' },
+    { sel: '#journey', link: '.nav-links > a[href="#journey"]' },
+    { sel: '#about', link: '.nav-links > a[href="about.html"]' },
+    { sel: '#consultation', link: '.nav-links > a[href="#consultation"]' },
   ];
   const allNavLinks = document.querySelectorAll('.nav-links > a, .nav-trigger');
 
@@ -243,6 +245,7 @@
     '#materialsHeading',
     '#packagesHeading',
     '#disciplinesHeading',
+    '#journeyHeading',
     '.commission__title',
   ];
 
@@ -270,7 +273,7 @@
      7. Aperture Clip-Path Reveals + Continuous Internal Image Parallax
      ------------------------------------------------------------------------ */
   const apertureContainers = gsap.utils.toArray(
-    '.studio-spread__plate figure, .materials-spread__plate figure, .disc-plate'
+    '.studio-spread__plate figure, .disc-plate'
   );
 
   apertureContainers.forEach((wrap) => {
@@ -332,7 +335,7 @@
   /* ------------------------------------------------------------------------
      8. Drafting-Line Hairline Drawing + Staggered Ruled Ledgers
      ------------------------------------------------------------------------ */
-  const ruleTargets = gsap.utils.toArray('.fig-caption, .process-block, .mat-index, .disc-list, .ledger');
+  const ruleTargets = gsap.utils.toArray('.fig-caption, .disc-list');
   ruleTargets.forEach((el) => {
     el.classList.add('rule-animate');
     ScrollTrigger.create({
@@ -366,9 +369,8 @@
     );
   }
 
-  staggerGroup('.ledger', '.ledger__row', 14, 0.07);
   staggerGroup('.packages-grid', '.pkg-card', 24, 0.09);
-  staggerGroup('.mat-index', '.mat-btn', 14, 0.055);
+  staggerGroup('.mat-cards', '.mat-card', 14, 0.055);
   staggerGroup('.disc-list', '.disc-row', 16, 0.055);
   staggerGroup('.commission__contact', ':scope > div', 12, 0.06);
 

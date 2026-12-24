@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Materials and Finishes — AAYREK Interiors</title>
+  <meta name="theme-color" content="#0B1F3B" />
+  <link rel="icon" href="favicon.ico" sizes="48x48" />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="assets/icons/favicon-32.png" sizes="32x32" type="image/png" />
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png" sizes="180x180" />
+  <link rel="manifest" href="site.webmanifest" />
+  <meta
+    name="description"
+    content="Plywood, boards, laminates, acrylic, veneer, hardware, glass and countertops used by AAYREK Interiors for wardrobes, kitchens and furniture in Hyderabad."
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles/tokens.css?v=12" />
+  <link rel="stylesheet" href="styles/main.css?v=12" />
+  <link rel="stylesheet" href="styles/calculator.css?v=12" />
+  <link rel="stylesheet" href="styles/about.css?v=12" />
+  <link rel="stylesheet" href="styles/swatches.css?v=12" />
+  <link rel="stylesheet" href="styles/materials.css?v=12" />
+</head>
+<body class="about-page">
+  <a href="#main" class="skip-link">Skip to content</a>
+
+  <!-- HEADER -->
+  <header class="site-header is-scrolled" id="siteHeader">
+    <div class="wrap header__bar">
+      <a href="index.html" class="wordmark" aria-label="AAYREK Interiors Home">
+        <span class="wordmark__main">AAYREK</span>
+        <span class="wordmark__loc">Hyderabad</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary">
+        <a href="index.html#top">Home</a>
+        <div class="nav-item">
+          <button type="button" class="nav-trigger" aria-haspopup="true">
+            Services <span class="nav-caret" aria-hidden="true">▾</span>
+          </button>
+          <div class="dropdown-panel dropdown-panel--wide">
+            <a href="index.html#services" class="dd-link" data-disc-jump="0">Home interiors</a>
+            <a href="index.html#services" class="dd-link" data-disc-jump="1">Home renovation</a>
+            <a href="index.html#services" class="dd-link" data-disc-jump="2">Modular kitchen &amp; wardrobe</a>
+            <div class="dd-group">
+              <button type="button" class="dd-btn" aria-haspopup="true">
+                <span>Custom furniture</span>
+                <span class="dd-meta" aria-hidden="true">▸</span>
+              </button>
+              <div class="dd-subpanel" aria-label="Custom furniture">
+                <a href="furniture.html?item=sofa">Sofa</a>
+                <a href="furniture.html?item=bed">Bed</a>
+                <a href="furniture.html?item=curtain">Curtain</a>
+                <a href="furniture.html?item=blinds">Blinds</a>
+                <a href="furniture.html?item=invisible-grill">Invisible grill</a>
+                <a href="furniture.html?item=wallpaper">Wallpaper</a>
+              </div>
+            </div>
+            <a href="index.html#services" class="dd-link" data-disc-jump="4">Turnkey execution</a>
+          </div>
+        </div>
+        <a href="index.html#packages">Packages</a>
+        <a href="materials.html" class="is-current" aria-current="page">Materials</a>
+        <a href="index.html#journey">How it works</a>
+        <a href="about.html">About</a>
+        <a href="index.html#consultation">Contact</a>
+        <a href="calculator.html" class="nav-inquire">Get a quote</a>
+      </nav>
+
+      <button
+        type="button"
+        class="menu-btn"
+        id="menuBtn"
+        aria-expanded="false"
+        aria-controls="mobileSheet"
+      >Menu</button>
+    </div>
+    <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
+  </header>
+
+  <!-- Mobile Navigation Sheet -->
+  <div class="mobile-sheet" id="mobileSheet" role="dialog" aria-modal="true" aria-label="Navigation">
+    <div class="mobile-sheet__top">
+      <span class="wordmark__main" style="font-size:1.3rem;">AAYREK</span>
+      <button type="button" class="label" id="menuClose" style="color:var(--ivory);">Close</button>
+    </div>
+    <nav class="mobile-sheet__nav" aria-label="Mobile">
+      <a href="index.html#top">Home</a>
+      <details class="mobile-acc">
+        <summary>Services <span aria-hidden="true">▾</span></summary>
+        <div class="mobile-acc__list">
+          <a href="index.html#services">Home interiors</a>
+          <a href="index.html#services">Home renovation</a>
+          <a href="index.html#services">Modular kitchen &amp; wardrobe</a>
+          <a href="furniture.html">Custom furniture</a>
+          <a href="index.html#services">Turnkey execution</a>
+        </div>
+      </details>
+      <a href="index.html#packages">Packages</a>
+      <a href="materials.html">Materials</a>
+      <a href="index.html#journey">How it works</a>
+      <a href="about.html">About</a>
+      <a href="index.html#consultation">Contact</a>
+      <a href="calculator.html" class="mobile-sheet__cta">Get a quote →</a>
+    </nav>
+    <div class="mobile-sheet__foot">
+      <p>Hyderabad, Telangana</p>
+      <a href="tel:+919100609218">+91 91006 09218</a>
+      <a
+        href="https://wa.me/919100609218?text=Hello%20AAYREK%20Interiors%2C%20I%20would%20like%20to%20start%20my%20interior%20project."
+        target="_blank"
+        rel="noopener noreferrer"
+        class="text-action"
+        style="color:var(--gold);align-self:flex-start;margin-top:0.5rem;"
+      >Chat on WhatsApp</a>
+    </div>
+  </div>
+
+  <main id="main">
+    <section class="mg-hero" id="top" aria-labelledby="mgTitle">
+      <div class="wrap">
+        <p class="section-tag">Materials</p>
+        <h1 class="heading section-title" id="mgTitle">Materials and finishes</h1>
+        <p class="section-lead">A plain guide to what we can use in your wardrobes, kitchen and furniture. We help you choose, and we confirm availability for your project.</p>
+      </div>
+    </section>
+
+    <nav class="mg-tabs" aria-label="Material types"><div class="wrap mg-tabs__row" id="mgTabs"></div></nav>
+
+    <div class="wrap mg-body" id="mgBody"></div>
+
+    <section class="band band--navy" id="brands" aria-labelledby="brandsHeading">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 class="heading section-title" id="brandsHeading">Brands we work with</h2>
+        </div>
+        <div class="brand-groups" id="brandGroups"></div>
+      </div>
+    </section>
+
+    <section class="closing-band">
+      <div class="wrap">
+        <div class="mg-cta">
+          <h2 class="heading section-title">See what your wardrobes would cost</h2>
+          <a href="calculator.html" class="action-flat">Get a quote →</a>
+        </div>
+
+        <footer class="footer-base">
+          <div>
+            <p class="footer-mark">AAYREK</p>
+            <p class="label label--ivory">Designed for Living. Crafted for Life.</p>
+          </div>
+          <div class="footer-col">
+            <p class="label label--gold">Explore</p>
+            <ul>
+              <li><a href="index.html#services">Services</a></li>
+              <li><a href="index.html#packages">Packages</a></li>
+              <li><a href="furniture.html">Custom furniture</a></li>
+              <li><a href="materials.html">Materials</a></li>
+              <li><a href="index.html#journey">How it works</a></li>
+              <li><a href="about.html">About us</a></li>
+            </ul>
+          </div>
+          <div class="footer-col">
+            <p class="label label--gold">Get started</p>
+            <ul>
+              <li><a href="calculator.html">Get a quote</a></li>
+              <li><a href="index.html#consultation">Contact us</a></li>
+            </ul>
+          </div>
+          <div class="footer-col">
+            <p class="label label--gold">Talk to us</p>
+            <ul>
+              <li><a href="tel:+919100609218">+91 91006 09218</a></li>
+              <li>
+                <a href="https://wa.me/919100609218?text=Hello%20AAYREK%20Interiors." target="_blank" rel="noopener noreferrer">WhatsApp</a>
+              </li>
+            </ul>
+          </div>
+        </footer>
+
+        <div class="footer-legal">
+          <span class="label label--ivory">© <span id="yearNow">2026</span> AAYREK Interiors · Hyderabad, Telangana</span>
+          <button type="button" id="topBtn">Back to top</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/ScrollTrigger.min.js" defer></script>
+  <script src="scripts/data.js?v=12" defer></script>
+  <script src="scripts/materials.js?v=12" defer></script>
+  <script src="scripts/about-motion.js?v=12" defer></script>
+</body>
+</html>

@@ -1,0 +1,125 @@
+/* ==========================================================================
+   AAYREK INTERIORS — Custom furniture: home page cards and furniture.html
+   ========================================================================== */
+
+/* Navy button for ivory backgrounds */
+.action-navy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
+  padding: 0.95rem 2rem;
+  background-color: var(--navy);
+  color: var(--ivory);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  transition: background-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+}
+.action-navy:hover { background-color: var(--gold); color: var(--navy); }
+
+/* Link under an open row in the services list */
+.disc-more { display: none; padding-block: 1.1rem 1.35rem; border-bottom: 1px solid var(--navy); }
+.disc-row.is-active + .disc-more { display: block; }
+.disc-row.is-active:has(+ .disc-more) { border-bottom-color: transparent; padding-bottom: 0; }
+
+/* Cards */
+.fn-strip { margin-top: var(--band); scroll-margin-top: 6rem; }
+.fn-strip__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.25rem 3rem;
+  margin-bottom: clamp(1.75rem, 3vw, 2.5rem);
+}
+.fn-strip__head .section-title { margin-bottom: 0.5rem; }
+
+.fn-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem 1.25rem; }
+.fn-card { display: block; color: var(--ink); }
+.fn-card__img { display: block; aspect-ratio: 3 / 2; overflow: hidden; background-color: rgba(11, 31, 59, 0.06); }
+.fn-card__img img { width: 100%; height: 100%; object-fit: cover; transition: transform var(--t-slow) var(--ease); }
+.fn-card:hover .fn-card__img img { transform: scale(1.04); }
+.fn-card__name {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 0.9rem;
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--navy);
+}
+.fn-card__name span { transition: transform var(--t-fast) var(--ease); }
+.fn-card:hover .fn-card__name span { transform: translateX(4px); }
+.fn-card__text { display: block; margin-top: 0.25rem; font-size: var(--fs-sm); color: var(--ink-body); }
+
+.fn-strip .section-lead, .fn-hero .section-lead { text-wrap: balance; }
+
+/* furniture.html */
+.fn-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 2rem clamp(2rem, 5vw, 5rem);
+  align-items: center;
+  padding-top: clamp(6.5rem, 9vw, 8rem);
+  padding-bottom: var(--band);
+}
+.fn-hero--list { display: block; padding-bottom: clamp(2rem, 4vw, 3rem); }
+.fn-back { display: inline-block; margin-bottom: 1.25rem; font-size: var(--fs-sm); font-weight: 500; color: var(--ink-meta); }
+.fn-back:hover { color: var(--navy); }
+.fn-hero__title { font-size: clamp(2rem, 1.5rem + 2vw, 3.1rem); margin-bottom: 0.9rem; }
+.fn-hero__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.75rem; margin-top: 2rem; }
+.fn-hero figure { margin: 0; }
+.fn-hero figure img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; }
+.fn-hero figcaption { margin-top: 0.6rem; font-size: var(--fs-label); color: var(--ink-meta); }
+
+.fn-materials {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+  gap: 1.5rem clamp(2rem, 5vw, 5rem);
+  padding-block: clamp(2.5rem, 5vw, 4rem);
+  border-top: 1px solid var(--rule-light);
+}
+.fn-materials h2 { font-size: 1.6rem; margin-bottom: 0.5rem; }
+.fn-materials__intro p { color: var(--ink-body); }
+.fn-materials__intro .text-action { margin-top: 1.25rem; }
+.fn-others { padding-block: clamp(2.5rem, 5vw, 4rem) var(--band); border-top: 1px solid var(--rule-light); }
+.fn-others > h2 { font-size: 1.6rem; margin-bottom: 1.5rem; }
+.fn-others .fn-cards { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.fn-others .fn-card__text { display: none; }
+
+/* Short contact form (on navy) */
+.fn-form { display: grid; gap: 1.75rem; }
+.fn-form[hidden], .fn-done[hidden] { display: none; }
+.fn-form fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.fn-form legend { padding: 0; margin-bottom: 0.9rem; font-size: 1.125rem; font-weight: 600; }
+.fn-choices { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.fn-choice { position: relative; }
+.fn-choice input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.fn-choice span {
+  display: block;
+  padding: 0.7rem 1.1rem;
+  border: 1px solid var(--rule-dark-strong);
+  font-size: var(--fs-sm);
+  color: var(--ivory-body);
+  transition: border-color var(--t-fast) ease, background-color var(--t-fast) ease, color var(--t-fast) ease;
+}
+.fn-choice:hover span { border-color: var(--gold); }
+.fn-choice input:checked + span { background-color: var(--gold); border-color: var(--gold); color: var(--navy); font-weight: 600; }
+.fn-choice input:focus-visible + span { outline: 2px solid var(--gold); outline-offset: 3px; }
+.fn-form__foot { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.75rem; }
+.fn-form__foot .action-flat:disabled { opacity: 0.6; cursor: wait; }
+.fn-form .text-action, .fn-done .text-action { color: var(--ivory); }
+.fn-done { display: grid; gap: 1.25rem; justify-items: start; }
+
+@media (max-width: 1080px) {
+  .fn-others .fn-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 860px) {
+  .fn-hero, .fn-materials { grid-template-columns: 1fr; }
+  .fn-hero { padding-bottom: clamp(2.5rem, 7vw, 4rem); }
+  .fn-cards, .fn-others .fn-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem 0.9rem; }
+}
+@media (max-width: 480px) {
+  .fn-card__name { font-size: 1rem; }
+  .fn-strip .fn-card__text { display: none; }
+}

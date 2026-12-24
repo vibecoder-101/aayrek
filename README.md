@@ -11,24 +11,40 @@ Editorial interior design and turnkey execution website built for **AAYREK Inter
 | Architectural Slate | `#6B7280` |
 | Charcoal Ink | `#1F1F1F` |
 
-## Highlights
-- **Navigation with nested dropdowns:** `Home`, `Our Services ▾` (including nested `Custom Furniture ▸`: Sofa, Bed, Curtain, Blinds, Invisible Grill, Wallpaper), `Packages ▾`, `Design Journey ▾` (6 steps), `About` (`about.html`), and `Inquire`.
-- **Dedicated About Page (`about.html`) & Homepage Summary (`#about`):** Full client brand narrative (*Creating Spaces That Feel Like Home*), Design Philosophy, What We Do, Commitment to Quality, 5-pillar Why Choose Us grid, Vision & Mission, and closing brand signature.
-- **Three Signature Packages (`#packages`):** `Essential Living` (`₹₹`), `Signature Residence` (`₹₹₹`, featured), and `Atelier Reserve` (`₹₹₹₹`), each launching the calculator pre-loaded to that tier.
-- **6-Step Illustrated Design Journey (`#journey`, `scripts/journey-art.js`):** Animated line-art SVG illustrations (Home Visit & Introduction → Select Package & Get Quote → Design & Customization → Factory Production & Prep → Site Execution & Supervision → Quality Audit & Handover) with stroke-draw reveals and subtle continuous micro-animations.
-- **Two-Stage Quote & Wardrobe Calculator (`calculator.html`, `scripts/calculator.js`):**
-  - *Part 1 — Home Interiors:* Building Type (`1 BHK`–`5 BHK+`) → Rooms *(strictly capped to the BHK maximum)* → Package Tier → Minimal Contact Details → Home Estimate with one-click WhatsApp handoff straight into Part 2.
-  - *Part 2 — Modular Wardrobes:* Count *(capped at selected bedrooms)* & Height (`4/6/7/9 ft`) → Sliding/Swing → Finish → Finish-filtered Core Material → Combined Home + Wardrobe Estimate, `.txt` download, Email, and WhatsApp brief.
-- **Owner Saved Quotes Vault:** Local-storage persistence accessible from `Saved Quotes` in the footer with full configuration details and one-click CSV export (ready to connect to Supabase/Google Sheets for cloud sync).
-- **Material Specification Library:** Interactive `MAT-01`–`MAT-05` finish ledger on Midnight Navy tailored to Hyderabad climate durability.
-- **Printed-dossier Commission Brief:** 4-step qualifying brief flowing seamlessly into the footer with pre-filled WhatsApp handoff.
-- **Scroll Choreography (`scripts/motion.js`):** Lenis inertial smooth scroll synchronized with GSAP 3.12 + ScrollTrigger — masked descender-safe line reveals, aperture `clip-path` shutters, internal parallax with 7% bleed protection, drafting-line hairlines, brass reading-elevation progress bar, active nav tracking, and full `prefers-reduced-motion` fallback.
+## Pages
+- **Home (`index.html`):** hero photos, services, packages, materials, how it works, about, and a four-question contact form.
+- **Materials (`materials.html`):** boards, laminates, premium finishes, hardware, glass, and furnishing, from the client's reference document. Edit `materialGuide` and `brandsWeWorkWith` in `scripts/data.js`.
+- **Custom furniture (`furniture.html`):** all six items, or one item with `?item=sofa` (`bed`, `curtain`, `blinds`, `invisible-grill`, `wallpaper`). Each item page has a photo, the materials used and a short contact form. Edit `furniture` in `scripts/data.js`.
+- **Get a quote (`calculator.html`):** home, rooms, package, wardrobes, contact details, then the estimate. Wardrobes are required from 3 BHK upwards (`wardrobesRequiredFrom` in `scripts/data.js`) and optional for 1 and 2 BHK. The estimate can be downloaded as a PDF (`scripts/quote-pdf.js`).
+- **About (`about.html`)**
 
-## Local Preview
-No build step required. Serve the root folder with any static server:
+One typeface (Plus Jakarta Sans) is used throughout, set in `styles/tokens.css`.
+
+### Rates to confirm
+The client's document lists no prices. In `scripts/data.js`, items marked `rateToConfirm` (veneer, MR plywood, BWR plywood) reuse the rate of the closest existing option.
+
+It also gives no material details for curtains, blinds, invisible grills and wallpaper. Those items are marked `toConfirm` in `furniture` and list common options.
+
+### How leads are saved
+`scripts/leads.js` posts to `POST /api/leads`. In the calculator, **See my estimate** sends the lead first, and the estimate appears only after the server confirms it is saved. If the customer changes their answers, the same lead is updated. The contact form and the furniture pages save leads the same way.
+
+This needs `server.py` running. On a static host (for example Vercel without a backend) leads cannot be saved, so customers **will not see an estimate**; they are told the details were not sent and are offered WhatsApp.
+
+## Local Preview & Admin Backend
+No external dependencies required (uses Python 3 standard library + SQLite 3):
 
 ```bash
-python -m http.server 8765
+python server.py
 ```
 
-Then open `http://localhost:8765`.
+- **Public Website:** `http://localhost:8000/`
+- **Quote Calculator:** `http://localhost:8000/calculator.html`
+- **Admin Panel (Leads & Homepage Slides):** `http://localhost:8000/admin`
+- **Default Admin Login:** `admin` / `aayrek2026` *(change inside **Settings** after signing in)*
+
+### Backend & Admin Panel Features (`server.py` + `admin/`)
+- **Sidebar Admin Console:** Clean Midnight Navy & Brushed Brass interface built around **Dashboard**, **Leads**, **Homepage Slides**, and **Settings**.
+- **Lead Capture (`POST /api/leads`):** Saves quotes with wardrobes (`COMPLETE`), quotes without (`HOME_ONLY`), contact form enquiries (`BRIEF`) and custom furniture enquiries (`FURNITURE`). Leads can be filtered by type.
+- **Lead Management:** Search, filter by status/source/city, sort by value or follow-up date, open the full **Lead Dossier Drawer** (complete room/package/wardrobe breakdown, activity timeline, internal notes, priority, follow-up date), one-click WhatsApp/Call/Email actions, manual lead entry, and Excel-ready CSV export.
+- **Daily Homepage Slide Uploads:** Upload high-quality JPG, PNG, WebP, or AVIF photos directly to the rotating homepage hero banner (stored in `uploads/hero/`), preview immediately, reorder, hide/show, edit metadata, or delete.
+- **Persistent SQLite Database:** Stored automatically in `data/aayrek.db`. You can override `HOST`, `PORT`, `ADMIN_USER`, and `ADMIN_PASSWORD` with environment variables.

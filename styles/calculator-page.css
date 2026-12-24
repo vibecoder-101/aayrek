@@ -79,10 +79,8 @@ img {
   padding: 0.65rem 1.1rem;
   background: var(--navy);
   color: var(--ivory);
-  font-family: var(--font-mono);
-  font-size: 0.66rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font-family: var(--font-sans);
+  font-size: 0.812rem;
 }
 .skip-link:focus { top: 1rem; }
 
@@ -116,19 +114,17 @@ img {
 }
 
 .cp-brand__word {
-  font-family: var(--font-serif);
-  font-size: 1.48rem;
-  font-weight: 500;
+  font-family: var(--font-display);
+  font-size: 1.154rem;
+  font-weight: 600;
   letter-spacing: 0.22em;
   color: var(--navy);
-  line-height: 1;
+  line-height: 1.18;
 }
 
 .cp-brand__tag {
-  font-family: var(--font-mono);
-  font-size: 0.6rem;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
+  font-family: var(--font-sans);
+  font-size: 0.812rem;
   color: var(--ink-meta);
 }
 
@@ -138,29 +134,9 @@ img {
   gap: 1.5rem;
 }
 
-.cp-stage-pill {
-  font-family: var(--font-mono);
-  font-size: 0.62rem;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--navy);
-  border: 1px solid var(--brass-rule);
-  background-color: rgba(219, 182, 106, 0.14);
-  padding: 0.35rem 0.7rem;
-  transition: background-color 0.35s var(--ease), color 0.35s var(--ease), border-color 0.35s var(--ease);
-}
-
-.cp-stage-pill.is-wardrobe {
-  background-color: var(--navy);
-  color: var(--gold);
-  border-color: var(--navy);
-}
-
 .cp-exit {
-  font-family: var(--font-mono);
-  font-size: 0.66rem;
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
+  font-family: var(--font-sans);
+  font-size: 0.812rem;
   color: var(--ink-meta);
   transition: color var(--t-fast) ease;
 }
@@ -184,7 +160,7 @@ img {
 }
 
 /* --------------------------------------------------------------------------
-   STEPPER RAIL (Switches cleanly between Stage 1 & Stage 2)
+   STEPPER RAIL
    -------------------------------------------------------------------------- */
 .cp-stepper {
   max-width: 1260px;
@@ -192,7 +168,8 @@ img {
   margin-inline: auto;
   padding: 1.05rem clamp(1.25rem, 4vw, 2.75rem);
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: 0.5rem;
   border-bottom: 1px solid var(--rule-light);
 }
@@ -201,10 +178,8 @@ img {
   display: flex;
   align-items: center;
   gap: 0.55rem;
-  font-family: var(--font-mono);
-  font-size: 0.62rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font-family: var(--font-sans);
+  font-size: 0.812rem;
   color: var(--ink-meta);
   transition: color var(--t-fast) ease;
   justify-content: center;
@@ -216,7 +191,7 @@ img {
   border: 1px solid var(--rule-strong);
   display: grid;
   place-items: center;
-  font-size: 0.58rem;
+  font-size: 0.812rem;
   flex-shrink: 0;
   transition: background-color 0.35s var(--ease), border-color 0.35s var(--ease), color 0.35s var(--ease);
 }
@@ -264,19 +239,17 @@ img {
 
 .cp-kicker {
   text-align: center;
-  font-family: var(--font-mono);
-  font-size: 0.64rem;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
+  font-family: var(--font-sans);
+  font-size: 0.812rem;
   color: var(--ink-meta);
   margin-bottom: 0.55rem;
 }
 
 .cp-title {
-  font-family: var(--font-serif);
-  font-size: clamp(2.1rem, 1.45rem + 2.2vw, 3.35rem);
-  font-weight: 400;
-  line-height: 1.06;
+  font-family: var(--font-display);
+  font-size: clamp(1.638rem, 1.131rem + 1.716vw, 2.613rem);
+  font-weight: 600;
+  line-height: 1.18;
   letter-spacing: -0.02em;
   text-align: center;
   color: var(--ink);
@@ -290,19 +263,6 @@ img {
   max-width: 54ch;
   margin-inline: auto;
   margin-bottom: 1.35rem;
-}
-
-.cp-notice {
-  border: 1px solid var(--gold);
-  background-color: rgba(219, 182, 106, 0.14);
-  color: var(--navy);
-  padding: 0.72rem 1rem;
-  text-align: center;
-  font-family: var(--font-mono);
-  font-size: 0.66rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  margin-bottom: 1.5rem;
 }
 
 /* --------------------------------------------------------------------------
@@ -382,10 +342,8 @@ img {
 }
 
 .cp-radio-meta {
-  font-family: var(--font-mono);
-  font-size: 0.66rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font-family: var(--font-sans);
+  font-size: 0.812rem;
   color: var(--ink-meta);
   text-align: right;
 }
@@ -434,7 +392,7 @@ img {
 
 .cp-sub-btn small {
   display: block;
-  font-size: 0.76rem;
+  font-size: 0.812rem;
   opacity: 0.72;
 }
 
@@ -482,10 +440,8 @@ img {
 }
 
 .cp-cap-tag {
-  font-family: var(--font-mono);
-  font-size: 0.58rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font-family: var(--font-sans);
+  font-size: 0.812rem;
   color: var(--navy);
   background-color: rgba(219, 182, 106, 0.22);
   padding: 0.18rem 0.45rem;
@@ -493,7 +449,7 @@ img {
 
 .cp-room-info span {
   display: block;
-  font-size: 0.8rem;
+  font-size: 0.812rem;
   color: var(--ink-meta);
   margin-top: 0.15rem;
 }
@@ -531,7 +487,7 @@ img {
 .cp-counter output {
   min-width: 26px;
   text-align: center;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 1rem;
   font-weight: 500;
   color: var(--ink);
@@ -541,16 +497,6 @@ img {
 .cp-counter output.is-bumped {
   transform: scale(1.28);
   color: var(--navy);
-}
-
-.cp-limit-note {
-  margin-top: 1.1rem;
-  text-align: center;
-  font-family: var(--font-mono);
-  font-size: 0.64rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--ink-meta);
 }
 
 /* --------------------------------------------------------------------------
@@ -596,17 +542,16 @@ img {
 }
 
 .cp-pick-title {
-  font-family: var(--font-serif);
-  font-size: 1.48rem;
-  font-weight: 500;
-  line-height: 1.1;
+  font-family: var(--font-display);
+  font-size: 1.154rem;
+  font-weight: 600;
+  line-height: 1.18;
   color: var(--ink);
 }
 
 .cp-pick-tier {
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  letter-spacing: 0.08em;
+  font-family: var(--font-sans);
+  font-size: 0.854rem;
   color: var(--navy);
   margin-left: auto;
 }
@@ -646,7 +591,7 @@ img {
   margin-top: 0.25rem;
   padding-top: 0.6rem;
   border-top: 1px solid var(--rule-light);
-  font-size: 0.8rem;
+  font-size: 0.812rem;
 }
 
 .cp-check-list li::before {
@@ -658,10 +603,8 @@ img {
   margin-top: auto;
   padding-top: 0.6rem;
   border-top: 1px solid var(--rule-light);
-  font-family: var(--font-mono);
-  font-size: 0.62rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font-family: var(--font-sans);
+  font-size: 0.812rem;
   color: var(--ink-meta);
 }
 
@@ -678,10 +621,8 @@ img {
 
 .cp-field label {
   display: block;
-  font-family: var(--font-mono);
-  font-size: 0.62rem;
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
+  font-family: var(--font-sans);
+  font-size: 0.812rem;
   color: var(--ink-meta);
   margin-bottom: 0.35rem;
 }
@@ -731,18 +672,16 @@ img {
 }
 
 .cp-result-kicker {
-  font-family: var(--font-mono);
-  font-size: 0.64rem;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
+  font-family: var(--font-sans);
+  font-size: 0.812rem;
   color: var(--gold);
 }
 
 .cp-result-range {
-  font-family: var(--font-serif);
-  font-size: clamp(2.4rem, 1.8rem + 2.8vw, 4.25rem);
-  font-weight: 400;
-  line-height: 1.04;
+  font-family: var(--font-display);
+  font-size: clamp(1.872rem, 1.404rem + 2.184vw, 3.315rem);
+  font-weight: 600;
+  line-height: 1.18;
   color: var(--ivory);
   margin-block: 0.6rem 0.7rem;
 }
@@ -770,7 +709,7 @@ img {
 }
 
 .cp-breakdown__row strong {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-weight: 500;
   color: var(--navy);
   white-space: nowrap;
@@ -791,11 +730,9 @@ img {
   padding: 1rem 2.1rem;
   background-color: var(--navy);
   color: var(--ivory);
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
+  font-family: var(--font-sans);
+  font-size: 0.854rem;
   font-weight: 500;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
   transition: background-color var(--t-fast) ease, color var(--t-fast) ease;
 }
 
@@ -827,10 +764,8 @@ img {
   padding: 0.88rem 1.5rem;
   border: 1px solid var(--rule-strong);
   color: var(--navy);
-  font-family: var(--font-mono);
-  font-size: 0.66rem;
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
+  font-family: var(--font-sans);
+  font-size: 0.812rem;
   transition: background-color var(--t-fast) ease, color var(--t-fast) ease;
 }
 
@@ -840,10 +775,8 @@ img {
 }
 
 .cp-text-link {
-  font-family: var(--font-mono);
-  font-size: 0.64rem;
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
+  font-family: var(--font-sans);
+  font-size: 0.812rem;
   color: var(--ink-meta);
   border-bottom: 1px solid var(--rule-strong);
   padding-bottom: 0.2rem;
@@ -857,13 +790,52 @@ img {
 
 .cp-err {
   text-align: center;
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  letter-spacing: 0.1em;
+  font-family: var(--font-sans);
+  font-size: 0.83rem;
   color: var(--navy);
   min-height: 1.25em;
   margin-top: 1rem;
 }
+
+/* --------------------------------------------------------------------------
+   MATERIAL SWATCH CARDS, LOOK CHIPS & OPTIONAL EXTRAS
+   -------------------------------------------------------------------------- */
+.cp-pick-img--material { aspect-ratio: 16 / 10; }
+.cp-credit { margin-top: 1.25rem; font-size: var(--fs-label); line-height: 1.6; color: var(--ink-meta); }
+.cp-credit a, .cp-err a { text-decoration: underline; text-underline-offset: 2px; }
+.cp-grid-2--compact .cp-pick-title,
+.cp-grid-3--compact .cp-pick-title { font-size: 1.0625rem; }
+
+.cp-chips { border: 0; margin-top: 1.75rem; display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.cp-chips legend,
+.cp-group-title { font-size: 1.0625rem; font-weight: 600; color: var(--ink); margin-bottom: 0.75rem; }
+.cp-chips legend span,
+.cp-group-title span { font-weight: 400; color: var(--ink-meta); }
+.cp-group-title { margin-top: 1.75rem; }
+.cp-chip { min-height: 44px; padding: 0.55rem 1rem; border: 1px solid var(--rule-strong); font-size: 0.9375rem; }
+.cp-chip:hover { border-color: var(--navy); }
+.cp-chip.is-selected { background-color: var(--navy); border-color: var(--navy); color: var(--ivory); }
+
+.cp-extras { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+.cp-extra { display: flex; gap: 0.9rem; align-items: flex-start; padding: 1rem 1.15rem; border: 1px solid var(--rule-light); text-align: left; }
+.cp-extra:hover { border-color: var(--rule-strong); }
+.cp-extra.is-selected { border-color: var(--navy); background-color: rgba(11, 31, 59, 0.03); }
+.cp-extra strong { display: block; font-weight: 600; }
+.cp-extra small { font-size: 0.875rem; color: var(--ink-meta); }
+.cp-tick { width: 22px; height: 22px; flex-shrink: 0; display: grid; place-items: center; border: 1.5px solid var(--rule-strong); font-size: 0.875rem; font-weight: 700; }
+.cp-extra.is-selected .cp-tick { background-color: var(--navy); border-color: var(--navy); color: var(--gold); }
+
+/* --------------------------------------------------------------------------
+   SEND MY DETAILS
+   -------------------------------------------------------------------------- */
+.cp-send { padding: 1.75rem 1.5rem; margin-bottom: 1.5rem; border: 1px solid var(--gold); background-color: rgba(219, 182, 106, 0.12); text-align: center; }
+.cp-send__title { font-size: 1.25rem; font-weight: 600; color: var(--navy); margin-bottom: 0.35rem; }
+.cp-send__tick { display: inline-grid; place-items: center; width: 28px; height: 28px; margin-right: 0.35rem; background-color: var(--navy); color: var(--gold); font-size: 1rem; }
+.cp-send__ref { margin-block: 0.35rem 0; font-size: 0.875rem; color: var(--ink-meta); }
+.cp-send .cp-btn-row { margin-top: 1.25rem; }
+.cp-btn-primary:disabled, .cp-next:disabled, .cp-back:disabled { opacity: 0.6; cursor: progress; }
+
+.cp-breakdown__row--note { color: var(--ink-meta); }
 
 /* --------------------------------------------------------------------------
    STICKY BOTTOM NAVIGATION BAR
@@ -889,10 +861,8 @@ img {
 }
 
 .cp-back {
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+  font-family: var(--font-sans);
+  font-size: 0.83rem;
   color: var(--ink-meta);
   transition: color var(--t-fast) ease;
 }
@@ -908,18 +878,16 @@ img {
 }
 
 .cp-context__label {
-  font-family: var(--font-serif);
-  font-size: 1.18rem;
-  font-weight: 500;
-  line-height: 1.1;
+  font-family: var(--font-display);
+  font-size: 0.92rem;
+  font-weight: 600;
+  line-height: 1.18;
   color: var(--navy);
 }
 
 .cp-context__sub {
-  font-family: var(--font-mono);
-  font-size: 0.6rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font-family: var(--font-sans);
+  font-size: 0.812rem;
   color: var(--ink-meta);
 }
 
@@ -927,11 +895,9 @@ img {
   padding: 0.9rem 2rem;
   background-color: var(--navy);
   color: var(--ivory);
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-family: var(--font-sans);
+  font-size: 0.83rem;
   font-weight: 500;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
   transition: background-color var(--t-fast) ease, color var(--t-fast) ease;
 }
 
@@ -943,42 +909,12 @@ img {
 /* --------------------------------------------------------------------------
    STAGE 1 -> STAGE 2 FULL-SCREEN TRANSITION VEIL
    -------------------------------------------------------------------------- */
-.cp-transition-veil {
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-  background-color: var(--navy);
-  color: var(--ivory);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 2rem;
-  opacity: 0;
-  pointer-events: none;
-  text-align: center;
-}
-
-.cp-veil-kicker {
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: var(--gold);
-  margin-bottom: 0.85rem;
-}
-
-.cp-veil-title {
-  font-family: var(--font-serif);
-  font-size: clamp(2.2rem, 4.5vw, 3.8rem);
-  font-weight: 400;
-  line-height: 1.08;
-  margin-bottom: 0.65rem;
-}
-
-.cp-veil-sub {
-  font-size: 0.92rem;
-  color: var(--ivory-body);
-}
+/* Buttons, labels and links: comfortable reading size */
+.cp-next, .cp-back, .cp-exit, .cp-btn-primary, .cp-btn-outline, .cp-text-link, .cp-kicker, .cp-field label, .cp-radio-meta, .cp-err, .cp-pick-body, .cp-breakdown__row, .cp-result-note, .cp-result-kicker { font-size: var(--fs-sm); }
+.cp-next, .cp-btn-primary, .cp-btn-outline { font-weight: 600; }
+.cp-sub { font-size: 1rem; }
+.cp-field label { color: var(--ink); font-weight: 500; }
+.cp-err { color: #9b1c1c; font-weight: 500; }
 
 /* --------------------------------------------------------------------------
    RESPONSIVE
@@ -996,8 +932,8 @@ img {
 }
 
 @media (max-width: 680px) {
-  .cp-stage-pill { display: none; }
   .cp-grid-2,
+  .cp-extras,
   .cp-sub-options {
     grid-template-columns: 1fr;
   }

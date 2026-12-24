@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Panel — AAYREK Interiors</title>
+  <meta name="theme-color" content="#0B1F3B" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="/admin/admin.css" />
+</head>
+<body>
+  <!-- LOGIN VIEW -->
+  <div class="login-screen" id="loginScreen">
+    <div class="login-card">
+      <div class="login-brand">
+        <span class="brand-word">AAYREK</span>
+        <span class="brand-sub">Lead &amp; Studio Admin</span>
+      </div>
+      <h1 class="login-title">Sign in to manage leads</h1>
+      <p class="login-desc">Track calculator quote requests, follow up with clients, and update homepage showcase photos.</p>
+
+      <form id="loginForm" class="login-form" autocomplete="on">
+        <div class="form-group">
+          <label for="loginUser">Username</label>
+          <input type="text" id="loginUser" name="username" value="admin" placeholder="admin" required autocomplete="username" />
+        </div>
+        <div class="form-group">
+          <label for="loginPass">Password</label>
+          <input type="password" id="loginPass" name="password" placeholder="Enter password" required autocomplete="current-password" />
+        </div>
+        <p class="form-error" id="loginError" role="alert"></p>
+        <button type="submit" class="btn btn--primary btn--full" id="loginSubmit">Sign In →</button>
+      </form>
+
+      <div class="login-hint">
+        <span>Default credentials:</span>
+        <code>admin</code> / <code>aayrek2026</code>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN ADMIN SHELL -->
+  <div class="admin-shell" id="adminShell" hidden>
+    <!-- Mobile Sidebar Scrim -->
+    <div class="sidebar-scrim" id="sidebarScrim"></div>
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar" aria-label="Admin Navigation">
+      <div class="sidebar__brand">
+        <a href="#dashboard" class="sidebar__logo" data-nav="dashboard">
+          <span class="brand-word">AAYREK</span>
+          <span class="brand-sub">Lead Console</span>
+        </a>
+        <button type="button" class="icon-btn sidebar__close" id="sidebarClose" aria-label="Close sidebar">×</button>
+      </div>
+
+      <nav class="sidebar__nav">
+        <p class="nav-label">Workspace</p>
+        <button type="button" class="nav-item is-active" data-view="dashboard">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+          <span>Dashboard</span>
+        </button>
+
+        <button type="button" class="nav-item" data-view="leads">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>Leads</span>
+          <span class="nav-badge" id="navNewBadge" hidden>0</span>
+        </button>
+
+        <button type="button" class="nav-item" data-view="slides">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+          <span>Homepage Slides</span>
+        </button>
+
+        <p class="nav-label" style="margin-top:1.25rem;">System</p>
+        <button type="button" class="nav-item" data-view="settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>Settings</span>
+        </button>
+
+        <a href="/" target="_blank" rel="noopener noreferrer" class="nav-item nav-item--link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+          <span>View Live Website</span>
+        </a>
+      </nav>
+
+      <div class="sidebar__footer">
+        <div class="admin-user">
+          <div class="admin-avatar" id="adminAvatar">A</div>
+          <div class="admin-user__meta">
+            <strong id="adminDisplayName">AAYREK Owner</strong>
+            <span id="adminUsername">@admin</span>
+          </div>
+        </div>
+        <button type="button" class="btn-signout" id="logoutBtn">Sign Out</button>
+      </div>
+    </aside>
+
+    <!-- CONTENT AREA -->
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar__left">
+          <button type="button" class="icon-btn menu-toggle" id="menuToggle" aria-label="Open menu">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <div>
+            <h1 class="topbar__title" id="pageTitle">Dashboard</h1>
+            <p class="topbar__sub" id="pageSub">Real-time summary of incoming interior leads &amp; showcase</p>
+          </div>
+        </div>
+        <div class="topbar__actions" id="topbarActions">
+          <button type="button" class="btn btn--ghost" id="globalRefreshBtn" title="Refresh data">↻ Refresh</button>
+          <button type="button" class="btn btn--primary" id="quickAddLeadBtn">+ Add Lead</button>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- ==================== VIEW 1: DASHBOARD ==================== -->
+        <section class="view is-active" id="view-dashboard">
+          <div class="kpi-grid" id="kpiGrid">
+            <div class="kpi-card kpi-card--accent">
+              <span class="kpi-label">Total Leads</span>
+              <strong class="kpi-value" id="kpiTotal">0</strong>
+              <span class="kpi-meta" id="kpiToday">0 received today</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">New (Action Needed)</span>
+              <strong class="kpi-value kpi-value--gold" id="kpiNew">0</strong>
+              <span class="kpi-meta">Uncontacted inquiries</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Pipeline Value</span>
+              <strong class="kpi-value" id="kpiPipeline">₹0</strong>
+              <span class="kpi-meta" id="kpiComplete">0 complete quotes</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Homepage Slides</span>
+              <strong class="kpi-value" id="kpiSlides">0</strong>
+              <span class="kpi-meta">Active rotating banners</span>
+            </div>
+          </div>
+
+          <div class="dash-grid">
+            <!-- Recent Leads -->
+            <div class="panel panel--wide">
+              <div class="panel__head">
+                <div>
+                  <h2>Latest Incoming Leads</h2>
+                  <p>From the quote calculator and contact form</p>
+                </div>
+                <button type="button" class="link-btn" data-goto="leads">View All Leads →</button>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Client</th>
+                      <th>Project &amp; Tier</th>
+                      <th>Estimate</th>
+                      <th>Status</th>
+                      <th></th>
+                    </tr>
+                  </thead>
+                  <tbody id="recentLeadsBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Pipeline Breakdown -->
+            <div class="panel">
+              <div class="panel__head">
+                <div>
+                  <h2>Lead Pipeline</h2>
+                  <p>Distribution by stage</p>
+                </div>
+              </div>
+              <div class="pipeline-bars" id="pipelineBars"></div>
+
+              <div class="panel__divider"></div>
+              <h3 class="mini-heading">Quick Actions</h3>
+              <div class="quick-actions">
+                <button type="button" class="btn btn--secondary" data-goto="slides">Upload Daily Photo →</button>
+                <a href="/api/admin/leads/export.csv" class="btn btn--ghost">Export All Leads (CSV)</a>
+              </div>
+            </div>
+          </div>
+
+          <div class="dash-grid dash-grid--even">
+            <div class="panel">
+              <div class="panel__head">
+                <div>
+                  <h2>Upcoming Follow-Ups</h2>
+                  <p>Leads with scheduled follow-up dates</p>
+                </div>
+              </div>
+              <div id="followUpsList" class="compact-list"></div>
+            </div>
+            <div class="panel">
+              <div class="panel__head">
+                <div>
+                  <h2>Top Cities</h2>
+                  <p>Where your leads are coming from</p>
+                </div>
+              </div>
+              <div id="cityBreakdown" class="compact-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== VIEW 2: LEADS ==================== -->
+        <section class="view" id="view-leads">
+          <div class="status-tabs" id="statusTabs" role="tablist">
+            <button type="button" class="status-tab is-active" data-status="All">All Leads</button>
+            <button type="button" class="status-tab" data-status="New">New</button>
+            <button type="button" class="status-tab" data-status="Contacted">Contacted</button>
+            <button type="button" class="status-tab" data-status="Site Visit Scheduled">Site Visit</button>
+            <button type="button" class="status-tab" data-status="Quoted">Quoted</button>
+            <button type="button" class="status-tab" data-status="Won">Won</button>
+            <button type="button" class="status-tab" data-status="Lost">Lost</button>
+          </div>
+
+          <div class="panel">
+            <div class="toolbar">
+              <div class="search-box">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input type="search" id="leadSearch" placeholder="Search name, phone, quote ID, city, package…" />
+              </div>
+
+              <div class="filter-group">
+                <select id="filterSent" aria-label="Filter by whether the customer sent the details">
+                  <option value="">All Leads</option>
+                  <option value="1">Sent by Customer</option>
+                </select>
+                <select id="filterStage" aria-label="Filter by stage">
+                  <option value="All">All Sources</option>
+                  <option value="COMPLETE">Home + Wardrobe</option>
+                  <option value="HOME_ONLY">Home Only</option>
+                  <option value="BRIEF">Contact Form</option>
+                  <option value="FURNITURE">Custom Furniture</option>
+                  <option value="MANUAL">Added Manually</option>
+                </select>
+                <select id="filterCity" aria-label="Filter by city">
+                  <option value="All">All Cities</option>
+                </select>
+                <select id="filterSort" aria-label="Sort leads">
+                  <option value="newest">Newest First</option>
+                  <option value="value_desc">Highest Value</option>
+                  <option value="followup">Follow-Up Date</option>
+                  <option value="oldest">Oldest First</option>
+                </select>
+                <button type="button" class="btn btn--ghost" id="exportCsvBtn">↓ CSV</button>
+              </div>
+            </div>
+
+            <div class="table-meta">
+              <span id="leadsCountLabel">Showing 0 leads</span>
+            </div>
+
+            <div class="table-wrap">
+              <table class="data-table data-table--leads">
+                <thead>
+                  <tr>
+                    <th>Client &amp; Contact</th>
+                    <th>Quote Ref / Source</th>
+                    <th>Configuration</th>
+                    <th>Estimate</th>
+                    <th>Status</th>
+                    <th>Priority</th>
+                    <th>Follow-Up</th>
+                    <th class="col-actions">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="leadsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== VIEW 3: HOMEPAGE SLIDES ==================== -->
+        <section class="view" id="view-slides">
+          <div class="slides-layout">
+            <!-- Upload Card -->
+            <div class="panel upload-panel">
+              <div class="panel__head">
+                <div>
+                  <h2>Upload New Rotating Photo</h2>
+                  <p>Add fresh, high-resolution images directly to your homepage hero carousel.</p>
+                </div>
+              </div>
+
+              <form id="slideUploadForm" class="upload-form">
+                <label class="dropzone" id="uploadDropzone" for="slideImageInput">
+                  <input type="file" id="slideImageInput" name="image" accept="image/jpeg,image/png,image/webp,image/avif" hidden />
+                  <div class="dropzone__empty" id="dropzoneEmpty">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                    <strong>Drop high-quality photo here</strong>
+                    <span>or click to browse · JPG, PNG, WebP (up to 18 MB)</span>
+                    <small>Recommended: Landscape 1920×1080 or higher for crisp full-screen display</small>
+                  </div>
+                  <div class="dropzone__preview" id="dropzonePreview" hidden>
+                    <img id="previewImg" alt="Upload preview" />
+                    <span class="preview-change">Click to choose a different image</span>
+                  </div>
+                </label>
+
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="slideTitle">Project / Slide Title *</label>
+                    <input type="text" id="slideTitle" placeholder="e.g., Gachibowli Sky Villa" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="slideMeta">Subtitle / Specs</label>
+                    <input type="text" id="slideMeta" placeholder="e.g., 3,800 sq.ft · Completed Dec 2026" />
+                  </div>
+                </div>
+
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="slideAlt">Description (SEO / Alt Text)</label>
+                    <input type="text" id="slideAlt" placeholder="e.g., Contemporary living room with fluted walnut paneling" />
+                  </div>
+                  <div class="form-group">
+                    <label for="slidePosition">Placement in Rotation</label>
+                    <select id="slidePosition">
+                      <option value="first">Show First (Slide 01)</option>
+                      <option value="last">Add to End of Rotation</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="upload-foot">
+                  <label class="toggle-inline">
+                    <input type="checkbox" id="slideActive" checked />
+                    <span>Publish immediately on homepage</span>
+                  </label>
+                  <button type="submit" class="btn btn--primary" id="slideUploadBtn">Upload &amp; Publish →</button>
+                </div>
+                <p class="form-error" id="slideUploadError" role="alert"></p>
+              </form>
+            </div>
+
+            <!-- Active Rotation Grid -->
+            <div class="panel">
+              <div class="panel__head">
+                <div>
+                  <h2>Homepage Rotation Gallery</h2>
+                  <p>Active photos rotate automatically on the homepage every 6.5 seconds. Reorder or toggle visibility anytime.</p>
+                </div>
+                <a href="/" target="_blank" rel="noopener noreferrer" class="btn btn--ghost">Preview Homepage ↗</a>
+              </div>
+              <div class="slides-grid" id="slidesGrid"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== VIEW 4: SETTINGS ==================== -->
+        <section class="view" id="view-settings">
+          <div class="dash-grid dash-grid--even">
+            <div class="panel">
+              <div class="panel__head">
+                <div>
+                  <h2>Change Admin Password</h2>
+                  <p>Keep your lead database protected with a strong password.</p>
+                </div>
+              </div>
+              <form id="changePasswordForm" class="settings-form">
+                <div class="form-group">
+                  <label for="curPw">Current Password</label>
+                  <input type="password" id="curPw" required autocomplete="current-password" />
+                </div>
+                <div class="form-group">
+                  <label for="newPw">New Password (min 6 characters)</label>
+                  <input type="password" id="newPw" required minlength="6" autocomplete="new-password" />
+                </div>
+                <button type="submit" class="btn btn--primary">Update Password</button>
+                <p class="form-msg" id="pwMsg"></p>
+              </form>
+            </div>
+
+            <div class="panel">
+              <div class="panel__head">
+                <div>
+                  <h2>Data &amp; Shortcuts</h2>
+                  <p>Back up your leads or jump straight to your website tools.</p>
+                </div>
+              </div>
+              <div class="settings-actions">
+                <a href="/api/admin/leads/export.csv" class="btn btn--secondary">↓ Download Full Leads CSV Backup</a>
+                <a href="/calculator.html" target="_blank" rel="noopener noreferrer" class="btn btn--ghost">Open Quote Calculator ↗</a>
+                <a href="/" target="_blank" rel="noopener noreferrer" class="btn btn--ghost">Open Public Homepage ↗</a>
+              </div>
+              <p class="settings-note">
+                All leads and uploaded hero photographs are stored persistently in SQLite (<code>data/aayrek.db</code>) and <code>uploads/hero/</code>.
+              </p>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- ==================== SLIDE-OVER LEAD DETAIL DOSSIER ==================== -->
+  <div class="drawer-scrim" id="drawerScrim"></div>
+  <aside class="lead-drawer" id="leadDrawer" aria-label="Lead Details" aria-hidden="true">
+    <div class="drawer__head">
+      <div>
+        <span class="mono-id" id="dQuoteId">AAY-2026-0000</span>
+        <h2 id="dName">Client Name</h2>
+      </div>
+      <button type="button" class="icon-btn" id="drawerClose" aria-label="Close lead details">×</button>
+    </div>
+
+    <div class="drawer__body" id="drawerBody"></div>
+
+    <div class="drawer__foot">
+      <button type="button" class="btn btn--danger" id="dDeleteBtn">Delete Lead</button>
+      <button type="button" class="btn btn--primary" id="dSaveBtn">Save Changes</button>
+    </div>
+  </aside>
+
+  <!-- ==================== ADD LEAD MODAL ==================== -->
+  <div class="modal-scrim" id="addLeadScrim"></div>
+  <div class="modal" id="addLeadModal" role="dialog" aria-modal="true" aria-labelledby="addLeadTitle" hidden>
+    <div class="modal__head">
+      <h2 id="addLeadTitle">Add Manual Lead</h2>
+      <button type="button" class="icon-btn" id="addLeadClose" aria-label="Close">×</button>
+    </div>
+    <form id="addLeadForm" class="modal__body">
+      <div class="form-row">
+        <div class="form-group">
+          <label for="mName">Client Name *</label>
+          <input type="text" id="mName" required placeholder="Full name" />
+        </div>
+        <div class="form-group">
+          <label for="mPhone">Phone / WhatsApp *</label>
+          <input type="tel" id="mPhone" required placeholder="+91 98XXX XXXXX" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="mEmail">Email</label>
+          <input type="email" id="mEmail" placeholder="client@example.com" />
+        </div>
+        <div class="form-group">
+          <label for="mCity">City</label>
+          <input type="text" id="mCity" value="Hyderabad" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="mBhk">Project / BHK</label>
+          <input type="text" id="mBhk" placeholder="e.g., 3 BHK (Large)" />
+        </div>
+        <div class="form-group">
+          <label for="mPkg">Package</label>
+          <select id="mPkg">
+            <option value="">Not Decided</option>
+            <option value="AADI">AADI</option>
+            <option value="AARAV">AARAV</option>
+            <option value="ANANT">ANANT</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="mRange">Estimated Budget Range</label>
+          <input type="text" id="mRange" placeholder="e.g., ₹18 L – ₹22 L" />
+        </div>
+        <div class="form-group">
+          <label for="mFollowUp">Follow-Up Date</label>
+          <input type="date" id="mFollowUp" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="mNotes">Notes</label>
+        <textarea id="mNotes" rows="3" placeholder="Site address, preferences, call notes…"></textarea>
+      </div>
+      <div class="modal__foot">
+        <button type="button" class="btn btn--ghost" id="addLeadCancel">Cancel</button>
+        <button type="submit" class="btn btn--primary">Save Lead</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- ==================== EDIT SLIDE MODAL ==================== -->
+  <div class="modal-scrim" id="editSlideScrim"></div>
+  <div class="modal" id="editSlideModal" role="dialog" aria-modal="true" aria-labelledby="editSlideTitle" hidden>
+    <div class="modal__head">
+      <h2 id="editSlideTitle">Edit Homepage Slide</h2>
+      <button type="button" class="icon-btn" id="editSlideClose" aria-label="Close">×</button>
+    </div>
+    <form id="editSlideForm" class="modal__body">
+      <input type="hidden" id="esId" />
+      <div class="form-group">
+        <label for="esTitle">Title *</label>
+        <input type="text" id="esTitle" required />
+      </div>
+      <div class="form-group">
+        <label for="esMeta">Subtitle / Specs</label>
+        <input type="text" id="esMeta" />
+      </div>
+      <div class="form-group">
+        <label for="esAlt">Alt Text</label>
+        <input type="text" id="esAlt" />
+      </div>
+      <div class="form-group">
+        <label for="esImage">Replace Image (optional)</label>
+        <input type="file" id="esImage" accept="image/jpeg,image/png,image/webp,image/avif" />
+      </div>
+      <label class="toggle-inline">
+        <input type="checkbox" id="esActive" />
+        <span>Visible in homepage rotation</span>
+      </label>
+      <div class="modal__foot">
+        <button type="button" class="btn btn--ghost" id="editSlideCancel">Cancel</button>
+        <button type="submit" class="btn btn--primary">Save Slide</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- TOAST -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="/admin/admin.js"></script>
+</body>
+</html>

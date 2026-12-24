@@ -1,0 +1,17 @@
+/* ==========================================================================
+   AAYREK INTERIORS — Drawn material swatches
+   Simple illustrations of each material, used where no real product photo exists.
+   ========================================================================== */
+.sw { display: block; background-color: #d9cbb3; }
+
+/* Plywood edge: thin layers with alternating grain */
+.sw--ply { background: repeating-linear-gradient(180deg, #d9b98a 0 9px, #b98f5c 9px 11px, #e6cda3 11px 20px, #a97f4e 20px 22px); }
+
+/* Finishes */
+.sw--laminate { background: linear-gradient(90deg, #e9e2d5 0 25%, #a9866a 25% 50%, #6d7672 50% 75%, #1c2f4b 75%); }
+.sw--veneer { background: repeating-linear-gradient(92deg, rgba(60, 34, 18, 0.32) 0 1px, transparent 1px 7px, rgba(60, 34, 18, 0.18) 7px 9px, transparent 9px 17px), linear-gradient(90deg, #8a5a3a, #a06d48 40%, #7c4e31 75%, #966341); }
+
+/* Other groups */
+.sw--metal { background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.14) 0 1px, transparent 1px 3px), linear-gradient(100deg, #b9924a, #e6c987 45%, #b48c43); }
+.sw--glass { background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.65) 0 3px, rgba(120, 150, 156, 0.35) 3px 11px), #b9cccd; }
+.sw--fabric { background: repeating-linear-gradient(0deg, rgba(90, 76, 58, 0.16) 0 1px, transparent 1px 4px), repeating-linear-gradient(90deg, rgba(90, 76, 58, 0.16) 0 1px, transparent 1px 4px), #ddd2bf; }

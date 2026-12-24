@@ -1,8 +1,8 @@
 /* ==========================================================================
-   AAYREK INTERIORS — Two-Stage Quote & Wardrobe Calculator Engine (v5)
-   Stage 1 (Home Interiors): Building -> Rooms (Capped) -> Package -> Details -> Home Quote
-   Stage 2 (Wardrobes):      Size/Count (<= Beds) -> Type -> Finish -> Core -> Final Quote
-   Saves leads to localStorage ('aayrek_saved_quotes_v1') for Owner Lead Vault.
+   AAYREK INTERIORS — Quote calculator (v6)
+   Home -> Rooms -> Package -> Wardrobes -> Your details -> Estimate
+   "See my estimate" sends every answer to the backend (/api/leads) first. The estimate is shown
+   only after the lead is saved, so each estimate a customer sees is in the admin panel under Leads.
    ========================================================================== */
 (function () {
   'use strict';
@@ -11,7 +11,7 @@
   if (!D || !D.calculator) return;
 
   const C = D.calculator;
-  const STORAGE_KEY = 'aayrek_saved_quotes_v1';
+  const LEADS = window.AAYREK_LEADS;
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const hasGsap = typeof window.gsap !== 'undefined' && !reduceMotion;
 
@@ -21,30 +21,24 @@
   const viewport = qs('#cpViewport');
   const stepper = qs('#cpStepper');
   const progressFill = qs('#cpProgressFill');
-  const stageBadge = qs('#cpStageBadge');
   const footer = qs('#cpFooter');
   const backBtn = qs('#cpBack');
   const nextBtn = qs('#cpNext');
   const contextLabel = qs('#cpContextLabel');
   const contextSub = qs('#cpContextSub');
-  const veil = qs('#cpTransitionVeil');
-  const veilSub = qs('#cpVeilSub');
 
   if (!viewport) return;
 
-  /* Preset package from URL (?pkg=essential|signature|atelier) */
-  const params = new URLSearchParams(window.location.search);
-  const presetPkg = params.get('pkg');
-  const validPreset = presetPkg && D.packages.some((p) => p.id === presetPkg) ? presetPkg : 'signature';
+  /* Preset package from URL (?pkg=aadi|aarav|anant) */
+  const presetPkg = new URLSearchParams(window.location.search).get('pkg');
 
-  /* Initial State */
   const state = {
-    step: 1, // 1..5 = Stage 1 (Home), 6..10 = Stage 2 (Wardrobes)
+    step: 'home', // an id from STEPS
     direction: 1, // +1 forward, -1 back (for directional slide animation)
     bhkId: '2bhk',
     sizeId: 'small',
     rooms: { living: 1, kitchen: 1, bedroom: 2, bathroom: 2, dining: 1 },
-    packageId: validPreset,
+    packageId: D.packages.some((p) => p.id === presetPkg) ? presetPkg : 'aarav',
     name: '',
     email: '',
     phone: '',
@@ -54,10 +48,13 @@
     wardrobeHeightId: '7ft',
     wardrobeTypeId: 'sliding',
     finishId: 'laminate',
-    coreId: 'hdf',
-    quoteId: null,
-    homeRecord: null,
-    finalRecord: null,
+    finishLook: '',
+    coreId: 'hdhmr',
+    handle: '',
+    accessories: [],
+    quoteId: null, // kept while the customer changes answers, so they stay one lead
+    sending: false,
+    record: null, // the saved quote shown on the estimate screen
   };
 
   /* Helpers */
@@ -66,20 +63,29 @@
   const getHeight = () => C.wardrobeHeights.find((h) => h.id === state.wardrobeHeightId) || C.wardrobeHeights[2];
   const getWType = () => C.wardrobeTypes.find((w) => w.id === state.wardrobeTypeId) || C.wardrobeTypes[0];
   const getFinish = () => C.wardrobeFinishes.find((f) => f.id === state.finishId) || C.wardrobeFinishes[0];
-  const getCore = () => C.coreMaterials.find((m) => m.id === state.coreId) || C.coreMaterials[1];
+  const getCore = () => C.coreMaterials.find((m) => m.id === state.coreId) || C.coreMaterials[0];
   const escapeAttr = (str) => String(str || '').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+
+  const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
   function formatINR(amount) {
     if (amount >= 100000) return `₹${(amount / 100000).toFixed(2).replace(/\.00$/, '')} L`;
     return `₹${Math.round(amount).toLocaleString('en-IN')}`;
   }
+  const roomSummary = (rooms) => `${rooms.bedroom} bed · ${rooms.bathroom} bath · ${rooms.kitchen} kitchen`;
+  const whatsAppLink = (text) => `https://wa.me/${D.brand.phoneRaw}?text=${encodeURIComponent(text)}`;
+
+  /* Wardrobes are part of the quote for larger homes (3 BHK and above) */
+  const wardrobesRequired = () => getBhk().rooms.bedroom >= C.wardrobesRequiredFrom;
+  const getWardrobeMin = () => (wardrobesRequired() ? 1 : 0);
+  const getRoomMin = (roomId) => (roomId === 'bedroom' ? getWardrobeMin() : 0);
 
   function getRoomMax(roomId) {
     const bhk = getBhk();
     const base = Number(bhk.rooms[roomId] ?? 0);
-    /* Bedrooms are strictly capped at the selected BHK count;
+    /* Bedrooms are capped at the BHK count (a villa has its own limit);
        all other rooms allow up to +1 extra for utility / powder / second lounge needs. */
-    return roomId === 'bedroom' ? base : base + 1;
+    return roomId === 'bedroom' ? bhk.maxBedrooms || base : base + 1;
   }
 
   function getBhkLabel() {
@@ -97,211 +103,177 @@
     return bhk.defaultSqft;
   }
 
-  function clampRoomsToBhk() {
-    const bhk = getBhk();
-    C.roomDefs.forEach((r) => {
-      const def = Number(bhk.rooms[r.id] ?? 0);
-      const max = getRoomMax(r.id);
-      state.rooms[r.id] = Math.min(max, Math.max(0, state.rooms[r.id] ?? def));
-    });
-    const maxBeds = Number(state.rooms.bedroom || 0);
-    state.wardrobeCount = Math.min(maxBeds, Math.max(0, state.wardrobeCount));
-  }
+  /* The steps in order. "group" is the label in the progress bar; "when" leaves out steps that don't apply. */
+  const hasWardrobes = () => state.wardrobeCount > 0;
+  const STEPS = [
+    { id: 'home', group: 'Home', view: homeView },
+    { id: 'rooms', group: 'Rooms', view: roomsView },
+    { id: 'package', group: 'Package', view: packageView, wide: true },
+    { id: 'wardrobes', group: 'Wardrobes', view: wardrobesView, when: () => state.rooms.bedroom > 0 },
+    { id: 'doors', group: 'Wardrobes', view: doorsView, wide: true, when: hasWardrobes },
+    { id: 'finish', group: 'Wardrobes', view: finishView, wide: true, when: hasWardrobes },
+    { id: 'board', group: 'Wardrobes', view: boardView, wide: true, when: hasWardrobes },
+    { id: 'extras', group: 'Wardrobes', view: extrasView, wide: true, when: hasWardrobes },
+    { id: 'details', group: 'Your details', view: detailsView },
+    { id: 'estimate', group: 'Estimate', view: estimateView },
+  ];
+  const GROUPS = [...new Set(STEPS.map((s) => s.group))];
+  const activeSteps = () => STEPS.filter((s) => !s.when || s.when());
 
-  /* Pricing Math */
-  function computeHomeEstimate() {
-    const bhk = getBhk();
-    const pkg = getPkg();
+  /* ---- Pricing ---- */
+  function computeEstimate() {
     const cityMul = C.cityMultiplier[state.city] || 1.0;
     const sqft = getSizeSqft();
-    const sizeFactor = sqft / bhk.defaultSqft;
-    const pkgRoomFactor = pkg.id === 'essential' ? 0.85 : pkg.id === 'signature' ? 1.18 : 1.68;
+    const factor = getPkg().roomFactor * (sqft / getBhk().defaultSqft) * cityMul;
 
     let kitchenCost = 0;
     let homeRoomsCost = 0;
     C.roomDefs.forEach((r) => {
-      const count = Math.min(getRoomMax(r.id), state.rooms[r.id] || 0);
-      const line = count * r.baseRate * pkgRoomFactor * sizeFactor;
+      const line = (state.rooms[r.id] || 0) * r.baseRate * factor;
       if (r.id === 'kitchen') kitchenCost += line;
       else homeRoomsCost += line;
     });
+    const wardrobeCost = Math.round(
+      state.wardrobeCount * getHeight().widthSqft * getFinish().ratePerSqft * getWType().multiplier * getCore().multiplier * cityMul
+    );
 
-    const subtotal = (homeRoomsCost + kitchenCost) * cityMul;
-    const low = Math.round((subtotal * 0.92) / 5000) * 5000;
-    const high = Math.round((subtotal * 1.1) / 5000) * 5000;
-
-    return {
-      sqft,
-      homeRoomsCost: Math.round(homeRoomsCost * cityMul),
-      kitchenCost: Math.round(kitchenCost * cityMul),
-      subtotal: Math.round(subtotal),
-      low,
-      high,
-      rangeLabel: `${formatINR(low)} – ${formatINR(high)}`,
-    };
-  }
-
-  function computeWardrobeEstimate() {
-    const maxBeds = Number(state.rooms.bedroom || 0);
-    const count = Math.min(maxBeds, Math.max(0, state.wardrobeCount));
-    if (count === 0) return 0;
-    const cityMul = C.cityMultiplier[state.city] || 1.0;
-    const h = getHeight();
-    const wt = getWType();
-    const f = getFinish();
-    const core = getCore();
-    return Math.round(count * h.widthSqft * f.ratePerSqft * wt.multiplier * core.multiplier * cityMul);
-  }
-
-  function computeCombined() {
-    const home = computeHomeEstimate();
-    const wardrobeCost = computeWardrobeEstimate();
-    const total = home.subtotal + wardrobeCost;
+    const total = Math.round(homeRoomsCost + kitchenCost) + wardrobeCost;
     const low = Math.round((total * 0.92) / 5000) * 5000;
     const high = Math.round((total * 1.1) / 5000) * 5000;
     return {
-      ...home,
+      sizeSqft: sqft,
+      homeRoomsCost: Math.round(homeRoomsCost),
+      kitchenCost: Math.round(kitchenCost),
       wardrobeCost,
-      combinedTotal: total,
-      combinedLow: low,
-      combinedHigh: high,
-      combinedRange: `${formatINR(low)} – ${formatINR(high)}`,
+      estimateRange: `${formatINR(low)} – ${formatINR(high)}`,
     };
   }
 
-  /* Local Storage Persistence (Owner Vault) */
-  function loadQuotes() {
-    try {
-      return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-    } catch {
-      return [];
-    }
-  }
+  /* ---- The lead: every answer the customer gave ---- */
 
-  function upsertQuote(record) {
-    const list = loadQuotes();
-    const existingIdx = list.findIndex((item) => item.quoteId === record.quoteId);
-    if (existingIdx >= 0) list[existingIdx] = record;
-    else list.unshift(record);
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
-    } catch {
-      /* ignore storage quota issues */
-    }
-  }
-
-  function buildHomeWhatsAppText(rec) {
+  /* Optional wardrobe choices, stored on the lead as [label, value] pairs */
+  function getSpecs() {
+    if (!hasWardrobes()) return [];
+    const extras = C.wardrobeAccessories.filter((a) => state.accessories.includes(a.id)).map((a) => a.label);
     return [
-      `AAYREK Interiors — Part 1: Home Interior Brief`,
-      `Ref: ${rec.quoteId} | ${rec.createdAtLabel}`,
-      `--------------------------------`,
+      [getFinish().looksTitle, state.finishLook],
+      ['Handles', state.handle],
+      ['Accessories', extras.join(', ')],
+    ].filter(([, value]) => value);
+  }
+
+  function buildRecord() {
+    const wardrobes = hasWardrobes();
+    state.quoteId = state.quoteId || LEADS.newRef('AAY');
+    return {
+      quoteId: state.quoteId,
+      source: 'calculator',
+      stage: wardrobes ? 'COMPLETE' : 'HOME_ONLY',
+      submitted: true,
+      dateLabel: new Date().toLocaleDateString('en-IN', { dateStyle: 'medium' }),
+      name: state.name,
+      email: state.email,
+      phone: state.phone,
+      whatsappOptIn: state.whatsappOptIn,
+      city: state.city,
+      bhkLabel: getBhkLabel(),
+      rooms: { ...state.rooms },
+      packageName: getPkg().name,
+      packagePriceMark: getPkg().priceMark,
+      wardrobeCount: state.wardrobeCount,
+      wardrobeHeight: wardrobes ? getHeight().label : '',
+      wardrobeType: wardrobes ? getWType().label : '',
+      finishLabel: wardrobes ? getFinish().label : '',
+      coreLabel: wardrobes ? getCore().label : '',
+      looksTitle: getFinish().looksTitle,
+      specs: getSpecs(),
+      ...computeEstimate(),
+    };
+  }
+
+  const roomsText = (rooms) =>
+    C.roomDefs
+      .filter((r) => rooms[r.id] > 0)
+      .map((r) => `${r.label} ${rooms[r.id]}`)
+      .join(', ');
+
+  const wardrobeText = (rec) =>
+    rec.wardrobeCount > 0
+      ? `${plural(rec.wardrobeCount, 'wardrobe')} (${rec.wardrobeHeight}, ${rec.wardrobeType.toLowerCase()} doors, ${rec.finishLabel} on ${rec.coreLabel})`
+      : 'Wardrobes (none)';
+
+  function buildAnswersText(rec) {
+    return [
       `Name: ${rec.name}`,
       `Phone: ${rec.phone}`,
       rec.email ? `Email: ${rec.email}` : '',
       `City: ${rec.city}`,
-      `WhatsApp Updates: ${rec.whatsappOptIn ? 'Yes' : 'No'}`,
-      `--------------------------------`,
-      `Building Type: ${rec.bhkLabel} (~${rec.sizeSqft} sq ft)`,
-      `Rooms Selected: Living ${rec.rooms.living}, Kitchen ${rec.rooms.kitchen}, Bedroom ${rec.rooms.bedroom}, Bath ${rec.rooms.bathroom}, Dining ${rec.rooms.dining}`,
-      `Package Tier: ${rec.packageName} (${rec.packagePriceMark})`,
-      `--------------------------------`,
-      `Home Estimate: ${rec.homeEstimateRange}`,
-      `(Rooms: ${formatINR(rec.homeRoomsCost)} | Kitchen: ${formatINR(rec.kitchenCost)})`,
-      `Next: Configuring modular wardrobe details...`,
+      `Home: ${rec.bhkLabel}, about ${rec.sizeSqft} sq ft`,
+      `Rooms: ${roomsText(rec.rooms)}`,
+      `Package: ${rec.packageName}`,
+      `Wardrobes: ${rec.wardrobeCount > 0 ? wardrobeText(rec) : 'None'}`,
+      ...rec.specs.map(([label, value]) => `${label}: ${value}`),
     ]
       .filter(Boolean)
       .join('\n');
   }
 
-  function buildFullWhatsAppText(rec) {
+  function buildQuoteText(rec) {
     return [
-      `AAYREK Interiors — Complete Home + Wardrobe Quote`,
-      `Ref: ${rec.quoteId} | ${rec.updatedAtLabel || rec.createdAtLabel}`,
-      `--------------------------------`,
-      `Name: ${rec.name}`,
-      `Phone: ${rec.phone}`,
-      rec.email ? `Email: ${rec.email}` : '',
-      `City: ${rec.city}`,
-      `WhatsApp Updates: ${rec.whatsappOptIn ? 'Yes' : 'No'}`,
-      `--------------------------------`,
-      `Building Type: ${rec.bhkLabel} (~${rec.sizeSqft} sq ft)`,
-      `Rooms Selected: Living ${rec.rooms.living}, Kitchen ${rec.rooms.kitchen}, Bedroom ${rec.rooms.bedroom}, Bath ${rec.rooms.bathroom}, Dining ${rec.rooms.dining}`,
-      `Package Tier: ${rec.packageName} (${rec.packagePriceMark})`,
-      rec.wardrobeCount > 0
-        ? `Wardrobes: ${rec.wardrobeCount} unit(s) · ${rec.wardrobeHeight} · ${rec.wardrobeType} · ${rec.finishLabel} · Core: ${rec.coreLabel}`
-        : `Wardrobes: Not required (0 units)`,
-      `--------------------------------`,
-      `Home Rooms: ${formatINR(rec.homeRoomsCost)}`,
-      `Modular Kitchen: ${formatINR(rec.kitchenCost)}`,
+      `AAYREK Interiors: my estimate`,
+      `Ref: ${rec.quoteId}, ${rec.dateLabel}`,
+      '',
+      buildAnswersText(rec),
+      '',
+      `Rooms: ${formatINR(rec.homeRoomsCost)}`,
+      `Modular kitchen: ${formatINR(rec.kitchenCost)}`,
       `Wardrobes: ${formatINR(rec.wardrobeCost)}`,
-      `Combined Indicative Range: ${rec.estimateRange}`,
-    ]
-      .filter(Boolean)
-      .join('\n');
+      `Estimated total: ${rec.estimateRange}`,
+    ].join('\n');
   }
 
-  /* Stepper & Chrome Sync */
-  const STAGE_1_LABELS = ['Building', 'Rooms', 'Package', 'Details', 'Home Quote'];
-  const STAGE_2_LABELS = ['Size', 'Type', 'Finish', 'Core', 'Final Quote'];
-
+  /* ---- Progress bar, footer and buttons ---- */
   function syncChrome() {
-    const isWardrobe = state.step >= 6;
-    const labels = isWardrobe ? STAGE_2_LABELS : STAGE_1_LABELS;
-    const localIdx = isWardrobe ? state.step - 6 : state.step - 1;
+    const steps = activeSteps();
+    const index = steps.findIndex((s) => s.id === state.step);
+    const groupIndex = GROUPS.indexOf(steps[index].group);
 
-    stageBadge.textContent = isWardrobe ? 'Part 2 · Wardrobes' : 'Part 1 · Home Interiors';
-    stageBadge.classList.toggle('is-wardrobe', isWardrobe);
+    progressFill.style.transform = `scaleX(${((index + 1) / steps.length).toFixed(3)})`;
+    stepper.innerHTML = GROUPS.map((name, i) => {
+      const cls = i < groupIndex ? 'is-done' : i === groupIndex ? 'is-active' : '';
+      return `
+        <div class="cp-step-node ${cls}" ${i === groupIndex ? 'aria-current="step"' : ''}>
+          <span class="cp-step-dot">${i < groupIndex ? '✓' : i + 1}</span>
+          <span class="cp-step-text">${name}</span>
+        </div>`;
+    }).join('');
 
-    const overallFrac = Math.min(1, state.step / 10);
-    progressFill.style.transform = `scaleX(${overallFrac.toFixed(3)})`;
+    footer.style.display = state.step === 'estimate' ? 'none' : 'block';
+    backBtn.classList.toggle('is-hidden', index === 0);
+    syncSendButton();
 
-    stepper.innerHTML = labels
-      .map((name, i) => {
-        const cls = i < localIdx ? 'is-done' : i === localIdx ? 'is-active' : '';
-        return `
-          <div class="cp-step-node ${cls}">
-            <span class="cp-step-dot">${i < localIdx ? '✓' : `0${i + 1}`}</span>
-            <span class="cp-step-text">${name}</span>
-          </div>`;
-      })
-      .join('');
-
-    /* Sticky footer visibility & labels */
-    const hideFooter = state.step === 5 || state.step === 10;
-    footer.style.display = hideFooter ? 'none' : 'block';
-
-    backBtn.classList.toggle('is-hidden', state.step === 1);
-    if (state.step === 4) nextBtn.textContent = 'View Home Estimate →';
-    else if (state.step === 9) nextBtn.textContent = 'See Combined Estimate →';
-    else nextBtn.textContent = 'Next →';
-
-    /* Footer Context Summary */
-    const bhk = getBhk();
     contextLabel.textContent = getBhkLabel();
-    if (!isWardrobe) {
-      const caps = [
-        bhk.rooms.bedroom ? `Max ${bhk.rooms.bedroom} beds` : '',
-        bhk.rooms.bathroom ? `${bhk.rooms.bathroom} baths` : '',
-        bhk.rooms.kitchen ? `${bhk.rooms.kitchen} kitchen` : '',
-      ]
-        .filter(Boolean)
-        .join(' · ');
-      contextSub.textContent = state.step >= 3 ? `${getPkg().name} · ${caps}` : caps;
-    } else {
-      contextSub.textContent = `${state.wardrobeCount} of ${state.rooms.bedroom} bedroom wardrobe(s) · ${getHeight().label}`;
-    }
+    contextSub.textContent =
+      steps[index].group === 'Wardrobes'
+        ? `${plural(state.wardrobeCount, 'wardrobe')} · ${getHeight().label}`
+        : `${index > 1 ? `${getPkg().name} · ` : ''}${roomSummary(state.rooms)}`;
+  }
+
+  function syncSendButton() {
+    nextBtn.disabled = state.sending;
+    backBtn.disabled = state.sending;
+    nextBtn.textContent = state.sending ? 'Sending…' : state.step === 'details' ? 'See my estimate →' : 'Next →';
   }
 
   /* Smooth Directional Render */
   function animateStepIn() {
     if (!hasGsap) return;
-    const xStart = state.direction >= 0 ? 32 : -32;
     window.gsap.fromTo(
       viewport,
-      { opacity: 0, x: xStart },
+      { opacity: 0, x: state.direction >= 0 ? 32 : -32 },
       { opacity: 1, x: 0, duration: 0.32, ease: 'power3.out', clearProps: 'transform' }
     );
-    const items = viewport.querySelectorAll('.cp-option-card, .cp-room-row, .cp-pick-card, .cp-field, .cp-result-hero, .cp-breakdown__row');
+    const items = viewport.querySelectorAll('.cp-option-card, .cp-extra, .cp-room-row, .cp-pick-card, .cp-field, .cp-result-hero, .cp-breakdown__row');
     if (items.length) {
       window.gsap.fromTo(
         items,
@@ -311,435 +283,409 @@
     }
   }
 
-  function transitionToWardrobes() {
-    const maxBeds = Number(state.rooms.bedroom || 0);
-    state.wardrobeCount = maxBeds;
-    state.direction = 1;
-    state.step = 6;
-
-    if (!hasGsap || !veil) {
-      render();
-      return;
-    }
-
-    if (veilSub) {
-      veilSub.textContent = `Configuring up to ${maxBeds} wardrobe(s) for your ${getBhkLabel()}`;
-    }
-    const tl = window.gsap.timeline();
-    tl.to(veil, { opacity: 1, duration: 0.36, ease: 'power2.out', onStart: () => (veil.style.pointerEvents = 'auto') })
-      .add(() => {
-        render(true);
-      })
-      .to(veil, { opacity: 0, duration: 0.5, ease: 'power2.inOut', delay: 0.55, onComplete: () => (veil.style.pointerEvents = 'none') });
+  /* Re-render after a choice on the same step: keep the scroll position and keyboard focus */
+  function renderInPlace() {
+    const y = window.scrollY;
+    const { dataset } = document.activeElement || {};
+    const key = dataset && Object.keys(dataset)[0];
+    const value = key && dataset[key];
+    const delta = dataset && dataset.delta;
+    render(true);
+    window.scrollTo({ top: y, behavior: 'auto' });
+    if (!key) return;
+    const match = qsa('button', viewport).find((b) => b.dataset[key] === value && b.dataset.delta === delta);
+    if (match) match.focus({ preventScroll: true });
   }
 
-  /* Main Step Renderer */
   function render(skipAnim = false) {
     syncChrome();
-    const isWide = [3, 7, 8, 9].includes(state.step);
-    viewport.classList.toggle('cp-viewport--wide', isWide);
-
-    let html = '';
-
-    /* ---- STAGE 1, STEP 1: BUILDING TYPE ---- */
-    if (state.step === 1) {
-      html = `
-        <p class="cp-kicker">Step 01 of 05 · Home Interiors</p>
-        <h1 class="cp-title">Select your building type</h1>
-        <p class="cp-sub">Room counts are strictly matched and capped to your chosen home type so your estimate always stays accurate.</p>
-        <div class="cp-stack">
-          ${C.bhkTypes
-            .map((b) => {
-              const sel = b.id === state.bhkId;
-              return `
-                <div class="cp-option-card ${sel ? 'is-selected' : ''}">
-                  <button type="button" class="cp-radio-row" data-bhk="${b.id}" aria-pressed="${sel}">
-                    <span class="cp-radio-left">
-                      <span class="cp-dot" aria-hidden="true"></span>
-                      <span class="cp-radio-label">${b.label}</span>
-                    </span>
-                    <span class="cp-radio-meta">Up to ${b.rooms.bedroom} bed · ${b.rooms.bathroom} bath · ${b.rooms.kitchen} kitchen</span>
-                  </button>
-                  ${
-                    sel && b.sizes
-                      ? `
-                        <div class="cp-sub-options">
-                          ${b.sizes
-                            .map(
-                              (sz) => `
-                              <button type="button" class="cp-sub-btn ${state.sizeId === sz.id ? 'is-selected' : ''}" data-size="${sz.id}" aria-pressed="${state.sizeId === sz.id}">
-                                <span>
-                                  <strong>${sz.label}</strong>
-                                  <small>${sz.sub}</small>
-                                </span>
-                                <span class="cp-sub-mark" aria-hidden="true"></span>
-                              </button>`
-                            )
-                            .join('')}
-                        </div>`
-                      : ''
-                  }
-                </div>`;
-            })
-            .join('')}
-        </div>
-        <p class="cp-err" id="cpErr" role="alert"></p>`;
-    }
-
-    /* ---- STAGE 1, STEP 2: CAPPED ROOMS ---- */
-    else if (state.step === 2) {
-      const bhk = getBhk();
-      html = `
-        <p class="cp-kicker">Step 02 of 05 · Home Interiors</p>
-        <h1 class="cp-title">Confirm rooms to design</h1>
-        <p class="cp-sub">Pre-set for your <strong>${getBhkLabel()}</strong>. Bedrooms are capped at <strong>${bhk.rooms.bedroom}</strong>; all other rooms allow up to <strong>+1 extra</strong>.</p>
-        <div class="cp-stack">
-          ${C.roomDefs
-            .map((r) => {
-              const max = getRoomMax(r.id);
-              const count = Math.min(max, Math.max(0, state.rooms[r.id] ?? 0));
-              const isBed = r.id === 'bedroom';
-              return `
-                <div class="cp-room-row ${count === 0 ? 'is-zero' : ''} ${count === max ? 'is-at-max' : ''}">
-                  <div class="cp-room-info">
-                    <strong>
-                      ${r.label}
-                      <span class="cp-cap-tag">${isBed ? `Max ${max} · BHK Cap` : `Max ${max}`}</span>
-                    </strong>
-                    <span>${r.note}</span>
-                  </div>
-                  <div class="cp-counter">
-                    <button type="button" data-room="${r.id}" data-delta="-1" aria-label="Remove one ${r.label}" ${count <= 0 ? 'disabled' : ''}>−</button>
-                    <output data-room-out="${r.id}" aria-live="polite">${count}</output>
-                    <button type="button" data-room="${r.id}" data-delta="1" aria-label="Add one ${r.label}" ${count >= max ? 'disabled' : ''}>+</button>
-                  </div>
-                </div>`;
-            })
-            .join('')}
-        </div>
-        <p class="cp-limit-note">Bedrooms stay fixed to ${bhk.label} (max ${bhk.rooms.bedroom}). Living, Kitchen, Bathroom &amp; Dining allow +1 over default.</p>
-        <p class="cp-err" id="cpErr" role="alert"></p>`;
-    }
-
-    /* ---- STAGE 1, STEP 3: PACKAGE TIER ---- */
-    else if (state.step === 3) {
-      html = `
-        <p class="cp-kicker">Step 03 of 05 · Home Interiors</p>
-        <h1 class="cp-title">Choose your finish level</h1>
-        <p class="cp-sub">Pick the specification tier that matches your vision and budget.</p>
-        <div class="cp-grid-3">
-          ${D.packages
-            .map((pkg) => {
-              const sel = pkg.id === state.packageId;
-              return `
-                <button type="button" class="cp-pick-card ${sel ? 'is-selected' : ''}" data-pkg="${pkg.id}" aria-pressed="${sel}">
-                  <div class="cp-pick-head">
-                    <span class="cp-dot" aria-hidden="true"></span>
-                    <span class="cp-pick-title">${pkg.name}</span>
-                    <span class="cp-pick-tier">${pkg.priceMark}</span>
-                  </div>
-                  <div class="cp-pick-img">
-                    <img src="${pkg.image}" alt="${pkg.alt}" />
-                  </div>
-                  <div class="cp-pick-body">
-                    <p>${pkg.subtitle}</p>
-                    <ul class="cp-check-list">
-                      ${pkg.highlights.slice(0, 3).map((h) => `<li>${h}</li>`).join('')}
-                    </ul>
-                    <p class="cp-pick-meta">${pkg.warranty}</p>
-                  </div>
-                </button>`;
-            })
-            .join('')}
-        </div>
-        <p class="cp-err" id="cpErr" role="alert"></p>`;
-    }
-
-    /* ---- STAGE 1, STEP 4: MINIMAL CLIENT DETAILS ---- */
-    else if (state.step === 4) {
-      html = `
-        <p class="cp-kicker">Step 04 of 05 · Home Interiors</p>
-        <h1 class="cp-title">Where should we send your estimate?</h1>
-        <p class="cp-sub">Share minimal contact details to unlock your Home Interior estimate, send it directly to our WhatsApp desk, and proceed to Wardrobe sizing.</p>
-        <form class="cp-form" id="cpLeadForm" novalidate>
-          <div class="cp-field">
-            <label for="cpName">Full Name *</label>
-            <input type="text" id="cpName" value="${escapeAttr(state.name)}" placeholder="Your name" required />
-          </div>
-          <div class="cp-field">
-            <label for="cpPhone">WhatsApp / Phone Number (+91) *</label>
-            <input type="tel" id="cpPhone" value="${escapeAttr(state.phone)}" placeholder="+91 98XXX XXXXX" required />
-          </div>
-          <div class="cp-field">
-            <label for="cpCity">City *</label>
-            <select id="cpCity">
-              ${D.brand.cities
-                .map((city) => `<option value="${city}" ${state.city === city ? 'selected' : ''}>${city}</option>`)
-                .join('')}
-            </select>
-          </div>
-          <div class="cp-field">
-            <label for="cpEmail">Email (Optional)</label>
-            <input type="email" id="cpEmail" value="${escapeAttr(state.email)}" placeholder="name@example.com" />
-          </div>
-          <label class="cp-checkbox">
-            <input type="checkbox" id="cpWaOpt" ${state.whatsappOptIn ? 'checked' : ''} />
-            <span>Send estimate &amp; complimentary site visit slots on WhatsApp</span>
-          </label>
-        </form>
-        <p class="cp-err" id="cpErr" role="alert"></p>`;
-    }
-
-    /* ---- STAGE 1, STEP 5: HOME ESTIMATE + WHATSAPP HANDOFF -> WARDROBES ---- */
-    else if (state.step === 5 && state.homeRecord) {
-      const rec = state.homeRecord;
-      const waMsg = buildHomeWhatsAppText(rec);
-      const waUrl = `https://wa.me/${D.brand.phoneRaw}?text=${encodeURIComponent(waMsg)}`;
-      const hasBeds = Number(rec.rooms.bedroom || 0) > 0;
-
-      html = `
-        <p class="cp-kicker">Part 1 Complete · Ref ${rec.quoteId}</p>
-        <div class="cp-result-hero">
-          <p class="cp-result-kicker">Indicative Home Interiors Estimate</p>
-          <p class="cp-result-range">${rec.homeEstimateRange}</p>
-          <p class="cp-result-note">
-            For your <strong>${rec.bhkLabel}</strong> in <strong>${rec.city}</strong> ·
-            <strong>${rec.packageName}</strong>. Saved to our desk — share this brief on WhatsApp and continue to configure your modular wardrobes.
-          </p>
-        </div>
-
-        <div class="cp-breakdown">
-          <div class="cp-breakdown__row">
-            <span>Home Rooms (Living ${rec.rooms.living} · Bed ${rec.rooms.bedroom} · Bath ${rec.rooms.bathroom} · Dining ${rec.rooms.dining})</span>
-            <strong>${formatINR(rec.homeRoomsCost)}</strong>
-          </div>
-          <div class="cp-breakdown__row">
-            <span>Modular Kitchen (${rec.rooms.kitchen} unit)</span>
-            <strong>${formatINR(rec.kitchenCost)}</strong>
-          </div>
-          <div class="cp-breakdown__row" style="border-bottom-color:var(--navy);">
-            <span><strong>Part 1 Estimate Range</strong></span>
-            <strong>${rec.homeEstimateRange}</strong>
-          </div>
-        </div>
-
-        <div class="cp-result-actions">
-          ${
-            hasBeds
-              ? `
-                <button type="button" class="cp-btn-primary cp-btn-gold" id="cpSendAndWardrobe" data-wa="${escapeAttr(waUrl)}">
-                  Send on WhatsApp &amp; Configure Wardrobes →
-                </button>
-                <div class="cp-btn-row">
-                  <button type="button" class="cp-text-link" id="cpOnlyWardrobe">Configure Wardrobes Without WhatsApp</button>
-                  <a href="index.html" class="cp-text-link">Skip &amp; Return Home</a>
-                </div>`
-              : `
-                <a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="cp-btn-primary cp-btn-gold">
-                  Send Brief on WhatsApp →
-                </a>
-                <a href="index.html" class="cp-text-link">Done — Return Home</a>`
-          }
-        </div>`;
-    }
-
-    /* ---- STAGE 2, STEP 6: WARDROBE COUNT (<= BEDROOMS) & HEIGHT ---- */
-    else if (state.step === 6) {
-      const maxBeds = Number(state.rooms.bedroom || 0);
-      html = `
-        <p class="cp-kicker">Step 01 of 05 · Modular Wardrobes</p>
-        <h1 class="cp-title">What is the height of your wardrobe?</h1>
-        <p class="cp-sub">Pre-synced with your <strong>${maxBeds} bedroom(s)</strong> from Part 1. Choose how many wardrobes to include and their height.</p>
-        <div class="cp-notice">Standard 7 ft height has been set for your convenience</div>
-
-        <div class="cp-room-row is-at-max" style="margin-bottom:1.15rem;">
-          <div class="cp-room-info">
-            <strong>
-              Number of Wardrobes
-              <span class="cp-cap-tag">Max ${maxBeds}</span>
-            </strong>
-            <span>Matched to the ${maxBeds} bedroom(s) selected in your ${getBhkLabel()}. Set to 0 to skip wardrobes.</span>
-          </div>
-          <div class="cp-counter">
-            <button type="button" data-wcount="-1" aria-label="Decrease wardrobe count" ${state.wardrobeCount <= 0 ? 'disabled' : ''}>−</button>
-            <output data-room-out="wcount" aria-live="polite">${state.wardrobeCount}</output>
-            <button type="button" data-wcount="1" aria-label="Increase wardrobe count" ${state.wardrobeCount >= maxBeds ? 'disabled' : ''}>+</button>
-          </div>
-        </div>
-
-        <div class="cp-stack" style="${state.wardrobeCount === 0 ? 'opacity:0.4;pointer-events:none;' : ''}">
-          ${C.wardrobeHeights
-            .map((h) => {
-              const sel = h.id === state.wardrobeHeightId;
-              return `
-                <div class="cp-option-card ${sel ? 'is-selected' : ''}">
-                  <button type="button" class="cp-radio-row" data-height="${h.id}" aria-pressed="${sel}">
-                    <span class="cp-radio-left">
-                      <span class="cp-dot" aria-hidden="true"></span>
-                      <span class="cp-radio-label">${h.label}</span>
-                    </span>
-                    <span class="cp-radio-meta">${h.note}${h.standard ? ' · Standard' : ''}</span>
-                  </button>
-                </div>`;
-            })
-            .join('')}
-        </div>
-        <p class="cp-err" id="cpErr" role="alert"></p>`;
-    }
-
-    /* ---- STAGE 2, STEP 7: WARDROBE TYPE ---- */
-    else if (state.step === 7) {
-      html = `
-        <p class="cp-kicker">Step 02 of 05 · Modular Wardrobes</p>
-        <h1 class="cp-title">Select the type of wardrobe</h1>
-        <p class="cp-sub">Applied across <strong>${state.wardrobeCount} wardrobe(s)</strong> · ${getHeight().label} height.</p>
-        <div class="cp-grid-2">
-          ${C.wardrobeTypes
-            .map((wt) => {
-              const sel = wt.id === state.wardrobeTypeId;
-              return `
-                <button type="button" class="cp-pick-card ${sel ? 'is-selected' : ''}" data-wtype="${wt.id}" aria-pressed="${sel}">
-                  <div class="cp-pick-head">
-                    <span class="cp-dot" aria-hidden="true"></span>
-                    <span class="cp-pick-title">${wt.label}</span>
-                  </div>
-                  <div class="cp-pick-img">
-                    <img src="${wt.image}" alt="${wt.alt}" />
-                  </div>
-                  <div class="cp-pick-body">
-                    <p>${wt.desc}</p>
-                    <p class="cp-pick-meta">${wt.tip}</p>
-                  </div>
-                </button>`;
-            })
-            .join('')}
-        </div>
-        <p class="cp-err" id="cpErr" role="alert"></p>`;
-    }
-
-    /* ---- STAGE 2, STEP 8: PREFERRED FINISH ---- */
-    else if (state.step === 8) {
-      html = `
-        <p class="cp-kicker">Step 03 of 05 · Modular Wardrobes</p>
-        <h1 class="cp-title">Select your preferred finish</h1>
-        <p class="cp-sub">Choose how your wardrobe shutters look, feel, and resist everyday wear.</p>
-        <div class="cp-grid-3">
-          ${C.wardrobeFinishes
-            .map((f) => {
-              const sel = f.id === state.finishId;
-              return `
-                <button type="button" class="cp-pick-card ${sel ? 'is-selected' : ''}" data-finish="${f.id}" aria-pressed="${sel}">
-                  <div class="cp-pick-head">
-                    <span class="cp-dot" aria-hidden="true"></span>
-                    <span class="cp-pick-title" style="font-size:1.25rem;">${f.label}</span>
-                    <span class="cp-pick-tier">${f.tier}</span>
-                  </div>
-                  <div class="cp-pick-img">
-                    <img src="${f.image}" alt="${f.label}" />
-                  </div>
-                  <div class="cp-pick-body">
-                    <p>${f.proTip}</p>
-                  </div>
-                </button>`;
-            })
-            .join('')}
-        </div>
-        <p class="cp-err" id="cpErr" role="alert"></p>`;
-    }
-
-    /* ---- STAGE 2, STEP 9: CORE MATERIAL (FILTERED BY FINISH) ---- */
-    else if (state.step === 9) {
-      const fin = getFinish();
-      const allowed = C.coreMaterials.filter((m) => fin.allowedCores.includes(m.id));
-      if (!fin.allowedCores.includes(state.coreId)) state.coreId = allowed[0].id;
-
-      html = `
-        <p class="cp-kicker">Step 04 of 05 · Modular Wardrobes</p>
-        <h1 class="cp-title">Select your preferred core material</h1>
-        <div class="cp-notice">Core options shown are matched for ${fin.label}</div>
-        <div class="${allowed.length === 2 ? 'cp-grid-2' : 'cp-grid-3'}">
-          ${allowed
-            .map((m) => {
-              const sel = m.id === state.coreId;
-              return `
-                <button type="button" class="cp-pick-card ${sel ? 'is-selected' : ''}" data-core="${m.id}" aria-pressed="${sel}">
-                  <div class="cp-pick-head">
-                    <span class="cp-dot" aria-hidden="true"></span>
-                    <span class="cp-pick-title" style="font-size:1.3rem;">${m.label}</span>
-                    <span class="cp-pick-tier">${m.tier}</span>
-                  </div>
-                  <div class="cp-pick-img">
-                    <img src="${m.image}" alt="${m.label}" />
-                  </div>
-                  <div class="cp-pick-body">
-                    <p>${m.desc}</p>
-                    <p class="cp-pick-meta">${m.proTip}</p>
-                  </div>
-                </button>`;
-            })
-            .join('')}
-        </div>
-        <p class="cp-err" id="cpErr" role="alert"></p>`;
-    }
-
-    /* ---- STAGE 2, STEP 10: COMBINED FINAL QUOTE ---- */
-    else if (state.step === 10 && state.finalRecord) {
-      const rec = state.finalRecord;
-      const msg = buildFullWhatsAppText(rec);
-      const waHref = `https://wa.me/${D.brand.phoneRaw}?text=${encodeURIComponent(msg)}`;
-      const mailHref = `mailto:${D.brand.email}?subject=${encodeURIComponent(`AAYREK Complete Quote ${rec.quoteId} — ${rec.name} (${rec.city})`)}&body=${encodeURIComponent(msg)}`;
-
-      html = `
-        <p class="cp-kicker">Complete Quote Saved · Ref ${rec.quoteId}</p>
-        <div class="cp-result-hero">
-          <p class="cp-result-kicker">Combined Home + Wardrobe Estimate</p>
-          <p class="cp-result-range">${rec.estimateRange}</p>
-          <p class="cp-result-note">
-            Prepared for <strong>${rec.name}</strong> · <strong>${rec.bhkLabel}</strong> in <strong>${rec.city}</strong>
-            under <strong>${rec.packageName}</strong>. Final line-item BOQ follows your site visit.
-          </p>
-        </div>
-
-        <div class="cp-breakdown">
-          <div class="cp-breakdown__row">
-            <span>Home Rooms (Living ${rec.rooms.living} · Bed ${rec.rooms.bedroom} · Bath ${rec.rooms.bathroom} · Dining ${rec.rooms.dining})</span>
-            <strong>${formatINR(rec.homeRoomsCost)}</strong>
-          </div>
-          <div class="cp-breakdown__row">
-            <span>Modular Kitchen (${rec.rooms.kitchen} unit)</span>
-            <strong>${formatINR(rec.kitchenCost)}</strong>
-          </div>
-          <div class="cp-breakdown__row">
-            <span>${
-              rec.wardrobeCount > 0
-                ? `Wardrobes (${rec.wardrobeCount} × ${rec.wardrobeHeight} · ${rec.wardrobeType} · ${rec.finishLabel} · ${rec.coreLabel})`
-                : 'Wardrobes (Skipped)'
-            }</span>
-            <strong>${formatINR(rec.wardrobeCost)}</strong>
-          </div>
-          <div class="cp-breakdown__row" style="border-bottom-color:var(--navy);">
-            <span><strong>Indicative Combined Range</strong></span>
-            <strong>${rec.estimateRange}</strong>
-          </div>
-        </div>
-
-        <div class="cp-result-actions">
-          <a href="${waHref}" target="_blank" rel="noopener noreferrer" class="cp-btn-primary cp-btn-gold">
-            Send Complete Quote on WhatsApp →
-          </a>
-          <div class="cp-btn-row">
-            <button type="button" class="cp-btn-outline" id="cpDownloadTxt">Download Summary (.txt)</button>
-            <a href="${mailHref}" class="cp-btn-outline">Email Brief</a>
-            <button type="button" class="cp-btn-outline" id="cpRecalc">Recalculate</button>
-          </div>
-          <a href="index.html" class="cp-text-link">← Return to AAYREK Home</a>
-        </div>`;
-    }
-
-    viewport.innerHTML = html;
+    const step = STEPS.find((s) => s.id === state.step);
+    viewport.classList.toggle('cp-viewport--wide', Boolean(step.wide));
+    viewport.innerHTML = step.view();
     window.scrollTo({ top: 0, behavior: 'auto' });
     bindEvents();
     if (!skipAnim) animateStepIn();
+  }
+
+  /* ---- Screens ---- */
+  function homeView() {
+    return `
+      <p class="cp-kicker">Step 1 of 5</p>
+      <h1 class="cp-title">What size is your home?</h1>
+      <p class="cp-sub">Pick the option closest to your home. You can change the rooms next.</p>
+      <div class="cp-stack">
+        ${C.bhkTypes
+          .map((b) => {
+            const sel = b.id === state.bhkId;
+            return `
+              <div class="cp-option-card ${sel ? 'is-selected' : ''}">
+                <button type="button" class="cp-radio-row" data-bhk="${b.id}" aria-pressed="${sel}">
+                  <span class="cp-radio-left">
+                    <span class="cp-dot" aria-hidden="true"></span>
+                    <span class="cp-radio-label">${b.label}</span>
+                  </span>
+                  <span class="cp-radio-meta">${b.maxBedrooms ? 'Choose your rooms next' : roomSummary(b.rooms)}</span>
+                </button>
+                ${
+                  sel && b.sizes
+                    ? `
+                      <div class="cp-sub-options">
+                        ${b.sizes
+                          .map(
+                            (sz) => `
+                            <button type="button" class="cp-sub-btn ${state.sizeId === sz.id ? 'is-selected' : ''}" data-size="${sz.id}" aria-pressed="${state.sizeId === sz.id}">
+                              <span>
+                                <strong>${sz.label}</strong>
+                                <small>${sz.sub}</small>
+                              </span>
+                              <span class="cp-sub-mark" aria-hidden="true"></span>
+                            </button>`
+                          )
+                          .join('')}
+                      </div>`
+                    : ''
+                }
+              </div>`;
+          })
+          .join('')}
+      </div>
+      <p class="cp-err" id="cpErr" role="alert"></p>`;
+  }
+
+  function roomsView() {
+    return `
+      <p class="cp-kicker">Step 2 of 5</p>
+      <h1 class="cp-title">Which rooms should we design?</h1>
+      <p class="cp-sub">We have filled in the usual rooms for a <strong>${getBhkLabel()}</strong>. Use − and + to change them.</p>
+      <div class="cp-stack">
+        ${C.roomDefs
+          .map((r) => {
+            const min = getRoomMin(r.id);
+            const max = getRoomMax(r.id);
+            const count = Math.min(max, Math.max(0, state.rooms[r.id] ?? 0));
+            return `
+              <div class="cp-room-row ${count === 0 ? 'is-zero' : ''} ${count === max ? 'is-at-max' : ''}">
+                <div class="cp-room-info">
+                  <strong>
+                    ${r.label}
+                    <span class="cp-cap-tag">Up to ${max}</span>
+                  </strong>
+                  <span>${r.note}</span>
+                </div>
+                <div class="cp-counter">
+                  <button type="button" data-room="${r.id}" data-delta="-1" aria-label="Remove one ${r.label}" ${count <= min ? 'disabled' : ''}>−</button>
+                  <output data-room-out="${r.id}" aria-live="polite">${count}</output>
+                  <button type="button" data-room="${r.id}" data-delta="1" aria-label="Add one ${r.label}" ${count >= max ? 'disabled' : ''}>+</button>
+                </div>
+              </div>`;
+          })
+          .join('')}
+      </div>
+      <p class="cp-err" id="cpErr" role="alert"></p>`;
+  }
+
+  function packageView() {
+    return `
+      <p class="cp-kicker">Step 3 of 5</p>
+      <h1 class="cp-title">Choose a package</h1>
+      <p class="cp-sub">Pick the one that suits your budget. You can change it later.</p>
+      <div class="cp-grid-3">
+        ${D.packages
+          .map((pkg) => {
+            const sel = pkg.id === state.packageId;
+            return `
+              <button type="button" class="cp-pick-card ${sel ? 'is-selected' : ''}" data-pkg="${pkg.id}" aria-pressed="${sel}">
+                <div class="cp-pick-head">
+                  <span class="cp-dot" aria-hidden="true"></span>
+                  <span class="cp-pick-title">${pkg.name}</span>
+                  <span class="cp-pick-tier">${pkg.priceMark}</span>
+                </div>
+                <div class="cp-pick-img">
+                  <img src="${pkg.image}" alt="${pkg.alt}" />
+                </div>
+                <div class="cp-pick-body">
+                  <p>${pkg.subtitle}</p>
+                  <ul class="cp-check-list">
+                    ${pkg.highlights.slice(0, 3).map((h) => `<li>${h}</li>`).join('')}
+                  </ul>
+                  <p class="cp-pick-meta">${pkg.warranty}</p>
+                </div>
+              </button>`;
+          })
+          .join('')}
+      </div>
+      <p class="cp-err" id="cpErr" role="alert"></p>`;
+  }
+
+  function wardrobesView() {
+    const min = getWardrobeMin();
+    const maxBeds = state.rooms.bedroom;
+    return `
+      <p class="cp-kicker">Step 4 of 5 · Wardrobes 1 of 5</p>
+      <h1 class="cp-title">How many wardrobes, and how tall?</h1>
+      <p class="cp-sub">The usual choice is one 7 ft wardrobe for each bedroom.</p>
+
+      <div class="cp-room-row is-at-max" style="margin-bottom:1.15rem;">
+        <div class="cp-room-info">
+          <strong>
+            Number of wardrobes
+            <span class="cp-cap-tag">Up to ${maxBeds}</span>
+          </strong>
+          <span>${min ? 'One for each bedroom. At least one is included in this quote.' : "One for each bedroom. Set it to 0 if you don't need any."}</span>
+        </div>
+        <div class="cp-counter">
+          <button type="button" data-wcount="-1" aria-label="Decrease wardrobe count" ${state.wardrobeCount <= min ? 'disabled' : ''}>−</button>
+          <output data-room-out="wcount" aria-live="polite">${state.wardrobeCount}</output>
+          <button type="button" data-wcount="1" aria-label="Increase wardrobe count" ${state.wardrobeCount >= maxBeds ? 'disabled' : ''}>+</button>
+        </div>
+      </div>
+
+      <div class="cp-stack" style="${state.wardrobeCount === 0 ? 'opacity:0.4;pointer-events:none;' : ''}">
+        ${C.wardrobeHeights
+          .map((h) => {
+            const sel = h.id === state.wardrobeHeightId;
+            return `
+              <div class="cp-option-card ${sel ? 'is-selected' : ''}">
+                <button type="button" class="cp-radio-row" data-height="${h.id}" aria-pressed="${sel}">
+                  <span class="cp-radio-left">
+                    <span class="cp-dot" aria-hidden="true"></span>
+                    <span class="cp-radio-label">${h.label}</span>
+                  </span>
+                  <span class="cp-radio-meta">${h.note}${h.standard ? ' · Standard' : ''}</span>
+                </button>
+              </div>`;
+          })
+          .join('')}
+      </div>
+      <p class="cp-err" id="cpErr" role="alert"></p>`;
+  }
+
+  function doorsView() {
+    return `
+      <p class="cp-kicker">Step 4 of 5 · Wardrobes 2 of 5</p>
+      <h1 class="cp-title">Sliding or swing doors?</h1>
+      <p class="cp-sub">This applies to all of your wardrobes.</p>
+      <div class="cp-grid-2">
+        ${C.wardrobeTypes
+          .map((wt) => {
+            const sel = wt.id === state.wardrobeTypeId;
+            return `
+              <button type="button" class="cp-pick-card ${sel ? 'is-selected' : ''}" data-wtype="${wt.id}" aria-pressed="${sel}">
+                <div class="cp-pick-head">
+                  <span class="cp-dot" aria-hidden="true"></span>
+                  <span class="cp-pick-title">${wt.label}</span>
+                </div>
+                <div class="cp-pick-img">
+                  <img src="${wt.image}" alt="${wt.alt}" />
+                </div>
+                <div class="cp-pick-body">
+                  <p>${wt.desc}</p>
+                  <p class="cp-pick-meta">${wt.tip}</p>
+                </div>
+              </button>`;
+          })
+          .join('')}
+      </div>
+      <p class="cp-err" id="cpErr" role="alert"></p>`;
+  }
+
+  function finishView() {
+    return `
+      <p class="cp-kicker">Step 4 of 5 · Wardrobes 3 of 5</p>
+      <h1 class="cp-title">Choose the outside finish</h1>
+      <p class="cp-sub">This is the surface you see on the wardrobe doors.</p>
+      <div class="cp-grid-2 cp-grid-2--compact">
+        ${C.wardrobeFinishes
+          .map((f) => {
+            const sel = f.id === state.finishId;
+            return `
+              <button type="button" class="cp-pick-card ${sel ? 'is-selected' : ''}" data-finish="${f.id}" aria-pressed="${sel}">
+                <div class="cp-pick-head">
+                  <span class="cp-dot" aria-hidden="true"></span>
+                  <span class="cp-pick-title">${f.label}</span>
+                  <span class="cp-pick-tier">${f.tier}</span>
+                </div>
+                <div class="cp-pick-img cp-pick-img--material"><img src="${f.image}" alt="${f.alt}" /></div>
+                <div class="cp-pick-body">
+                  <p>${f.proTip}</p>
+                </div>
+              </button>`;
+          })
+          .join('')}
+      </div>
+      <fieldset class="cp-chips">
+        <legend>${getFinish().looksTitle} <span>(optional)</span></legend>
+        ${['', ...getFinish().looks]
+          .map(
+            (look) => `
+            <button type="button" class="cp-chip ${look === state.finishLook ? 'is-selected' : ''}" data-look="${look}" aria-pressed="${look === state.finishLook}">${look || 'Help me decide'}</button>`
+          )
+          .join('')}
+      </fieldset>
+      <p class="cp-err" id="cpErr" role="alert"></p>`;
+  }
+
+  function boardView() {
+    const fin = getFinish();
+    const allowed = C.coreMaterials.filter((m) => fin.allowedCores.includes(m.id));
+    const credits = C.corePhotoCredits.filter(([label]) => allowed.some((m) => m.label.startsWith(label.split(' ')[0])));
+    return `
+      <p class="cp-kicker">Step 4 of 5 · Wardrobes 4 of 5</p>
+      <h1 class="cp-title">Choose the board inside</h1>
+      <p class="cp-sub">This is the material under the finish. It decides how strong and moisture-resistant your wardrobe is. These are the boards that suit your ${fin.label} finish.</p>
+      <div class="${allowed.length === 4 ? 'cp-grid-2 cp-grid-2--compact' : 'cp-grid-3 cp-grid-3--compact'}">
+        ${allowed
+          .map((m) => {
+            const sel = m.id === state.coreId;
+            return `
+              <button type="button" class="cp-pick-card ${sel ? 'is-selected' : ''}" data-core="${m.id}" aria-pressed="${sel}">
+                <div class="cp-pick-head">
+                  <span class="cp-dot" aria-hidden="true"></span>
+                  <span class="cp-pick-title">${m.label}</span>
+                  <span class="cp-pick-tier">${m.tier}</span>
+                </div>
+                <div class="cp-pick-img cp-pick-img--material"><img src="${m.image}" alt="${m.alt}" /></div>
+                <div class="cp-pick-body">
+                  <p>${m.desc}</p>
+                  <p class="cp-pick-meta">${m.proTip}</p>
+                </div>
+              </button>`;
+          })
+          .join('')}
+      </div>
+      <p class="cp-credit">
+        Photos show the type of board. The exact sheet depends on the brand.
+        Credits: ${credits
+          .map(([label, by, url]) => `${label} by <a href="${url}" target="_blank" rel="noopener noreferrer">${by}</a>`)
+          .join(', ')}, cropped, from Wikimedia Commons under
+        <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 3.0</a>.
+      </p>
+      <p class="cp-err" id="cpErr" role="alert"></p>`;
+  }
+
+  function extrasView() {
+    return `
+      <p class="cp-kicker">Step 4 of 5 · Wardrobes 5 of 5</p>
+      <h1 class="cp-title">Any handles or extras?</h1>
+      <p class="cp-sub">This step is optional. These choices are not in the estimate; we price them in your final quote.</p>
+      <fieldset class="cp-chips">
+        <legend>Handle style</legend>
+        ${['', ...C.wardrobeHandles]
+          .map(
+            (h) => `
+            <button type="button" class="cp-chip ${h === state.handle ? 'is-selected' : ''}" data-handle="${h}" aria-pressed="${h === state.handle}">${h || 'Help me decide'}</button>`
+          )
+          .join('')}
+      </fieldset>
+      <h2 class="cp-group-title">Accessories <span>(choose any)</span></h2>
+      <div class="cp-extras">
+        ${C.wardrobeAccessories
+          .map((acc) => {
+            const sel = state.accessories.includes(acc.id);
+            return `
+              <button type="button" class="cp-extra ${sel ? 'is-selected' : ''}" data-extra="${acc.id}" aria-pressed="${sel}">
+                <span class="cp-tick" aria-hidden="true">${sel ? '✓' : ''}</span>
+                <span><strong>${acc.label}</strong><small>${acc.desc}</small></span>
+              </button>`;
+          })
+          .join('')}
+      </div>
+      <p class="cp-err" id="cpErr" role="alert"></p>`;
+  }
+
+  function detailsView() {
+    return `
+      <p class="cp-kicker">Step 5 of 5</p>
+      <h1 class="cp-title">Where can we reach you?</h1>
+      <p class="cp-sub">We send these details to our team, then show your estimate on the next screen.</p>
+      <form class="cp-form" id="cpLeadForm" novalidate>
+        <div class="cp-field">
+          <label for="cpName">Your name *</label>
+          <input type="text" id="cpName" value="${escapeAttr(state.name)}" placeholder="Your name" required />
+        </div>
+        <div class="cp-field">
+          <label for="cpPhone">Phone or WhatsApp number *</label>
+          <input type="tel" id="cpPhone" value="${escapeAttr(state.phone)}" placeholder="+91 98XXX XXXXX" required />
+        </div>
+        <div class="cp-field">
+          <label for="cpCity">City *</label>
+          <select id="cpCity">
+            ${D.brand.cities
+              .map((city) => `<option value="${city}" ${state.city === city ? 'selected' : ''}>${city}</option>`)
+              .join('')}
+          </select>
+        </div>
+        <div class="cp-field">
+          <label for="cpEmail">Email (optional)</label>
+          <input type="email" id="cpEmail" value="${escapeAttr(state.email)}" placeholder="name@example.com" />
+        </div>
+        <label class="cp-checkbox">
+          <input type="checkbox" id="cpWaOpt" ${state.whatsappOptIn ? 'checked' : ''} />
+          <span>You can contact me on WhatsApp</span>
+        </label>
+      </form>
+      <p class="cp-err" id="cpErr" role="alert"></p>`;
+  }
+
+  function estimateView() {
+    const rec = state.record;
+    return `
+      <h1 class="cp-kicker" id="cpResultTitle" tabindex="-1">Your estimate</h1>
+      <div class="cp-result-hero">
+        <p class="cp-result-kicker">Estimated cost of your ${rec.wardrobeCount > 0 ? 'home and wardrobes' : 'home interiors'}</p>
+        <p class="cp-result-range">${rec.estimateRange}</p>
+        <p class="cp-result-note">
+          For your <strong>${rec.bhkLabel}</strong> in <strong>${rec.city}</strong>
+          · <strong>${rec.packageName}</strong> package. We confirm the final price after a site visit.
+        </p>
+      </div>
+
+      <div class="cp-breakdown">
+        <div class="cp-breakdown__row">
+          <span>Rooms (Living ${rec.rooms.living}, Bed ${rec.rooms.bedroom}, Bath ${rec.rooms.bathroom}, Dining ${rec.rooms.dining})</span>
+          <strong>${formatINR(rec.homeRoomsCost)}</strong>
+        </div>
+        <div class="cp-breakdown__row">
+          <span>Modular kitchen (${rec.rooms.kitchen})</span>
+          <strong>${formatINR(rec.kitchenCost)}</strong>
+        </div>
+        <div class="cp-breakdown__row">
+          <span>${wardrobeText(rec)}</span>
+          <strong>${formatINR(rec.wardrobeCost)}</strong>
+        </div>
+        ${rec.specs
+          .map(
+            ([label, value]) => `
+            <div class="cp-breakdown__row cp-breakdown__row--note">
+              <span>${label}: ${value}</span>
+              <span>${label === rec.looksTitle ? '' : 'Priced in final quote'}</span>
+            </div>`
+          )
+          .join('')}
+        <div class="cp-breakdown__row" style="border-bottom-color:var(--navy);">
+          <span><strong>Estimated total</strong></span>
+          <strong>${rec.estimateRange}</strong>
+        </div>
+      </div>
+
+      <div class="cp-send">
+        <p class="cp-send__title"><span class="cp-send__tick" aria-hidden="true">✓</span> Your details have been sent</p>
+        <p>Thank you, ${escapeAttr(rec.name)}. Our team will contact you on <strong>${escapeAttr(rec.phone)}</strong>.</p>
+        <p class="cp-send__ref">Your reference: ${rec.quoteId}</p>
+        <div class="cp-btn-row">
+          <button type="button" class="cp-btn-primary cp-btn-gold" id="cpPdf">Download as PDF</button>
+          <a href="${whatsAppLink(buildQuoteText(rec))}" target="_blank" rel="noopener noreferrer" class="cp-btn-outline">Share on WhatsApp</a>
+        </div>
+        <p class="cp-err" id="cpErr" role="alert"></p>
+      </div>
+
+      <div class="cp-result-actions">
+        <div class="cp-btn-row">
+          <button type="button" class="cp-text-link" id="cpEdit">Change my answers</button>
+          <button type="button" class="cp-text-link" id="cpRecalc">Start again</button>
+          <a href="index.html" class="cp-text-link">Back to home page</a>
+        </div>
+      </div>`;
   }
 
   function bumpOutput(key) {
@@ -751,7 +697,7 @@
   }
 
   function bindEvents() {
-    /* Step 1: Building Type */
+    /* Building Type */
     qsa('[data-bhk]', viewport).forEach((btn) =>
       btn.addEventListener('click', () => {
         state.bhkId = btn.dataset.bhk;
@@ -760,275 +706,218 @@
         state.rooms = { ...bhk.rooms };
         state.wardrobeCount = bhk.rooms.bedroom || 0;
         state.direction = 1;
-        render(true);
+        renderInPlace();
       })
     );
     qsa('[data-size]', viewport).forEach((btn) =>
       btn.addEventListener('click', () => {
         state.sizeId = btn.dataset.size;
-        render(true);
+        renderInPlace();
       })
     );
 
-    /* Step 2: Capped Rooms */
+    /* Capped Rooms */
     qsa('[data-room]', viewport).forEach((btn) =>
       btn.addEventListener('click', () => {
         const id = btn.dataset.room;
         const max = getRoomMax(id);
         const cur = state.rooms[id] ?? 0;
-        const next = Math.min(max, Math.max(0, cur + Number(btn.dataset.delta)));
+        const next = Math.min(max, Math.max(getRoomMin(id), cur + Number(btn.dataset.delta)));
         state.rooms[id] = next;
-        if (id === 'bedroom') state.wardrobeCount = Math.min(next, state.wardrobeCount || next);
-        render(true);
+        if (id === 'bedroom') state.wardrobeCount = next;
+        renderInPlace();
         bumpOutput(id);
       })
     );
 
-    /* Step 3: Package */
+    /* Package */
     qsa('[data-pkg]', viewport).forEach((btn) =>
       btn.addEventListener('click', () => {
         state.packageId = btn.dataset.pkg;
-        render(true);
+        renderInPlace();
       })
     );
 
-    /* Step 5: WhatsApp handoff -> Wardrobe flow */
-    const sendAndWardrobe = qs('#cpSendAndWardrobe', viewport);
-    if (sendAndWardrobe) {
-      sendAndWardrobe.addEventListener('click', () => {
-        const url = sendAndWardrobe.dataset.wa;
-        window.open(url, '_blank', 'noopener,noreferrer');
-        transitionToWardrobes();
-      });
-    }
-    const onlyWardrobe = qs('#cpOnlyWardrobe', viewport);
-    if (onlyWardrobe) {
-      onlyWardrobe.addEventListener('click', () => transitionToWardrobes());
-    }
-
-    /* Step 6: Wardrobe Count (<= selected bedrooms) & Height */
+    /* Wardrobe Count (<= selected bedrooms) & Height */
     qsa('[data-wcount]', viewport).forEach((btn) =>
       btn.addEventListener('click', () => {
         const maxBeds = Number(state.rooms.bedroom || 0);
-        state.wardrobeCount = Math.min(maxBeds, Math.max(0, state.wardrobeCount + Number(btn.dataset.wcount)));
-        render(true);
+        state.wardrobeCount = Math.min(maxBeds, Math.max(getWardrobeMin(), state.wardrobeCount + Number(btn.dataset.wcount)));
+        renderInPlace();
         bumpOutput('wcount');
       })
     );
     qsa('[data-height]', viewport).forEach((btn) =>
       btn.addEventListener('click', () => {
         state.wardrobeHeightId = btn.dataset.height;
-        render(true);
+        renderInPlace();
       })
     );
 
-    /* Step 7: Type */
+    /* Type */
     qsa('[data-wtype]', viewport).forEach((btn) =>
       btn.addEventListener('click', () => {
         state.wardrobeTypeId = btn.dataset.wtype;
-        render(true);
+        renderInPlace();
       })
     );
 
-    /* Step 8: Finish */
+    /* Finish */
     qsa('[data-finish]', viewport).forEach((btn) =>
       btn.addEventListener('click', () => {
+        if (state.finishId !== btn.dataset.finish) state.finishLook = '';
         state.finishId = btn.dataset.finish;
-        render(true);
+        renderInPlace();
+      })
+    );
+    qsa('[data-look]', viewport).forEach((btn) =>
+      btn.addEventListener('click', () => {
+        state.finishLook = btn.dataset.look;
+        renderInPlace();
       })
     );
 
-    /* Step 9: Core Material */
+    /* Core Material */
     qsa('[data-core]', viewport).forEach((btn) =>
       btn.addEventListener('click', () => {
         state.coreId = btn.dataset.core;
-        render(true);
+        renderInPlace();
       })
     );
 
-    /* Step 10: Final Actions */
-    const dl = qs('#cpDownloadTxt', viewport);
-    if (dl && state.finalRecord) {
-      dl.addEventListener('click', () => {
-        const blob = new Blob([buildFullWhatsAppText(state.finalRecord)], { type: 'text/plain;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `${state.finalRecord.quoteId}-AAYREK-Complete-Quote.txt`;
-        a.click();
-        URL.revokeObjectURL(url);
-      });
-    }
-    const recalc = qs('#cpRecalc', viewport);
-    if (recalc) {
-      recalc.addEventListener('click', () => {
-        state.direction = -1;
-        state.step = 1;
-        state.quoteId = null;
-        state.homeRecord = null;
-        state.finalRecord = null;
-        render();
-      });
-    }
-  }
+    /* Optional extras */
+    qsa('[data-handle]', viewport).forEach((btn) =>
+      btn.addEventListener('click', () => {
+        state.handle = btn.dataset.handle;
+        renderInPlace();
+      })
+    );
+    qsa('[data-extra]', viewport).forEach((btn) =>
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.extra;
+        state.accessories = state.accessories.includes(id)
+          ? state.accessories.filter((x) => x !== id)
+          : [...state.accessories, id];
+        renderInPlace();
+      })
+    );
 
-  /* Save Stage 1 (Home Interiors) & Stage 2 (Combined Home + Wardrobes) */
-  function saveHomeQuote() {
-    const est = computeHomeEstimate();
-    const now = new Date();
-    const quoteId = state.quoteId || `AAY-${now.getFullYear()}-${String(1000 + (Date.now() % 9000))}`;
-    state.quoteId = quoteId;
-
-    const record = {
-      quoteId,
-      stage: 'HOME_ONLY',
-      createdAt: now.toISOString(),
-      createdAtLabel: now.toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }),
-      name: state.name,
-      email: state.email,
-      phone: state.phone,
-      whatsappOptIn: state.whatsappOptIn,
-      city: state.city,
-      bhkLabel: getBhkLabel(),
-      sizeSqft: est.sqft,
-      rooms: { ...state.rooms },
-      packageName: getPkg().name,
-      packagePriceMark: getPkg().priceMark,
-      homeRoomsCost: est.homeRoomsCost,
-      kitchenCost: est.kitchenCost,
-      homeEstimateRange: est.rangeLabel,
-      wardrobeCount: 0,
-      wardrobeHeight: '',
-      wardrobeType: '',
-      finishLabel: '',
-      coreLabel: '',
-      wardrobeCost: 0,
-      estimateRange: est.rangeLabel,
+    /* Estimate screen */
+    const on = (id, handler) => {
+      const el = qs(id, viewport);
+      if (el) el.addEventListener('click', handler);
     };
-    state.homeRecord = record;
-    upsertQuote(record);
+    on('#cpPdf', downloadPdf);
+    on('#cpEdit', () => goTo('home', -1));
+    on('#cpRecalc', () => {
+      Object.assign(state, { quoteId: null, record: null, finishLook: '', handle: '', accessories: [] });
+      goTo('home', -1);
+    });
   }
 
-  function saveFinalCombinedQuote() {
-    const est = computeCombined();
-    const now = new Date();
-    const base = state.homeRecord || {};
-    const record = {
-      ...base,
-      quoteId: state.quoteId || `AAY-${now.getFullYear()}-${String(1000 + (Date.now() % 9000))}`,
-      stage: 'COMPLETE',
-      updatedAt: now.toISOString(),
-      updatedAtLabel: now.toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }),
-      name: state.name,
-      email: state.email,
-      phone: state.phone,
-      whatsappOptIn: state.whatsappOptIn,
-      city: state.city,
-      bhkLabel: getBhkLabel(),
-      sizeSqft: est.sqft,
-      rooms: { ...state.rooms },
-      packageName: getPkg().name,
-      packagePriceMark: getPkg().priceMark,
-      homeRoomsCost: est.homeRoomsCost,
-      kitchenCost: est.kitchenCost,
-      wardrobeCount: state.wardrobeCount,
-      wardrobeHeight: state.wardrobeCount > 0 ? getHeight().label : '',
-      wardrobeType: state.wardrobeCount > 0 ? getWType().label : '',
-      finishLabel: state.wardrobeCount > 0 ? getFinish().label : '',
-      coreLabel: state.wardrobeCount > 0 ? getCore().label : '',
-      wardrobeCost: est.wardrobeCost,
-      estimateRange: est.combinedRange,
-    };
-    state.finalRecord = record;
-    upsertQuote(record);
-  }
-
-  /* Navigation Controls */
-  function goNext() {
+  async function downloadPdf(e) {
+    const btn = e.currentTarget;
     const err = qs('#cpErr', viewport);
-    state.direction = 1;
-
-    if (state.step === 1) {
-      clampRoomsToBhk();
-      state.step = 2;
-      return render();
+    btn.disabled = true;
+    btn.textContent = 'Preparing…';
+    err.textContent = '';
+    try {
+      await window.AAYREK_PDF.download(state.record, { rooms: roomsText(state.record.rooms), wardrobes: wardrobeText(state.record) });
+    } catch {
+      err.textContent = 'The PDF could not be created. Please check your connection and try again.';
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Download as PDF';
     }
+  }
 
-    if (state.step === 2) {
-      const totalRooms = Object.values(state.rooms).reduce((a, b) => a + b, 0);
-      if (totalRooms === 0) {
-        if (err) err.textContent = 'Please keep at least one room selected to continue.';
-        return;
-      }
-      state.step = 3;
-      return render();
+  /* ---- Moving between steps ---- */
+  function goTo(id, direction) {
+    state.step = id;
+    state.direction = direction;
+    render();
+  }
+
+  function goNext() {
+    if (state.sending) return;
+    const err = qs('#cpErr', viewport);
+    if (state.step === 'rooms' && !Object.values(state.rooms).some((n) => n > 0)) {
+      err.textContent = 'Please keep at least one room selected to continue.';
+      return;
     }
-
-    if (state.step === 3) {
-      state.step = 4;
-      return render();
+    if (state.step === 'details') {
+      sendAndShowEstimate(err);
+      return;
     }
-
-    if (state.step === 4) {
-      state.name = (qs('#cpName')?.value || '').trim();
-      state.phone = (qs('#cpPhone')?.value || '').trim();
-      state.city = qs('#cpCity')?.value || 'Hyderabad';
-      state.email = (qs('#cpEmail')?.value || '').trim();
-      state.whatsappOptIn = Boolean(qs('#cpWaOpt')?.checked);
-
-      if (!state.name) {
-        if (err) err.textContent = 'Please enter your name.';
-        return;
-      }
-      if (state.phone.replace(/\D/g, '').length < 8) {
-        if (err) err.textContent = 'Please enter a valid phone or WhatsApp number.';
-        return;
-      }
-      saveHomeQuote();
-      state.step = 5;
-      return render();
-    }
-
-    if (state.step === 6) {
-      if (state.wardrobeCount === 0) {
-        saveFinalCombinedQuote();
-        state.step = 10;
-        return render();
-      }
-      state.step = 7;
-      return render();
-    }
-
-    if (state.step === 9) {
-      saveFinalCombinedQuote();
-      state.step = 10;
-      return render();
-    }
-
-    if (state.step < 10) {
-      state.step += 1;
-      render();
-    }
+    /* A board that does not suit the chosen finish is replaced with one that does */
+    if (state.step === 'finish' && !getFinish().allowedCores.includes(state.coreId)) state.coreId = getFinish().allowedCores[0];
+    const steps = activeSteps();
+    goTo(steps[steps.findIndex((s) => s.id === state.step) + 1].id, 1);
   }
 
   function goBack() {
-    state.direction = -1;
-    if (state.step === 6) state.step = 5;
-    else if (state.step > 1) state.step -= 1;
-    render();
+    if (state.sending) return;
+    readDetails();
+    const steps = activeSteps();
+    const index = steps.findIndex((s) => s.id === state.step);
+    if (index > 0) goTo(steps[index - 1].id, -1);
+  }
+
+  /* Keep what was typed on the details screen, also when going back */
+  function readDetails() {
+    if (state.step !== 'details') return;
+    state.name = qs('#cpName').value.trim();
+    state.phone = qs('#cpPhone').value.trim();
+    state.city = qs('#cpCity').value;
+    state.email = qs('#cpEmail').value.trim();
+    state.whatsappOptIn = qs('#cpWaOpt').checked;
+  }
+
+  /* The estimate is shown only after the backend confirms that the lead is saved */
+  async function sendAndShowEstimate(err) {
+    readDetails();
+    const fail = (message, field) => {
+      err.textContent = message;
+      qs(field, viewport).focus();
+    };
+    const digits = state.phone.replace(/\D/g, '').length;
+    if (!state.name) return fail('Please enter your name.', '#cpName');
+    if (digits < 10 || digits > 15) return fail('Please enter a valid phone or WhatsApp number.', '#cpPhone');
+    if (state.email && !qs('#cpEmail').checkValidity()) return fail('Please check your email address.', '#cpEmail');
+
+    const record = buildRecord();
+    err.textContent = '';
+    state.sending = true;
+    syncSendButton();
+    let saved = true;
+    try {
+      await LEADS.send(record);
+    } catch {
+      saved = false;
+    }
+    state.sending = false;
+
+    if (saved) {
+      state.record = record;
+      goTo('estimate', 1);
+      qs('#cpResultTitle').focus({ preventScroll: true });
+      return;
+    }
+    syncSendButton();
+    nextBtn.textContent = 'Try again';
+    const text = `Hello AAYREK Interiors, I would like an estimate.\n\n${buildAnswersText(record)}`;
+    err.innerHTML = `Your details were not sent. Please check your connection and try again, or <a href="${whatsAppLink(text)}" target="_blank" rel="noopener noreferrer">send them on WhatsApp</a>.`;
   }
 
   backBtn.addEventListener('click', goBack);
   nextBtn.addEventListener('click', goNext);
 
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && e.target.tagName !== 'BUTTON' && e.target.tagName !== 'A' && state.step !== 5 && state.step !== 10) {
+    if (e.key === 'Enter' && !['BUTTON', 'A'].includes(e.target.tagName) && state.step !== 'estimate') {
       e.preventDefault();
       goNext();
     }
   });
 
-  /* Boot */
-  clampRoomsToBhk();
   render();
 })();

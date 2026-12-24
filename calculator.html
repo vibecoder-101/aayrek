@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Calculate Your Quote — AAYREK Interiors</title>
+  <title>Get a Quote — AAYREK Interiors</title>
   <meta
     name="description"
     content="Estimate your home interior and modular wardrobe cost in Hyderabad & Machilipatnam with AAYREK Interiors. Select your BHK, rooms, package, and wardrobe specs in minutes."
@@ -18,12 +18,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
 
-  <link rel="stylesheet" href="styles/tokens.css?v=6" />
-  <link rel="stylesheet" href="styles/calculator-page.css?v=6" />
+  <link rel="stylesheet" href="styles/tokens.css?v=12" />
+  <link rel="stylesheet" href="styles/calculator-page.css?v=12" />
 </head>
 <body>
   <a href="#calcStage" class="skip-link">Skip to calculator</a>
@@ -33,11 +33,10 @@
     <div class="cp-header__inner">
       <a href="index.html" class="cp-brand" aria-label="Back to AAYREK Interiors Home">
         <span class="cp-brand__word">AAYREK</span>
-        <span class="cp-brand__tag">Quote Studio</span>
+        <span class="cp-brand__tag">Get a quote</span>
       </a>
 
       <div class="cp-header__right">
-        <span class="cp-stage-pill" id="cpStageBadge">Part 1 · Home Interiors</span>
         <a href="index.html" class="cp-exit">← Home</a>
       </div>
     </div>
@@ -46,7 +45,7 @@
     </div>
   </header>
 
-  <!-- Context-Aware Stepper Rail (Switches smoothly between Stage 1 & Stage 2) -->
+  <!-- Progress steps -->
   <nav class="cp-stepper" id="cpStepper" aria-label="Calculation progress"></nav>
 
   <!-- Main Clean Single-Focus Stage -->
@@ -60,25 +59,18 @@
       <button type="button" class="cp-back" id="cpBack">← Back</button>
 
       <div class="cp-context" id="cpContext" aria-live="polite">
-        <span class="cp-context__label" id="cpContextLabel">2 BHK (Small)</span>
-        <span class="cp-context__sub" id="cpContextSub">Up to 2 beds · 2 baths · 1 kitchen</span>
+        <span class="cp-context__label" id="cpContextLabel"></span>
+        <span class="cp-context__sub" id="cpContextSub"></span>
       </div>
 
       <button type="button" class="cp-next" id="cpNext">Next →</button>
     </div>
   </footer>
 
-  <!-- Stage Transition Curtain (Home Interiors -> Wardrobes) -->
-  <div class="cp-transition-veil" id="cpTransitionVeil" aria-hidden="true">
-    <div class="cp-transition-veil__inner">
-      <p class="cp-veil-kicker">Part 2 Unlocked</p>
-      <p class="cp-veil-title">Modular Wardrobe Configuration</p>
-      <p class="cp-veil-sub" id="cpVeilSub">Tailoring wardrobe specs to your selected bedrooms</p>
-    </div>
-  </div>
-
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js" defer></script>
-  <script src="scripts/data.js?v=5" defer></script>
-  <script src="scripts/calculator.js?v=7" defer></script>
+  <script src="scripts/data.js?v=12" defer></script>
+  <script src="scripts/leads.js?v=12" defer></script>
+  <script src="scripts/quote-pdf.js?v=12" defer></script>
+  <script src="scripts/calculator.js?v=12" defer></script>
 </body>
 </html>
