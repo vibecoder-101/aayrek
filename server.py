@@ -170,7 +170,7 @@ def parse_estimated_value(record: dict) -> float:
     home_rooms = float(record.get("homeRoomsCost") or record.get("home_rooms_cost") or 0)
     kitchen = float(record.get("kitchenCost") or record.get("kitchen_cost") or 0)
     wardrobe = float(record.get("wardrobeCost") or record.get("wardrobe_cost") or 0)
-    total = home_rooms + kitchen + wardrobe
+    total = home_rooms + kitchen + wardrobe + float(record.get("ceilingCost") or 0)
     if total > 0:
         return round(total, 2)
 
@@ -208,6 +208,10 @@ def detect_image_extension(data: bytes, filename: str = "") -> str | None:
     if ext in (".jpg", ".jpeg", ".png", ".webp") and len(data) > 100:
         return ".jpg" if ext == ".jpeg" else ext
     return None
+
+
+# The three quotes a customer can make in the calculator
+QUOTE_PARTS = {"kitchen": "Kitchen", "wardrobe": "Wardrobe", "ceiling": "False Ceiling"}
 
 
 def clean_specs(raw) -> list[list[str]]:
@@ -745,6 +749,7 @@ class AayrekHandler(SimpleHTTPRequestHandler):
             home_rooms_cost = number_in(body.get("homeRoomsCost"), 10_000_000_000)
             kitchen_cost = number_in(body.get("kitchenCost"), 10_000_000_000)
             wardrobe_cost = number_in(body.get("wardrobeCost"), 10_000_000_000)
+            number_in(body.get("ceilingCost"), 10_000_000_000)  # part of the estimated value; shown to the admin in specs
             wardrobe_count = int(number_in(body.get("wardrobeCount"), 1_000))
         except (TypeError, ValueError):
             return self.send_json({"error": "Costs, area and counts must be sensible numbers."}, status=400)
@@ -757,6 +762,7 @@ class AayrekHandler(SimpleHTTPRequestHandler):
         core_label = str(body.get("coreLabel") or "").strip()
         specs_json = json.dumps(clean_specs(body.get("specs")), ensure_ascii=False)
         submitted = body.get("submitted") is True
+        quoted_part = QUOTE_PARTS.get(str(body.get("part") or ""))
         notes = str(body.get("notes") or body.get("note") or "").strip()
         if source == "commission_brief":
             timeline = str(body.get("timeline") or "").strip()
@@ -764,6 +770,8 @@ class AayrekHandler(SimpleHTTPRequestHandler):
             extra = " · ".join(x for x in [f"Timeline: {timeline}" if timeline else "", f"Via: {channel}" if channel else ""] if x)
             if extra:
                 notes = f"{extra}\n{notes}".strip() if notes else extra
+
+        summary = " · ".join(x for x in [bhk_label or "Inquiry", package_name, estimate_range] if x)
 
         # Smart priority suggestion based on estimated value / stage
         priority = "High" if (submitted or stage == "COMPLETE" or estimated_value >= 1_500_000) else "Medium"
@@ -798,11 +806,6 @@ class AayrekHandler(SimpleHTTPRequestHandler):
                         ),
                     )
                     lead_id = existing["id"]
-                    if existing["stage"] != stage and stage == "COMPLETE":
-                        conn.execute(
-                            "INSERT INTO lead_activities (lead_id, action, detail, created_at) VALUES (?, ?, ?, ?)",
-                            (lead_id, "Wardrobes Added", f"{wardrobe_count} wardrobe(s) added to the quote. Range: {estimate_range}", now),
-                        )
                 else:
                     cur = conn.execute(
                         """
@@ -844,7 +847,7 @@ class AayrekHandler(SimpleHTTPRequestHandler):
                     label = {"commission_brief": "Website Enquiry", "furniture": "Custom Furniture page", "kitchen_wardrobe": "Kitchen & Wardrobe page"}.get(source, "Quote Calculator")
                     conn.execute(
                         "INSERT INTO lead_activities (lead_id, action, detail, created_at) VALUES (?, ?, ?, ?)",
-                        (lead_id, "Lead Captured", f"New lead saved from {label} ({bhk_label or 'Inquiry'} · {estimate_range or 'TBD'})", now),
+                        (lead_id, "Lead Captured", f"New lead saved from {label} ({summary})", now),
                     )
 
                 # The customer pressed "Send my details" (as opposed to the automatic save)
@@ -858,8 +861,8 @@ class AayrekHandler(SimpleHTTPRequestHandler):
                         "INSERT INTO lead_activities (lead_id, action, detail, created_at) VALUES (?, ?, ?, ?)",
                         (
                             lead_id,
-                            "Details Sent by Customer" if first_time else "Customer Sent Updated Details",
-                            f"{bhk_label or 'Inquiry'} · {estimate_range or 'TBD'}",
+                            "Details Sent by Customer" if first_time else f"{quoted_part} Quote Made" if quoted_part else "Customer Sent Updated Details",
+                            summary,
                             now,
                         ),
                     )

@@ -47,7 +47,7 @@
 
   const statusClass = (s) => `status-badge--${String(s || 'New').replace(/\s+/g, '-')}`;
   const stageLabel = (s) => {
-    if (s === 'COMPLETE') return 'Home + Wardrobe';
+    if (s === 'COMPLETE') return 'Home + Quote';
     if (s === 'HOME_ONLY') return 'Home Only';
     if (s === 'BRIEF') return 'Contact Form';
     if (s === 'FURNITURE') return 'Custom Furniture';
@@ -434,6 +434,16 @@
         ? `<div class="rooms-chips">${roomsEntries.map(([k, v]) => `<span class="room-chip">${esc(k)}: ${v}</span>`).join('')}</div>`
         : '';
 
+      /* Calculator choices are saved as "Kitchen: Layout", "Wardrobe: Laminate look", "False ceiling: Rooms";
+         older leads have no such heading, and their choices belong to the wardrobe (or to the home) */
+      const PART = /^(Kitchen|Wardrobe|False ceiling): /;
+      const specsOf = (part) => l.specs.filter(([label]) => label.startsWith(`${part}: `)).map(([label, value]) => [label.replace(PART, ''), value]);
+      const otherSpecs = l.specs.filter(([label]) => !PART.test(label));
+      const specRows = (specs) => specs.map(([label, value]) => spec(label, value)).join('');
+      const kitchenSpecs = specsOf('Kitchen');
+      const ceilingSpecs = specsOf('False ceiling');
+      const section = (title, rows) => `<div class="d-section"><h3>${title}</h3><div class="d-spec-grid">${rows}</div></div>`;
+
       const spec = (label, value) => `<div class="d-spec"><span>${esc(label)}</span><strong>${esc(value)}</strong></div>`;
 
       qs('#drawerBody').innerHTML = `
@@ -448,7 +458,7 @@
         <div class="d-estimate-box">
           <div>
             <span>Indicative Estimate</span>
-            <strong>${esc(l.estimate_range || 'To Be Discussed')}</strong>
+            <strong>${esc(l.estimate_range || (l.source === 'calculator' ? 'No quote made yet' : 'To Be Discussed'))}</strong>
           </div>
           <div style="text-align:right;">
             <span>Package Tier</span>
@@ -488,29 +498,31 @@
             ${spec('Home / project', `${l.bhk_label || '—'}${l.size_sqft ? ` (~${l.size_sqft} sq.ft)` : ''}`)}
             ${spec('City / area', l.city || '—')}
             ${l.source === 'calculator' ? spec('WhatsApp updates', l.whatsapp_opt_in ? 'Yes' : 'No') : ''}
-            ${l.wardrobe_count > 0 ? '' : l.specs.map(([label, value]) => spec(label, value)).join('')}
+            ${l.wardrobe_count > 0 ? '' : specRows(otherSpecs)}
             ${l.home_rooms_cost ? spec('Rooms cost', formatINR(l.home_rooms_cost)) : ''}
-            ${l.kitchen_cost ? spec('Modular kitchen cost', formatINR(l.kitchen_cost)) : ''}
+            ${l.kitchen_cost && !kitchenSpecs.length ? spec('Modular kitchen cost', formatINR(l.kitchen_cost)) : ''}
           </div>
           ${roomsHtml}
         </div>
 
+        ${kitchenSpecs.length ? section('Kitchen', specRows([...kitchenSpecs, ['Cost', formatINR(l.kitchen_cost)]])) : ''}
         ${
           l.wardrobe_count > 0
-            ? `
-        <div class="d-section">
-          <h3>Wardrobes</h3>
-          <div class="d-spec-grid">
-            ${spec('Quantity and height', `${l.wardrobe_count} × ${l.wardrobe_height}`)}
-            ${spec('Doors', l.wardrobe_type)}
-            ${spec('Finish', l.finish_label)}
-            ${spec('Board', l.core_label)}
-            ${l.specs.map(([label, value]) => spec(label, value)).join('')}
-            ${spec('Wardrobe cost', formatINR(l.wardrobe_cost))}
-          </div>
-        </div>`
+            ? section(
+                'Wardrobes',
+                specRows([
+                  ['Quantity and height', `${l.wardrobe_count} × ${l.wardrobe_height}`],
+                  ['Doors', l.wardrobe_type],
+                  ['Finish', l.finish_label],
+                  ...otherSpecs,
+                  ...specsOf('Wardrobe'),
+                  ['Board', l.core_label],
+                  ['Cost', formatINR(l.wardrobe_cost)],
+                ])
+              )
             : ''
         }
+        ${ceilingSpecs.length ? section('False ceiling', specRows(ceilingSpecs)) : ''}
 
         <div class="d-section" ${l.notes ? '' : 'hidden'}>
           ${l.notes ? `<div class="d-spec" style="margin-top:0.7rem;"><span>Client Notes</span><strong style="font-weight:500;">${esc(l.notes)}</strong></div>` : ''}

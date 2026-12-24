@@ -21,7 +21,9 @@ window.AAYREK_DATA = {
     { image: 'assets/images/hero/living-room.webp', alt: 'Minimal living room with a long grey sofa and full-height windows', title: 'Living room', meta: 'Design inspiration' },
   ],
 
-  /* The three packages. roomFactor scales the room rates in calculator.roomDefs. */
+  /* The three packages. kitchenFactor scales the kitchen rate in calculator.kitchen.
+     "options" is what the quote shows for that package; the ids are in calculator.finishes,
+     coreMaterials and ceilingDesigns. Anything written next to an id replaces the usual text. */
   packages: [
     {
       id: 'aadi',
@@ -29,7 +31,7 @@ window.AAYREK_DATA = {
       name: 'AADI',
       subtitle: 'Practical modern interiors built for everyday clarity',
       priceMark: '₹₹',
-      roomFactor: 0.85,
+      kitchenFactor: 0.85,
       image: 'assets/images/after-finished.webp',
       alt: 'Simple living room with a wall-mounted TV unit, pale walls and a corner sofa',
       idealFor: '1 BHK & 2 BHK apartments, rental-ready or value-smart homes',
@@ -42,6 +44,13 @@ window.AAYREK_DATA = {
         'Basic false ceiling, TV unit & lighting coordination',
       ],
       details: 'Affordable pricing · Smart designs · Essential accessories',
+      options: {
+        finishes: [
+          { id: 'laminate', label: 'Standard laminate', proTip: 'Hard-wearing and easy to clean, in a matte or suede look.', looks: ['Matte', 'Suede'] },
+        ],
+        boards: { kitchen: ['bwr'], wardrobe: ['mdf', 'bwr'] },
+        ceilings: ['plain'],
+      },
     },
     {
       id: 'aarav',
@@ -49,7 +58,7 @@ window.AAYREK_DATA = {
       name: 'AARAV',
       subtitle: 'Elevated finishes and custom detailing tailored to your home',
       priceMark: '₹₹₹',
-      roomFactor: 1.18,
+      kitchenFactor: 1.18,
       image: 'assets/images/project-bedroom.webp',
       alt: 'Bedroom with a fluted walnut feature wall, brass pendant lights and full-height curtains',
       idealFor: '2 BHK & 3 BHK family homes seeking refined everyday luxury',
@@ -62,6 +71,11 @@ window.AAYREK_DATA = {
         'Fluted feature walls, cove lighting & custom curtains / blinds',
       ],
       details: 'Balanced pricing · Elevated designs · Wide European accessories',
+      options: {
+        finishes: [{ id: 'laminate' }, { id: 'acrylic' }, { id: 'paint' }],
+        boards: { kitchen: ['hdhmr', 'bwp'], wardrobe: ['hdhmr', 'bwp'] },
+        ceilings: ['plain', 'cove', 'tray'],
+      },
     },
     {
       id: 'anant',
@@ -69,7 +83,7 @@ window.AAYREK_DATA = {
       name: 'ANANT',
       subtitle: 'Bespoke interior architecture and white-glove turnkey build',
       priceMark: '₹₹₹₹',
-      roomFactor: 1.68,
+      kitchenFactor: 1.68,
       image: 'assets/images/project-villa.webp',
       alt: 'Villa living room with a slatted timber ceiling, stone floor and doors open to a garden',
       idealFor: '3 BHK+, penthouses & independent villas in Hyderabad & Machilipatnam',
@@ -82,6 +96,11 @@ window.AAYREK_DATA = {
         'Full custom furniture (sofa, beds, dining), invisible grills & wallpaper',
       ],
       details: 'Bespoke investment · Architectural craft · Complete turnkey curation',
+      options: {
+        finishes: [{ id: 'veneer' }, { id: 'paint' }],
+        boards: { kitchen: ['bwp', 'hdhmr'], wardrobe: ['bwp', 'hdhmr'] },
+        ceilings: ['tray', 'profile', 'wood'],
+      },
     },
   ],
 
@@ -137,71 +156,162 @@ window.AAYREK_DATA = {
     },
   ],
 
-  /* Livspace-Inspired Quote & Wardrobe Calculator Matrix */
+  /* Quote calculator (scripts/calculator.js) */
   calculator: {
-    /* Homes with this many bedrooms or more must include wardrobes in the quote */
+    /* Homes with this many bedrooms or more need a wardrobe quote before the total is shown */
     wardrobesRequiredFrom: 3,
 
+    /* "sqft" is the area used when a home has no small/large choice. A villa's area is typed in by the
+       customer; 3,000 sq ft is only used to work out room sizes when they leave it empty. */
     bhkTypes: [
       {
         id: '1bhk',
         label: '1 BHK',
-        defaultSqft: 550,
+        sqft: 550,
         rooms: { living: 1, kitchen: 1, bedroom: 1, bathroom: 1, dining: 0 },
-        sizes: null,
       },
       {
         id: '2bhk',
         label: '2 BHK',
-        defaultSqft: 800,
         rooms: { living: 1, kitchen: 1, bedroom: 2, bathroom: 2, dining: 1 },
         sizes: [
-          { id: 'small', label: 'Small', sub: 'Below 800 sq ft', sqft: 740 },
-          { id: 'large', label: 'Large', sub: 'Above 800 sq ft', sqft: 1020 },
+          { id: 'small', label: 'Small', sqft: 650 },
+          { id: 'large', label: 'Large', sqft: 900 },
         ],
       },
       {
         id: '3bhk',
         label: '3 BHK',
-        defaultSqft: 1250,
         rooms: { living: 1, kitchen: 1, bedroom: 3, bathroom: 3, dining: 1 },
         sizes: [
-          { id: 'small', label: 'Small', sub: 'Below 1,200 sq ft', sqft: 1120 },
-          { id: 'large', label: 'Large', sub: 'Above 1,200 sq ft', sqft: 1550 },
+          { id: 'small', label: 'Small', sqft: 1050 },
+          { id: 'large', label: 'Large', sqft: 1500 },
         ],
       },
       {
         id: '4bhk',
         label: '4 BHK',
-        defaultSqft: 1950,
         rooms: { living: 2, kitchen: 1, bedroom: 4, bathroom: 4, dining: 1 },
         sizes: [
-          { id: 'small', label: 'Small', sub: 'Below 1,800 sq ft', sqft: 1680 },
-          { id: 'large', label: 'Large', sub: 'Above 1,800 sq ft', sqft: 2350 },
+          { id: 'small', label: 'Small', sqft: 1250 },
+          { id: 'large', label: 'Large', sqft: 1800 },
         ],
       },
       {
         id: 'villa',
         label: 'Villa',
-        defaultSqft: 3000,
+        sqft: 3000,
+        asksArea: true,
         rooms: { living: 2, kitchen: 1, bedroom: 5, bathroom: 5, dining: 1 },
         maxBedrooms: 8,
-        sizes: null,
       },
     ],
 
+    /* "share" is how big a room is compared with the others; it splits the home's area into rooms */
     roomDefs: [
-      { id: 'living', label: 'Living Room', note: 'TV unit, paneling, false ceiling & seating layout', baseRate: 135000 },
-      { id: 'kitchen', label: 'Kitchen', note: 'Modular base, wall units, hardware & utility', baseRate: 210000 },
-      { id: 'bedroom', label: 'Bedroom', note: 'Headboard paneling, side tables, study & ceiling', baseRate: 110000 },
-      { id: 'bathroom', label: 'Bathroom', note: 'Vanity storage, mirror cabinet & dry/wet partition', baseRate: 52000 },
-      { id: 'dining', label: 'Dining', note: 'Crockery credenza, accent wall & pendant framing', baseRate: 78000 },
+      { id: 'living', label: 'Living Room', note: 'TV unit, paneling & seating layout', share: 2.2 },
+      { id: 'kitchen', label: 'Kitchen', note: 'Modular base, wall units, hardware & utility', share: 1 },
+      { id: 'bedroom', label: 'Bedroom', note: 'Headboard paneling, side tables & study', share: 1.4 },
+      { id: 'bathroom', label: 'Bathroom', note: 'Vanity storage, mirror cabinet & dry/wet partition', share: 0.5 },
+      { id: 'dining', label: 'Dining', note: 'Crockery credenza, accent wall & pendant framing', share: 1 },
+    ],
+
+    /* The three quotes on the "Know your quote" screen */
+    parts: [
+      {
+        id: 'kitchen',
+        title: 'Kitchen',
+        text: 'Choose your layout, measurements and finish.',
+        image: 'assets/images/hero/kitchen-1600.webp',
+        alt: 'White kitchen with a marble island and bar stools',
+      },
+      {
+        id: 'wardrobe',
+        title: 'Wardrobe',
+        text: 'Choose the size, doors, finish and board.',
+        image: 'assets/images/project-wardrobe.webp',
+        alt: 'Walk-in wardrobe with smoked glass doors and lit shelves',
+      },
+      {
+        id: 'ceiling',
+        title: 'False ceiling',
+        text: 'Choose the rooms and the ceiling design.',
+        image: 'assets/images/ceilings/cove.webp',
+        alt: 'White false ceiling with a soft strip of light along the window',
+      },
+    ],
+
+    /* Kitchen price = running feet of counter x ratePerFt x the package's kitchenFactor.
+       The rate keeps a standard 14 ft L-shaped kitchen at the price the site showed before.
+       "sides" are the standard lengths in feet, which the customer can change. */
+    kitchen: {
+      ratePerFt: 15000,
+      rateToConfirm: true,
+      minFt: 3,
+      maxFt: 20,
+      layouts: [
+        { id: 'l', label: 'L-shaped', note: 'Two walls, open to the room', sides: [6, 8] },
+        { id: 'straight', label: 'Straight', note: 'One wall, for compact homes', sides: [10] },
+        { id: 'u', label: 'U-shaped', note: 'Three walls, the most storage', sides: [6, 8, 6] },
+        { id: 'parallel', label: 'Parallel', note: 'Two facing counters', sides: [8, 8] },
+      ],
+    },
+
+    /* False ceiling price = ceiling area x ratePerSqft. The client has not given ceiling rates yet:
+       these follow published market rates in India, so confirm every one before relying on them. */
+    ceilingRooms: ['living', 'bedroom', 'dining', 'kitchen'],
+    ceilingDesigns: [
+      {
+        id: 'plain',
+        label: 'Plain gypsum',
+        ratePerSqft: 145,
+        rateToConfirm: true,
+        image: 'assets/images/ceilings/plain.webp',
+        alt: 'Living room with a flat white ceiling',
+        desc: 'A flat, clean ceiling that hides wiring and takes simple spotlights.',
+      },
+      {
+        id: 'cove',
+        label: 'Cove lighting',
+        ratePerSqft: 185,
+        rateToConfirm: true,
+        image: 'assets/images/ceilings/cove.webp',
+        alt: 'White false ceiling with a soft strip of light along the window',
+        desc: 'Hidden lights along the edge give the room a soft glow.',
+      },
+      {
+        id: 'tray',
+        label: 'Layered (tray)',
+        ratePerSqft: 210,
+        rateToConfirm: true,
+        image: 'assets/images/ceilings/tray.webp',
+        alt: 'Raised, softly lit ceiling panel above a wardrobe',
+        desc: 'A raised centre with light around it makes the room feel taller.',
+      },
+      {
+        id: 'profile',
+        label: 'Profile lights',
+        ratePerSqft: 240,
+        rateToConfirm: true,
+        image: 'assets/images/ceilings/profile.webp',
+        alt: 'White ceiling with slim black lines of light',
+        desc: 'Slim lines of light set into the ceiling for a sharp, modern look.',
+      },
+      {
+        id: 'wood',
+        label: 'Wood finish',
+        ratePerSqft: 950,
+        rateToConfirm: true,
+        image: 'assets/images/ceilings/wood.webp',
+        alt: 'Slatted timber ceiling with a warm light around its edge',
+        desc: 'Real wood veneer panels with warm light around the edge.',
+      },
     ],
 
     wardrobeHeights: [
       { id: '4ft', label: '4 ft', note: 'Low / Kids storage', widthSqft: 24 },
       { id: '6ft', label: '6 ft', note: 'Compact bedroom height', widthSqft: 36 },
-      { id: '7ft', label: '7 ft', note: 'Standard full height', widthSqft: 44, standard: true },
+      { id: '7ft', label: '7 ft', note: 'Full height', widthSqft: 44, standard: true },
       { id: '9ft', label: '9 ft', note: 'Floor-to-ceiling with loft', widthSqft: 58 },
     ],
 
@@ -226,10 +336,10 @@ window.AAYREK_DATA = {
       },
     ],
 
-    /* Finishes, core boards and extras below follow the client's reference document (sections 5.1–5.4).
+    /* Finishes and core boards below follow the client's reference document (sections 5.1–5.4).
        The document lists no prices. Rows marked "rateToConfirm" reuse the rate of the closest
        option already on the site until the client supplies the real one. */
-    wardrobeFinishes: [
+    finishes: [
       {
         id: 'laminate',
         label: 'Laminate',
@@ -320,6 +430,7 @@ window.AAYREK_DATA = {
         alt: 'A piece of dense wood-fibre board',
         desc: 'A dense, moisture-resistant engineered board.',
         proTip: 'Good for tall 7 ft and 9 ft wardrobes',
+        kitchenTip: 'Dense and smooth, good for kitchen shutters',
         multiplier: 1.14,
       },
       {
@@ -330,6 +441,7 @@ window.AAYREK_DATA = {
         alt: 'Corner of a smooth plywood sheet showing its layers',
         desc: 'Water-resistant plywood for cabinets and general furniture.',
         proTip: 'More protection from moisture',
+        kitchenTip: 'The usual plywood for kitchen cabinets',
         multiplier: 1.28,
         rateToConfirm: true,
       },
@@ -341,18 +453,9 @@ window.AAYREK_DATA = {
         alt: 'Thick plywood joint with many thin layers',
         desc: 'Plywood made for wet areas and humid places.',
         proTip: 'Best near bathrooms and coastal homes',
+        kitchenTip: 'Best under the sink and in wet areas',
         multiplier: 1.28,
       },
-    ],
-
-    /* Optional choices: noted on the lead, not priced in the estimate */
-    wardrobeHandles: ['Profile handle', 'G-profile handle', 'Concealed handle', 'Knob'],
-    wardrobeAccessories: [
-      { id: 'trouser', label: 'Trouser pull-out', desc: 'A sliding rack that keeps trousers crease-free' },
-      { id: 'tie', label: 'Tie rack', desc: 'Neat storage for ties and belts' },
-      { id: 'lift', label: 'Hanger lift', desc: 'Brings high hanging clothes down to you' },
-      { id: 'cabinet-lock', label: 'Cabinet lock', desc: 'A simple key lock' },
-      { id: 'digital-lock', label: 'Digital lock', desc: 'Keyless locking for valuables' },
     ],
 
     cityMultiplier: {

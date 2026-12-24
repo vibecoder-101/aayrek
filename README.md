@@ -15,7 +15,12 @@ Editorial interior design and turnkey execution website built for **AAYREK Inter
 - **Home (`index.html`):** hero photos, services, packages, materials, how it works, about, and a four-question contact form.
 - **Materials (`materials.html`):** boards, laminates, premium finishes, hardware, glass, and furnishing, from the client's reference document. Edit `materialGuide` and `brandsWeWorkWith` in `scripts/data.js`.
 - **Custom furniture (`furniture.html`):** all six items, or one item with `?item=sofa` (`bed`, `curtain`, `blinds`, `invisible-grill`, `wallpaper`). Each item page has a photo, the materials used and a short contact form. Edit `furniture` in `scripts/data.js`.
-- **Get a quote (`calculator.html`):** home, rooms, package, wardrobes, contact details, then the estimate. Wardrobes are required from 3 BHK upwards (`wardrobesRequiredFrom` in `scripts/data.js`) and optional for 1 and 2 BHK. The estimate can be downloaded as a PDF (`scripts/quote-pdf.js`).
+- **Get a quote (`calculator.html`):** home, rooms, package, then contact details, which must be sent before **Know your quote** opens. That page has three short flows:
+  - **Kitchen:** layout, measurements, finish, board.
+  - **Wardrobe:** number and height, doors, finish, board.
+  - **False ceiling:** rooms, design.
+
+  Each package shows only its own finishes, boards and ceilings; edit `options` under `packages` in `scripts/data.js`. A step with only one choice is left out. From 3 BHK upwards the total appears only once the wardrobe quote is made (`wardrobesRequiredFrom`). The quote can be downloaded as a PDF (`scripts/quote-pdf.js`).
 - **About (`about.html`)**
 - **Modular kitchen & wardrobe (`kitchen-wardrobe.html`):** layouts, materials and a contact form. Edit `scripts/kitchen-wardrobe.js`.
 
@@ -28,14 +33,17 @@ Page changes and calculator steps are animated by the browser itself (`styles/tr
 On the home page, the custom furniture line moves with the scroll (`scripts/furniture-stage.js`). In the six steps, a drawn designer walks in and explains each one (`scripts/journey-guide.js`); what she says is `says` in `journeySteps` in `scripts/data.js`. Visitors who prefer reduced motion see the plain furniture grid and a still figure.
 
 ### Rates to confirm
-The client's document lists no prices. In `scripts/data.js`, items marked `rateToConfirm` (veneer, MR plywood, BWR plywood) reuse the rate of the closest existing option.
+The client's document lists no prices. In `scripts/data.js`, items marked `rateToConfirm` are:
+- Veneer, MR plywood and BWR plywood: they reuse the rate of the closest existing option.
+- Kitchen (`kitchen.ratePerFt`): set so that a standard 14 ft L-shaped kitchen costs what the site showed before.
+- False ceilings (`ceilingDesigns`): based on published market rates in India. Decide with the client whether they include GST.
 
 It also gives no material details for curtains, blinds, invisible grills and wallpaper. Those items are marked `toConfirm` in `furniture` and list common options.
 
 ### How leads are saved
-`scripts/leads.js` posts to `POST /api/leads`. In the calculator, **See my estimate** sends the lead first, and the estimate appears only after the server confirms it is saved. If the customer changes their answers, the same lead is updated. The contact form and the furniture pages save leads the same way.
+`scripts/leads.js` posts to `POST /api/leads`. In the calculator, **Send my details** saves the lead with the home, rooms and package. Each finished quote (kitchen, wardrobe, false ceiling) then updates the same lead, and its price appears only after the server confirms it is saved. The contact form and the furniture pages save leads the same way.
 
-If a lead cannot be saved, the customer **does not see an estimate**; they are told the details were not sent and are offered WhatsApp.
+If a lead cannot be saved, the customer **does not see a price**; they are told the details were not sent and are offered WhatsApp.
 
 ## Local Preview & Admin Backend
 ```bash
@@ -52,8 +60,8 @@ With `DATABASE_URL` in `.env` (see `.env.example`) leads are saved in Supabase. 
 
 ### Backend & Admin Panel Features (`server.py` + `admin/`)
 - **Sidebar Admin Console:** Clean Midnight Navy & Brushed Brass interface built around **Dashboard**, **Leads**, **Homepage Slides**, and **Settings**.
-- **Lead Capture (`POST /api/leads`):** Saves quotes with wardrobes (`COMPLETE`), quotes without (`HOME_ONLY`), contact form enquiries (`BRIEF`) and custom furniture enquiries (`FURNITURE`). Leads can be filtered by type.
-- **Lead Management:** Search, filter by status/source/city, sort by value or follow-up date, open the full **Lead Dossier Drawer** (complete room/package/wardrobe breakdown, activity timeline, internal notes, priority, follow-up date), one-click WhatsApp/Call/Email actions, manual lead entry, and Excel-ready CSV export.
+- **Lead Capture (`POST /api/leads`):** Saves customers who made at least one quote (`COMPLETE`), customers who only sent their home and package (`HOME_ONLY`), contact form enquiries (`BRIEF`) and custom furniture enquiries (`FURNITURE`). Leads can be filtered by type.
+- **Lead Management:** Search, filter by status/source/city, sort by value or follow-up date, open the full **Lead Dossier Drawer** (home, kitchen, wardrobe and false ceiling choices, activity timeline, internal notes, priority, follow-up date), one-click WhatsApp/Call/Email actions, manual lead entry, and Excel-ready CSV export.
 - **Daily Homepage Slide Uploads:** Upload high-quality JPG, PNG, WebP, or AVIF photos directly to the rotating homepage hero banner (stored in Supabase, or in `uploads/hero/` when running on SQLite), preview immediately, reorder, hide/show, edit metadata, or delete.
 - **Settings:** `HOST`, `PORT`, `ADMIN_USER` and `ADMIN_PASSWORD` can be set in `.env`.
 

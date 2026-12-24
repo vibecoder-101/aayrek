@@ -37,9 +37,8 @@
 
   /* The built-in PDF fonts have no rupee sign or long dash */
   const plain = (text) => String(text).replace(/₹/g, 'Rs. ').replace(/[–—]/g, '-').replace(/[‘’]/g, "'").replace(/[“”]/g, '"');
-  const rupees = (amount) => `Rs. ${Math.round(amount).toLocaleString('en-IN')}`;
 
-  function build(rec, { rooms, wardrobes }) {
+  function build(rec, { home, rooms }) {
     const brand = window.AAYREK_DATA.brand;
     const doc = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4' });
     let y = 0;
@@ -122,24 +121,13 @@
     row('City', rec.city);
 
     heading('Your choices');
-    row('Home', `${rec.bhkLabel}, about ${rec.sizeSqft.toLocaleString('en-IN')} sq ft`);
+    row('Home', home);
     row('Rooms', rooms);
     row('Package', rec.packageName);
-    if (rec.wardrobeCount > 0) {
-      row('Wardrobes', String(rec.wardrobeCount));
-      row('Height', rec.wardrobeHeight);
-      row('Doors', rec.wardrobeType);
-      row('Outside finish', rec.finishLabel);
-      row('Board inside', rec.coreLabel);
-      rec.specs.forEach(([label, value]) => row(label, value));
-    } else {
-      row('Wardrobes', 'None');
-    }
+    rec.parts.forEach((part) => row(part.title, part.text));
 
     heading('Estimate');
-    price(`Rooms (Living ${rec.rooms.living}, Bed ${rec.rooms.bedroom}, Bath ${rec.rooms.bathroom}, Dining ${rec.rooms.dining})`, rupees(rec.homeRoomsCost));
-    price(`Modular kitchen (${rec.rooms.kitchen})`, rupees(rec.kitchenCost));
-    if (rec.wardrobeCount > 0) price(wardrobes, rupees(rec.wardrobeCost));
+    rec.parts.forEach((part) => price(part.title, part.range));
 
     doc.setFillColor(247, 243, 235);
     doc.rect(LEFT, y - 3, RIGHT - LEFT, 15, 'F');
@@ -150,8 +138,7 @@
     y += 19;
 
     style(9, SLATE);
-    const extras = rec.specs.some(([label]) => label !== rec.looksTitle) ? ' Handles and accessories are not included; we price them in your final quote.' : '';
-    doc.text(doc.splitTextToSize(`This is an estimate, not a final price. We confirm the final price after a site visit.${extras}`, RIGHT - LEFT), LEFT, y);
+    doc.text('This is an estimate, not a final price. We confirm the final price after a site visit.', LEFT, y);
 
     /* Bottom contact line */
     y = 279;
