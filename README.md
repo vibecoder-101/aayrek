@@ -36,7 +36,11 @@ On the home page, the custom furniture line moves with the scroll (`scripts/furn
 
 Open **Admin → Pricing & quotes** or `/admin/pricing.html`. Save publishes rates for new calculator sessions. Existing sessions retain a single price list while the customer adds categories. The calculator requires the pricing API and offers a retry if it cannot load rates.
 
-Use **Customize sample** to choose dimensions, hardware and finishes or enter zero to omit a category. The preview uses the selected layout’s default wall lengths. Sample selections stay local. Reset defaults publishes the original rates across all categories.
+Use **Edit project** to choose dimensions, hardware and finishes or enter zero to omit a category. The preview uses the selected layout’s default wall lengths. Sample selections stay local. **Download sample PDF** exports the current preview, including unsaved edits, without creating a lead. **Restore defaults** prepares a draft across all categories. **Save rates** publishes it.
+
+Enter adjustments as percentages. For example, a kitchen package adjustment of 20 adds 20% to the base rate. A city adjustment of -4 reduces each category by 4%. Use positive distances for the lower and upper limits, such as 8 below and 10 above. The API retains its existing multiplier format.
+
+Run `python tests/verify_pricing_e2e.py` for rate calculations and API coverage. The optional `python tests/verify_quote_pdf.py` test requires Playwright with Chromium and PyMuPDF. It uses a temporary SQLite database, downloads a draft and customer PDF and checks their amounts against the calculator and lead. The browser loads the bundled jsPDF library only when exporting.
 
 The public calculator and admin preview use `scripts/quote-math.js`. Each category gets the city adjustment, discount and GST, then rounds to rupees. The lead value adds those amounts and the design fee including GST. The customer range uses the low and high factors and rounds each category separately before adding the same fee once. New calculator submissions store the quoted ranges in the lead details. Earlier records keep their original data.
 

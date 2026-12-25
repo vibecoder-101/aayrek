@@ -393,10 +393,10 @@
   function buildRecord(quotes) {
     state.quoteId = state.quoteId || LEADS.newRef('AAY');
     const cityMul = Number(C.cityMultiplier[state.city] || 1);
-    const { discountPct, gstPct } = PRICING_RULES;
     const items = C.parts.filter(p => quotes[p.id]).map(p => ({ ...quotes[p.id], id: p.id, title: p.title }));
-    const { parts, fee, totalLow, totalHigh } = quoteMath.calculate(items, PRICING_RULES, cityMul);
-    parts.forEach(p => { p.range = `${formatINR(p.rangeLow)} – ${formatINR(p.rangeHigh)}`; });
+    const result = quoteMath.calculate(items, PRICING_RULES, cityMul);
+    const estimate = quoteMath.estimate(result, PRICING_RULES, cityMul);
+    const { parts, designFee: fee, discountPct, gstPct } = estimate;
     const cost = (id) => (parts.find((p) => p.id === id) || { cost: 0 }).cost;
     const pkg = getPkg();
     const bedSpec = state.rooms.bedroom > 0 ? [['Home: Bedrooms', bedroomSummary()]] : [];
@@ -420,13 +420,7 @@
       kitchenCost: cost('kitchen'),
       wardrobeCost: cost('wardrobe'),
       ceilingCost: cost('ceiling'),
-      designFee: fee,
-      discountPct,
-      gstPct,
-      estimateLow: parts.length ? totalLow : 0,
-      estimateHigh: parts.length ? totalHigh : 0,
-      estimateRange: parts.length ? `${formatINR(totalLow)} – ${formatINR(totalHigh)}` : '',
-      parts,
+      ...estimate,
       /* Shown in the admin panel under the heading before the colon */
       specs: [
         ...bedSpec,

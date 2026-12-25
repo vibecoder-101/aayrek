@@ -1,12 +1,12 @@
 /* ==========================================================================
    AAYREK INTERIORS — "Download as PDF" on the estimate screen
-   Builds a one-page A4 summary of the quote. The PDF library loads only when the button is pressed.
+   Builds a paginated A4 summary of the quote. The PDF library loads only when the button is pressed.
    ========================================================================== */
 (function () {
   'use strict';
 
   const LIBRARY = {
-    src: 'https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js',
+    src: '/scripts/vendor/jspdf-4.2.1.umd.min.js',
     integrity: 'sha384-qovJwSBbRDPP5cEjCp8S0UP66wrvnjaa60XMOGzTNanrThcrGfXfnZkvgY8N1KT3',
   };
   const NAVY = [11, 31, 59];
@@ -74,89 +74,103 @@
       doc.addImage(canvas.toDataURL('image/png'), 'PNG', x, top - 52 * scale, width, canvas.height * scale);
     };
 
-    const heading = (text) => {
-      y += 9;
+    const header = () => {
+      doc.setFillColor(...NAVY);
+      doc.rect(0, 0, PAGE, 29, 'F');
+      style(18, [247, 243, 235], 'bold');
+      doc.text('AAYREK', LEFT, 17, { charSpace: 1.4 });
+      style(12, [255, 255, 255], 'bold');
+      doc.text(rec.sample ? 'Sample estimate' : 'Your interior estimate', RIGHT, 13, { align: 'right' });
+      style(9, GOLD);
+      doc.text(plain(`${rec.quoteId}   /   ${rec.dateLabel}`), RIGHT, 20, { align: 'right' });
+      y = 36;
+    };
+    const ensureSpace = height => {
+      if (y + height <= 270) return;
+      doc.addPage();
+      header();
+    };
+    const heading = text => {
+      ensureSpace(21);
+      y += 5;
       style(12, NAVY, 'bold');
       doc.text(text, LEFT, y);
       y += 3;
       line(GOLD);
-      y += 6.5;
+      y += 6;
     };
     const row = (label, value) => {
       if (!value) return;
+      style(10, INK);
+      const lines = doc.splitTextToSize(plain(value), RIGHT - LEFT - 42);
+      ensureSpace(Math.min(210, lines.length * 4.8));
       style(10, SLATE);
       doc.text(plain(label), LEFT, y);
-      style(10, INK);
-      const lines = doc.splitTextToSize(plain(value), RIGHT - LEFT - 48);
-      lines.forEach((part, i) => write(part, LEFT + 48, y + i * 4.8));
-      y += lines.length * 4.8 + 1.8;
+      for (const part of lines) {
+        ensureSpace(5);
+        style(10, INK);
+        write(part, LEFT + 42, y);
+        y += 4.8;
+      }
+      y += 1.5;
     };
-    const price = (label, amount) => {
-      style(10, INK);
-      const lines = doc.splitTextToSize(plain(label), 122);
-      doc.text(lines, LEFT, y);
-      doc.text(plain(amount), RIGHT, y, { align: 'right' });
-      y += (lines.length - 1) * 4.8 + 3;
-      line();
-      y += 6;
-    };
-
-    /* Top band */
-    doc.setFillColor(...NAVY);
-    doc.rect(0, 0, PAGE, 34, 'F');
-    style(19, [247, 243, 235], 'bold');
-    doc.text('AAYREK', LEFT, 17, { charSpace: 1.6 });
-    style(9.5, GOLD);
-    doc.text('Interiors', LEFT, 24);
-    style(12, [247, 243, 235], 'bold');
-    doc.text('Your interior estimate', RIGHT, 16, { align: 'right' });
-    style(9.5, [214, 208, 196]);
-    doc.text(`${rec.quoteId}  |  ${plain(rec.dateLabel)}`, RIGHT, 23, { align: 'right' });
-    y = 37;
-
-    heading('Your details');
+    header();
+    heading(rec.sample ? 'Project preview' : 'Project details');
     row('Name', rec.name);
     row('Phone', rec.phone);
     row('Email', rec.email);
     row('City', rec.city);
+    row('Package', rec.packageName);
 
-    heading('Your choices');
+    // Use the exact endpoints shown on screen, including the fee once on each side.
+    const amount = n => plain(window.AAYREK_QUOTE.money(n));
+    const prices = (title, low, high) => {
+      doc.text(title, LEFT + 3, y);
+      doc.text(low, 134, y, {align: 'right'});
+      doc.text(high, RIGHT - 3, y, {align: 'right'});
+      y += 9;
+    };
+    heading('Estimated prices');
+    style(9, SLATE, 'bold');
+    prices('Work', 'Low', 'High');
+    style(10, INK);
+    rec.parts.forEach(part => prices(part.title, amount(part.rangeLow), amount(part.rangeHigh)));
+    if (rec.designFee) prices('Design fee', amount(rec.designFee), amount(rec.designFee));
+    doc.setFillColor(...NAVY);
+    doc.rect(LEFT, y - 5, RIGHT - LEFT, 12, 'F');
+    style(10, [255,255,255], 'bold');
+    y += 2;
+    prices('Total', amount(rec.estimateLow), amount(rec.estimateHigh));
+    style(9, SLATE);
+    const cityPct = Number(((rec.cityFactor - 1) * 100).toFixed(2));
+    const adjustments = [
+      cityPct ? `City adjustment ${cityPct > 0 ? '+' : ''}${cityPct}%` : '',
+      rec.discountPct ? `${rec.discountPct}% discount on work` : '',
+      rec.gstPct ? `${rec.gstPct}% GST included` : 'No GST added',
+      rec.designFee ? 'Design fee included once' : '',
+    ].filter(Boolean);
+    const notes = doc.splitTextToSize(adjustments.join('   |   '), RIGHT - LEFT);
+    doc.text(notes, LEFT, y);
+    y += notes.length * 4.8;
+    doc.text(rec.sample ? 'For review only. This sample does not publish prices or create a lead.'
+      : 'We confirm the final price after a site visit.', LEFT, y);
+    y += 4;
+    heading('Project scope');
     row('Home', home);
     row('Rooms', rooms);
-    row('Package', rec.packageName);
-    rec.parts.forEach((part) => row(part.title, part.text));
+    rec.parts.forEach(part => row(part.title, part.text));
 
-    heading('Estimate');
-    rec.parts.forEach((part) => price(part.title, part.range));
-    if (rec.designFee > 0) {
-      price('Design / handling fee', `Rs. ${Math.round(rec.designFee).toLocaleString('en-IN')}`);
+    const pages = doc.getNumberOfPages();
+    for (let page = 1; page <= pages; page++) {
+      doc.setPage(page);
+      y = 277;
+      line(GOLD);
+      style(9, INK);
+      doc.text(`${brand.phoneDisplay}   |   ${brand.email}`, LEFT, 283);
+      style(8, SLATE);
+      doc.text(brand.address, LEFT, 288);
+      doc.text(`${page} / ${pages}`, RIGHT, 285, {align: 'right'});
     }
-
-    doc.setFillColor(247, 243, 235);
-    doc.rect(LEFT, y - 3, RIGHT - LEFT, 15, 'F');
-    style(11, NAVY, 'bold');
-    doc.text('Estimated total', LEFT + 5, y + 6);
-    style(14, NAVY, 'bold');
-    doc.text(plain(rec.estimateRange), RIGHT - 5, y + 6.4, { align: 'right' });
-    y += 19;
-
-    const adjustments = [
-      rec.discountPct > 0 ? `Includes ${rec.discountPct}% discount` : '',
-      rec.gstPct > 0 ? `Includes ${rec.gstPct}% GST` : '',
-    ].filter(Boolean);
-    style(9, SLATE);
-    if (adjustments.length) {
-      doc.text(plain(adjustments.join('  |  ')), LEFT, y);
-      y += 5;
-    }
-    doc.text('This is an estimate, not a final price. We confirm the final price after a site visit.', LEFT, y);
-
-    /* Bottom contact line */
-    y = 279;
-    line(GOLD);
-    style(9, INK);
-    doc.text(`${brand.phoneDisplay}   |   ${brand.email}`, LEFT, 285);
-    doc.text(brand.address, RIGHT, 285, { align: 'right' });
 
     doc.setProperties({ title: `AAYREK Interiors estimate ${rec.quoteId}`, author: brand.name });
     return doc;

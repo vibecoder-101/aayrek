@@ -2,6 +2,20 @@
 (function () {
   'use strict';
 
+  const money = n => '₹' + Math.round(n).toLocaleString('en-IN');
+  const range = (low, high) => `${money(low)} – ${money(high)}`;
+
+  // Keep the issued amounts together. Neither PDF export nor sharing fetches fresh rates.
+  function estimate(result, rules, cityFactor) {
+    const { parts, fee, totalLow, totalHigh } = result;
+    return {
+      parts: parts.map(part => ({ ...part, range: range(part.rangeLow, part.rangeHigh) })),
+      designFee: fee, discountPct: rules.discountPct, gstPct: rules.gstPct, cityFactor,
+      estimateLow: totalLow, estimateHigh: totalHigh,
+      estimateRange: parts.length ? range(totalLow, totalHigh) : '',
+    };
+  }
+
   function calculate(items, rules, cityFactor) {
     const discount = 1 - rules.discountPct / 100;
     const tax = 1 + rules.gstPct / 100;
@@ -25,6 +39,6 @@
     wardrobe: (count, area, width, rate, door, board, hardware) =>
       count * (area * (width / 6) * rate * door * board + hardware),
     ceiling: (area, rate) => area * rate,
-    money: n => '₹' + Math.round(n).toLocaleString('en-IN'),
+    money, estimate, range,
   };
 })();
