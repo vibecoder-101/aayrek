@@ -17,10 +17,13 @@
       kitchenFeet = k.layoutSides.l.reduce((a,b) => a + b, 0), ceilingArea = 500,
       wardrobeHeightId = '7ft', wardrobeWidthId = '6ft', wardrobeDoorId = 'sliding',
       wardrobeFinishId = 'laminate', wardrobeBoardId = 'hdhmr', ceilingDesignId = 'cove' } = spec;
-    const extras = (rates, ids = []) => ids.reduce((sum, id) => sum + rates[id], 0);
+    const extras = (rates, hw = {}) => {
+      if (Array.isArray(hw)) return hw.reduce((sum, id) => sum + Number(rates[id] || 0), 0);
+      return Object.entries(hw).reduce((sum, [id, qty]) => sum + Number(rates[id] || 0) * Math.max(0, Number(qty || 0)), 0);
+    };
     const items = [];
     if (kitchenCount) items.push({ id: 'kitchen', cost: math.kitchen(kitchenCount, kitchenFeet,
-      k.ratePerFt, k.packageFactors[pkgId], extras(k.hardwarePrices, spec.kitchenHwIds)) });
+      k.ratePerFt, k.packageFactors[pkgId], extras(k.hardwarePrices, spec.kitchenHw || spec.kitchenHwIds)) });
     if (wardrobeCount) items.push({ id: 'wardrobe', cost: math.wardrobe(wardrobeCount,
       w.heightSqft[wardrobeHeightId], w.widthFt[wardrobeWidthId], w.finishRates[wardrobeFinishId],
       w.doorMultipliers[wardrobeDoorId], w.boardMultipliers[wardrobeBoardId],
@@ -37,7 +40,7 @@
     const tabs = { totals: 'Quote settings', kitchen: 'Kitchen', wardrobe: 'Wardrobe', ceiling: 'False ceiling' };
     const sample = { pkgId: 'aarav', city: 'Hyderabad', layout: 'l', kitchenCount: 1, wardrobeCount: 2,
       wardrobeHeightId: '7ft', wardrobeWidthId: '6ft', wardrobeDoorId: 'sliding', ceilingArea: 500,
-      ceilingDesignId: 'cove', kitchenHwIds: [], wardrobeHwIds: [] };
+      ceilingDesignId: 'cove', kitchenHw: {} };
     const find = selector => container.querySelector(selector);
     const byId = (list, id) => list.find(item => item.id === id);
     const labels = list => Object.fromEntries(list.map(item => [item.id, item.label || item.name]));
@@ -59,7 +62,7 @@
     function rates(path, names, unit, min, max, step) {
       return Object.keys(get(p, path)).map(id => field(path + '.' + id, names[id] || id, unit, min, max, step)).join('');
     }
-    const hardware = part => group('Optional hardware', 'Added once per selected item on each ' + part + '. Enter 0 for no extra charge.',
+    const hardware = part => group('Kitchen hardware (per unit)', 'Multiplied by the quantity each customer picks per kitchen. Enter 0 for no extra charge.',
       rates(part + '.hardwarePrices', labels(c.hardwareOptions), '₹', 0, 500000));
     const limits = (part, max) => field(part + '.minFt', 'Minimum side', 'ft', 1, 40) + field(part + '.maxFt', 'Maximum side', 'ft', 1, max);
     function editor() {
@@ -82,10 +85,10 @@
             field('kitchen.layoutSides.' + l.id + '.' + i, l.label + ' · side ' + 'ABC'[i], 'ft', 1, 60)).join('')).join(''));
       if (tab === 'wardrobe') return group('Finish rates', 'Multiply the billable area by the finish rate, then apply the door and board factors.',
         rates('wardrobe.finishRates', labels(c.finishes), '₹/ft²', 0, 100000)) +
-        group('Doors &amp; boards', 'Both factors apply before hardware. A factor of 1 keeps the price unchanged.',
+        group('Doors &amp; boards', 'Both factors apply. A factor of 1 keeps the price unchanged.',
           rates('wardrobe.doorMultipliers', labels(c.wardrobeTypes), '×', .1, 10, .0001) +
           rates('wardrobe.boardMultipliers', labels(c.coreMaterials), '×', .1, 10, .0001)) +
-        hardware(tab) + group('Area by height', 'Billable area for a 6 ft wide wardrobe. Other widths scale this area proportionally.',
+        group('Area by height', 'Billable area for a 6 ft wide wardrobe. Other widths scale this area proportionally.',
           rates('wardrobe.heightSqft', labels(c.wardrobeHeights), 'ft²', 1, 500, .0001)) +
         group('Width options', 'Customers see these widths in the calculator.',
           rates('wardrobe.widthFt', Object.fromEntries(c.wardrobeWidths.map(w => [w.id, w.note])), 'ft', 1, 30, .0001));
@@ -105,8 +108,8 @@
       const count = (key, title, max) => `<label>${title}<input type="number" min="0" max="${max}" required data-sample="${key}" value="${sample[key]}"></label>`;
       const finish = select('wardrobeFinishId', 'Finish', labels(pkg.finishes.map(f => byId(c.finishes, f.id))));
       const boards = pkg.boards.wardrobe.filter(id => byId(c.finishes, sample.wardrobeFinishId).allowedCores.includes(id));
-      const extras = (key, title) => `<fieldset><legend>${title}</legend>${c.hardwareOptions.map(h =>
-        `<label><input type="checkbox" data-extra="${key}" value="${h.id}" ${sample[key].includes(h.id) ? 'checked' : ''}>${h.label}</label>`).join('')}</fieldset>`;
+      const extras = `<fieldset><legend>Kitchen hardware quantities</legend>${c.hardwareOptions.map(h =>
+        `<label>${h.label}<input type="number" min="0" max="20" step="1" data-hw-qty="${h.id}" value="${sample.kitchenHw[h.id] || 0}"></label>`).join('')}</fieldset>`;
       return `<div class="pr-options">
         ${count('kitchenCount', 'Kitchens', 20)}${select('layout', 'Layout', labels(c.kitchen.layouts))}
         ${count('wardrobeCount', 'Wardrobes', 100)}${select('wardrobeDoorId', 'Doors', labels(c.wardrobeTypes))}
@@ -114,7 +117,7 @@
         ${select('wardrobeWidthId', 'Width', Object.fromEntries(Object.entries(p.wardrobe.widthFt).map(([id,n]) => [id,n + ' ft'])))}
         ${finish}${select('wardrobeBoardId', 'Board', labels(boards.map(id => byId(c.coreMaterials, id))))}
         ${count('ceilingArea', 'Ceiling (ft²)', 100000)}${select('ceilingDesignId', 'Design', labels(pkg.ceilings.map(id => byId(c.ceilingDesigns, id))))}
-        ${extras('kitchenHwIds', 'Kitchen hardware')}${extras('wardrobeHwIds', 'Wardrobe hardware')}
+        ${extras}
       </div>`;
     }
 
@@ -255,6 +258,10 @@
     }
     container.addEventListener('input', ({target}) => {
       if (target.dataset.prPath) edit(target);
+      if (target.dataset.hwQty) {
+        if (target.validity.valid) sample.kitchenHw[target.dataset.hwQty] = Math.max(0, Math.round(target.valueAsNumber || 0));
+        preview();
+      }
       if (target.type === 'number' && target.dataset.sample) {
         if (target.validity.valid) sample[target.dataset.sample] = target.valueAsNumber;
         preview();

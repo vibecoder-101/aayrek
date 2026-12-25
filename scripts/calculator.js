@@ -133,8 +133,8 @@
     city: 'Hyderabad',
 
     /* Choices in the three flows. They count only once the flow is finished (see "quotes"). */
-    kitchen: { layoutId: 'l', sides: [...C.kitchen.layouts[0].sides], finishId: '', look: '', boardId: '', hardware: [] },
-    wardrobe: { count: 2, widthId: '6ft', heightId: '7ft', typeId: 'sliding', finishId: '', look: '', boardId: '', hardware: [] },
+    kitchen: { layoutId: 'l', sides: [...C.kitchen.layouts[0].sides], finishId: '', look: '', boardId: '', hardware: {} },
+    wardrobe: { count: 2, widthId: '6ft', heightId: '7ft', typeId: 'sliding', finishId: '', look: '', boardId: '' },
     ceiling: { selectedRooms: [], dims: {}, designId: '' },
 
     quotes: {}, // finished flows: { kitchen: { cost, rows, text, ... } }
@@ -177,7 +177,10 @@
       .filter((r) => rooms[r.id] > 0)
       .map((r) => (r.id === 'bedroom' && bTypes.length ? `${r.label} ${rooms[r.id]} (${bTypes.join(', ')})` : `${r.label} ${rooms[r.id]}`))
       .join(', ');
-  const hardwareLabels = (ids = []) => ids.map((id) => byId(C.hardwareOptions, id).label);
+  const hardwareEntries = (hwMap = {}) =>
+    C.hardwareOptions
+      .map((opt) => ({ opt, qty: Math.max(0, Math.round(Number(hwMap[opt.id] || 0))) }))
+      .filter((entry) => entry.qty > 0);
   const whatsAppLink = (text) => `https://wa.me/${D.brand.phoneRaw}?text=${encodeURIComponent(text)}`;
 
   /* ---- Home ---- */
@@ -274,8 +277,8 @@
   function resetChoices() {
     syncBedroomTypes();
     const first = getFinishes()[0].id;
-    Object.assign(state.kitchen, { finishId: first, look: '', boardId: '', hardware: [] });
-    Object.assign(state.wardrobe, { count: state.rooms.bedroom, widthId: '6ft', finishId: first, look: '', boardId: '', hardware: [] });
+    Object.assign(state.kitchen, { finishId: first, look: '', boardId: '', hardware: {} });
+    Object.assign(state.wardrobe, { count: state.rooms.bedroom, widthId: '6ft', finishId: first, look: '', boardId: '' });
     const list = getCeilingRoomList();
     const usual = list.filter((r) => r.type !== 'kitchen');
     const dims = Object.fromEntries(list.map((r) => [r.key, defaultRoomDims(r.type)]));
@@ -297,13 +300,13 @@
         const board = getBoard('kitchen');
         const feet = sum(sides);
         const count = state.rooms.kitchen;
-        const hwItems = hardware.map((id) => {
-          const opt = byId(C.hardwareOptions, id);
-          const price = Number(PRICING_RULES.kitchenHardware[id] || 0);
-          return price > 0 ? `${opt.label} (+${formatINR(price)})` : opt.label;
+        const picked = hardwareEntries(hardware);
+        const hwItems = picked.map(({ opt, qty }) => {
+          const unit = Number(PRICING_RULES.kitchenHardware[opt.id] || 0);
+          return unit > 0 ? `${opt.label} × ${qty} (+${formatINR(unit * qty)})` : `${opt.label} × ${qty}`;
         });
         const hw = hwItems.join(', ');
-        const hwCost = sum(hardware.map((id) => Number(PRICING_RULES.kitchenHardware[id] || 0)));
+        const hwCost = sum(picked.map(({ opt, qty }) => Number(PRICING_RULES.kitchenHardware[opt.id] || 0) * qty));
         const size = sides.length > 1 ? `${sides.map((ft, i) => `${SIDE_NAMES[i]} ${ft} ft`).join(', ')} (${feet} ft in total)` : `${feet} ft`;
         return {
           cost: quoteMath.kitchen(count, feet, C.kitchen.ratePerFt, getPkg().kitchenFactor, hwCost),
@@ -323,35 +326,26 @@
     wardrobe: {
       applies: () => state.rooms.bedroom > 0,
       quote() {
-        const { count, look, hardware } = state.wardrobe;
+        const { count, look } = state.wardrobe;
         const width = byId(C.wardrobeWidths, state.wardrobe.widthId);
         const height = byId(C.wardrobeHeights, state.wardrobe.heightId);
         const type = byId(C.wardrobeTypes, state.wardrobe.typeId);
         const finish = getFinish('wardrobe');
         const board = getBoard('wardrobe');
-        const hwItems = hardware.map((id) => {
-          const opt = byId(C.hardwareOptions, id);
-          const price = Number(PRICING_RULES.wardrobeHardware[id] || 0);
-          return price > 0 ? `${opt.label} (+${formatINR(price)})` : opt.label;
-        });
-        const hw = hwItems.join(', ');
-        const hwCost = sum(hardware.map((id) => Number(PRICING_RULES.wardrobeHardware[id] || 0)));
         return {
-          cost: quoteMath.wardrobe(count, height.widthSqft, width.ft, finish.ratePerSqft, type.multiplier, board.multiplier, hwCost),
+          cost: quoteMath.wardrobe(count, height.widthSqft, width.ft, finish.ratePerSqft, type.multiplier, board.multiplier, 0),
           rows: [
             ['Wardrobes', `${count}, each ${width.label} wide × ${height.label} tall`],
             ['Doors', type.label],
             ['Finish', finish.label],
             [finish.looksTitle, look],
             ['Board', board.label],
-            ['Hardware', hw || 'To decide later'],
           ].filter(([, value]) => value),
-          text: `${plural(count, 'wardrobe')}, ${width.label} wide × ${height.label} tall, ${type.label.toLowerCase()} doors. ${finish.label}${look ? ` (${look})` : ''} on ${board.label}.${hw ? ` Hardware: ${hw}.` : ''}`,
+          text: `${plural(count, 'wardrobe')}, ${width.label} wide × ${height.label} tall, ${type.label.toLowerCase()} doors. ${finish.label}${look ? ` (${look})` : ''} on ${board.label}.`,
           /* The other wardrobe choices have their own fields on the lead */
           specs: [
             ['Width', width.label],
             ...(look ? [[finish.looksTitle, look]] : []),
-            ...(hw ? [['Hardware', hw]] : []),
           ],
           lead: {
             wardrobeCount: count,
@@ -491,13 +485,12 @@
     { id: 'kitchen-size', flow: 'kitchen', label: 'Measurements', view: measureView },
     { id: 'kitchen-finish', flow: 'kitchen', label: 'Finish', view: () => finishView('kitchen'), wide: true },
     { id: 'kitchen-board', flow: 'kitchen', label: 'Board', view: () => boardView('kitchen'), wide: true, when: () => getBoards('kitchen').length > 1 },
-    { id: 'kitchen-hardware', flow: 'kitchen', label: 'Hardware', view: () => hardwareView('kitchen'), wide: true },
+    { id: 'kitchen-hardware', flow: 'kitchen', label: 'Hardware', view: hardwareView, wide: true },
 
     { id: 'wardrobe-size', flow: 'wardrobe', label: 'Size', view: wardrobeSizeView },
     { id: 'wardrobe-doors', flow: 'wardrobe', label: 'Doors', view: doorsView, wide: true },
     { id: 'wardrobe-finish', flow: 'wardrobe', label: 'Finish', view: () => finishView('wardrobe'), wide: true },
     { id: 'wardrobe-board', flow: 'wardrobe', label: 'Board', view: () => boardView('wardrobe'), wide: true, when: () => getBoards('wardrobe').length > 1 },
-    { id: 'wardrobe-hardware', flow: 'wardrobe', label: 'Hardware', view: () => hardwareView('wardrobe'), wide: true },
 
     { id: 'ceiling-rooms', flow: 'ceiling', label: 'Rooms', view: ceilingRoomsView },
     { id: 'ceiling-size', flow: 'ceiling', label: 'Measurements', view: ceilingSizeView, wide: true },
@@ -1110,35 +1103,44 @@
       </p>`;
   }
 
-  /* ---- Hardware details, shared by kitchen and wardrobe ---- */
-  function hardwareView(part) {
-    const selected = state[part].hardware || [];
-    const place = part === 'kitchen' ? 'kitchen' : 'wardrobe';
-    const priceMap = part === 'kitchen' ? PRICING_RULES.kitchenHardware : PRICING_RULES.wardrobeHardware;
-    const pickedLabels = hardwareLabels(selected);
+  /* ---- Hardware details with quantities, for the kitchen quote ---- */
+  function hardwareView() {
+    const hwMap = state.kitchen.hardware || {};
+    const priceMap = PRICING_RULES.kitchenHardware;
+    const picked = hardwareEntries(hwMap);
+    const totalHwCost = sum(picked.map(({ opt, qty }) => Number(priceMap[opt.id] || 0) * qty));
+    const summaryText = picked.map(({ opt, qty }) => `${opt.label} × ${qty}`).join(', ');
     return `
       ${kicker()}
-      <h1 class="cp-title">Choose your hardware details</h1>
-      <p class="cp-sub">Select the fittings you would like in your ${place}. You can pick more than one, or skip and decide later.</p>
+      <h1 class="cp-title">Choose your kitchen hardware</h1>
+      <p class="cp-sub">Use − and + to set how many of each fitting you need per kitchen. Leave at 0 if you want to skip or decide later.</p>
       <div class="cp-hw-grid">
         ${C.hardwareOptions
           .map((hw) => {
-            const on = selected.includes(hw.id);
+            const qty = Math.max(0, Math.round(Number(hwMap[hw.id] || 0)));
             const hwPrice = Number(priceMap[hw.id] || 0);
             return `
-            <button type="button" class="cp-hw-card ${on ? 'is-selected' : ''}" data-hardware="${hw.id}" aria-pressed="${on}">
-              <span class="cp-hw-check" aria-hidden="true">${on ? '✓' : ''}</span>
-              <span class="cp-hw-copy">
+            <div class="cp-hw-card cp-hw-card--qty ${qty > 0 ? 'is-selected' : ''}">
+              <div class="cp-hw-copy">
                 <strong>${hw.label}${hwPrice > 0 ? ` <em class="cp-hw-price">+${formatINR(hwPrice)} each</em>` : ''}</strong>
                 <span>${hw.note}</span>
-              </span>
-            </button>`;
+              </div>
+              <div class="cp-counter cp-hw-counter">
+                <button type="button" data-hwqty="${hw.id}" data-delta="-1" aria-label="Fewer ${hw.label}" ${qty <= 0 ? 'disabled' : ''}>−</button>
+                <output data-count="${hw.id}" aria-live="polite">${qty}</output>
+                <button type="button" data-hwqty="${hw.id}" data-delta="1" aria-label="More ${hw.label}" ${qty >= 20 ? 'disabled' : ''}>+</button>
+              </div>
+            </div>`;
           })
           .join('')}
       </div>
       <div class="cp-hw-foot">
-        <p class="cp-hw-summary">${pickedLabels.length ? `Selected: <strong>${pickedLabels.join(', ')}</strong>` : 'No hardware selected yet — our team will guide you during the design visit.'}</p>
-        ${pickedLabels.length ? `<button type="button" class="cp-text-link" data-hardware-clear="1">Clear selection</button>` : ''}
+        <p class="cp-hw-summary">${
+          picked.length
+            ? `Selected: <strong>${summaryText}</strong>${totalHwCost > 0 ? ` (${formatINR(totalHwCost)} per kitchen)` : ''}`
+            : 'No hardware selected yet — our team will guide you during the design visit.'
+        }</p>
+        ${picked.length ? `<button type="button" class="cp-text-link" data-hardware-clear="1">Clear all</button>` : ''}
       </div>`;
   }
 
@@ -1346,11 +1348,12 @@
     },
     look: (look) => (flowOf().look = look),
     board: (id) => (flowOf().boardId = id),
-    hardware(id) {
-      const list = flowOf().hardware || [];
-      flowOf().hardware = list.includes(id) ? list.filter((x) => x !== id) : [...list, id];
+    hwqty(id, delta) {
+      const next = clamp(Math.round(Number(state.kitchen.hardware[id] || 0)) + delta, 0, 20);
+      if (next > 0) state.kitchen.hardware[id] = next;
+      else delete state.kitchen.hardware[id];
     },
-    hardwareClear: () => (flowOf().hardware = []),
+    hardwareClear: () => (state.kitchen.hardware = {}),
     wardrobes: (_, delta) => (state.wardrobe.count = clamp(state.wardrobe.count + delta, 1, state.rooms.bedroom)),
     width: (id) => (state.wardrobe.widthId = id),
     height: (id) => (state.wardrobe.heightId = id),

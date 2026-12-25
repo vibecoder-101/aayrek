@@ -55,7 +55,11 @@ def reference_quote(p: dict, spec: dict) -> dict:
     pkg = spec["pkgId"]
     city = spec["city"]
 
-    k_hw = sum(p["kitchen"]["hardwarePrices"][hid] for hid in spec["kitchenHwIds"])
+    k_hw_map = spec.get("kitchenHw")
+    if isinstance(k_hw_map, dict):
+        k_hw = sum(p["kitchen"]["hardwarePrices"][hid] * max(0, int(qty)) for hid, qty in k_hw_map.items())
+    else:
+        k_hw = sum(p["kitchen"]["hardwarePrices"][hid] for hid in spec.get("kitchenHwIds", []))
     k_base = spec["kitchenCount"] * (spec["kitchenFeet"] * p["kitchen"]["ratePerFt"] * p["kitchen"]["packageFactors"][pkg] + k_hw)
 
     w_hw = sum(p["wardrobe"]["hardwarePrices"][hid] for hid in spec["wardrobeHwIds"])
@@ -154,6 +158,7 @@ def check_js_math_scenarios(custom_pricing: dict) -> list[tuple[dict, dict]]:
         {"name": "Custom Rates + 10% Discount + Fee + 18% GST (Hyd)", "pricing": custom_pricing, "pkgId": "aarav", "city": "Hyderabad", "kitchenCount": 1, "kitchenFeet": 16, "kitchenHwIds": ["tandem", "bottle-shutter"], "wardrobeCount": 3, "wardrobeHeightId": "7ft", "wardrobeWidthId": "8ft", "wardrobeFinishId": "acrylic", "wardrobeDoorId": "sliding", "wardrobeBoardId": "bwp", "wardrobeHwIds": ["spice-rack", "wicker-basket"], "ceilingArea": 740, "ceilingDesignId": "profile"},
         {"name": "Custom Rates + Guntur + Straight Kitchen + Swing", "pricing": custom_pricing, "pkgId": "aadi", "city": "Guntur", "kitchenCount": 1, "kitchenFeet": 12, "kitchenHwIds": ["spice-rack"], "wardrobeCount": 2, "wardrobeHeightId": "4ft", "wardrobeWidthId": "6ft", "wardrobeFinishId": "paint", "wardrobeDoorId": "swing", "wardrobeBoardId": "mr", "wardrobeHwIds": ["bottle-shutter"], "ceilingArea": 360, "ceilingDesignId": "tray"},
         {"name": "Custom Rates + Other City + Zero Ceiling", "pricing": custom_pricing, "pkgId": "anant", "city": "Other", "kitchenCount": 1, "kitchenFeet": 20, "kitchenHwIds": ["tandem"], "wardrobeCount": 3, "wardrobeHeightId": "9ft", "wardrobeWidthId": "10ft", "wardrobeFinishId": "veneer", "wardrobeDoorId": "sliding", "wardrobeBoardId": "hdhmr", "wardrobeHwIds": ["tandem"], "ceilingArea": 0, "ceilingDesignId": "wood"},
+        {"name": "Kitchen Hardware Quantities (tandem 6, spice 3, wicker 2, rolling 1)", "pricing": custom_pricing, "pkgId": "aarav", "city": "Hyderabad", "kitchenCount": 1, "kitchenFeet": 14, "kitchenHw": {"tandem": 6, "spice-rack": 3, "wicker-basket": 2, "bottle-shutter": 1}, "kitchenHwIds": [], "wardrobeCount": 2, "wardrobeHeightId": "7ft", "wardrobeWidthId": "6ft", "wardrobeFinishId": "laminate", "wardrobeDoorId": "sliding", "wardrobeBoardId": "hdhmr", "wardrobeHwIds": [], "ceilingArea": 400, "ceilingDesignId": "cove"},
     ]
 
     # Expand across every city & finish & ceiling combo for exhaustive coverage

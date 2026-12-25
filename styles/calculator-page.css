@@ -991,6 +991,10 @@ button.cp-step-node.is-done:hover .cp-step-text {
   transition: background-color var(--t-fast) ease, border-color var(--t-fast) ease, color var(--t-fast) ease;
 }
 .cp-hw-card.is-selected .cp-hw-check { background-color: var(--navy); border-color: var(--navy); color: var(--gold); }
+.cp-hw-card--qty { align-items: center; justify-content: space-between; gap: 1rem; }
+.cp-hw-counter { gap: 0.55rem; }
+.cp-hw-counter button { width: 34px; height: 34px; }
+.cp-hw-counter output { min-width: 24px; }
 .cp-hw-copy { display: flex; flex-direction: column; gap: 0.2rem; }
 .cp-hw-copy strong { font-size: 0.98rem; font-weight: 600; color: var(--ink); }
 .cp-hw-price { font-style: normal; font-size: 0.8125rem; font-weight: 600; color: var(--gold-dark, #8b6a24); margin-left: 0.35rem; }

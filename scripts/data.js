@@ -228,7 +228,7 @@ window.AAYREK_DATA = {
       {
         id: 'wardrobe',
         title: 'Wardrobe',
-        text: 'Choose the size, doors, finish and hardware.',
+        text: 'Choose the size, doors, finish and board.',
         image: 'assets/images/project-wardrobe.webp',
         alt: 'Walk-in wardrobe with smoked glass doors and lit shelves',
       },
@@ -244,12 +244,13 @@ window.AAYREK_DATA = {
     /* Bedroom types the customer can assign when choosing rooms */
     bedroomTypes: ['Master bedroom', "Children's bedroom", 'Guest bedroom', "Parents' bedroom"],
 
-    /* Hardware details shared across Kitchen and Wardrobes */
+    /* Kitchen hardware options (quantities chosen in the Kitchen quote flow).
+       Note: 'bottle-shutter' key is kept for backward compatibility with saved pricing_config rows. */
     hardwareOptions: [
       { id: 'tandem', label: 'Tandem drawers', note: 'Smooth soft-close pull-out drawers for everyday storage' },
       { id: 'spice-rack', label: 'Spice rack', note: 'Slim pull-out rack to keep jars and spices organised' },
       { id: 'wicker-basket', label: 'Wicker basket', note: 'Ventilated woven basket for produce, linen or folded items' },
-      { id: 'bottle-shutter', label: 'Bottle shutter', note: 'Narrow pull-out unit with bottle holders and dividers' },
+      { id: 'bottle-shutter', label: 'Rolling shutter', note: 'Smooth roll-up shutter unit for appliances and countertop storage' },
     ],
 
     /* Kitchen price = running feet of counter x ratePerFt x the package's kitchenFactor.

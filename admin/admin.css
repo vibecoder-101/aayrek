@@ -1072,7 +1072,8 @@ textarea { resize: vertical; }
   cursor: pointer;
 }
 .pr-editor nav button:hover { background: #fff9; }
-.pr-editor nav [aria-pressed=true] { background: var(--navy); color: white; }
+.pr-editor nav button[aria-pressed=true],
+.pr-editor nav button[aria-pressed=true]:hover { background: var(--navy); color: white; }
 .pr-work h3 { margin: 0; font-size: 1rem; }
 .pr-work p { color: #566479; font-size: .81rem; line-height: 1.6; margin: .35rem 0 .95rem; }
 .pr-group { padding-bottom: .65rem; }
