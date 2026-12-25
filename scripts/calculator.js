@@ -332,9 +332,16 @@
     stepper.innerHTML = labels
       .map((label, i) => {
         const cls = i < index ? 'is-done' : i === index ? 'is-active' : '';
+        if (i < index) {
+          return `
+        <button type="button" class="cp-step-node ${cls}" data-step-jump="${steps[i].id}" aria-label="Go back to ${label}">
+          <span class="cp-step-dot">✓</span>
+          <span class="cp-step-text">${label}</span>
+        </button>`;
+        }
         return `
         <div class="cp-step-node ${cls}" ${i === index ? 'aria-current="step"' : ''}>
-          <span class="cp-step-dot">${i < index ? '✓' : i + 1}</span>
+          <span class="cp-step-dot">${i + 1}</span>
           <span class="cp-step-text">${label}</span>
         </div>`;
       })
@@ -352,6 +359,9 @@
     const place = getPlace();
     nextBtn.disabled = state.sending;
     backBtn.disabled = state.sending;
+    const isFirstInFlow = Boolean(place.flow) && place.index === 0;
+    const backLabel = isFirstInFlow ? '← Back to quotes' : '← Go back';
+    backBtn.textContent = backLabel;
     nextBtn.textContent = state.sending
       ? 'Sending…'
       : state.step === 'details'
@@ -386,7 +396,17 @@
   /* ---- Pieces shared by the screens ---- */
   function kicker() {
     const { flow, steps, index } = getPlace();
-    return `<p class="cp-kicker">${flow ? `${getPart(flow).title} quote · ` : ''}Step ${index + 1} of ${steps.length}</p>`;
+    const backBtnInline = flow
+      ? `<button type="button" class="cp-inline-back" data-do="back">${index === 0 ? '← Back to quotes' : '← Go back'}</button>`
+      : '';
+    if (flow) {
+      return `
+        <div class="cp-flow-bar">
+          ${backBtnInline}
+          <p class="cp-kicker">${getPart(flow).title} quote · Step ${index + 1} of ${steps.length}</p>
+        </div>`;
+    }
+    return `<p class="cp-kicker">Step ${index + 1} of ${steps.length}</p>`;
   }
 
   /* A row with one round button, e.g. a home type or a wardrobe height */
@@ -436,26 +456,123 @@
     return `<div class="cp-grid-${columns}">${cards.join('')}</div>`;
   };
 
-  /* Top-down drawing of a kitchen: with side letters, or with the fridge, sink and hob */
+  /* Top-down drawing of a kitchen: compact thumbnail for layout cards */
   const PLANS = {
     l: { sides: [[34, 42, 24, 46], [34, 18, 112, 24]], fridge: [46, 74], sink: [82, 30], hob: [126, 30] },
     straight: { sides: [[26, 38, 128, 24]], fridge: [40, 50], sink: [88, 50], hob: [134, 50] },
     u: { sides: [[34, 42, 24, 46], [34, 18, 112, 24], [122, 42, 24, 46]], fridge: [46, 74], sink: [90, 30], hob: [134, 66] },
     parallel: { sides: [[34, 16, 112, 24], [34, 62, 112, 24]], fridge: [48, 28], sink: [94, 28], hob: [90, 74] },
   };
-  function planDrawing(layout, withLetters) {
+  function planDrawing(layout) {
     const plan = PLANS[layout.id];
     const [fx, fy] = plan.fridge;
     const [sx, sy] = plan.sink;
     const [hx, hy] = plan.hob;
     const counters = plan.sides.map(([x, y, w, h]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" class="cp-plan__counter"/>`).join('');
-    const inside = withLetters
-      ? plan.sides.map(([x, y, w, h], i) => `<text x="${x + w / 2}" y="${y + h / 2}" class="cp-plan__letter">${SIDE_NAMES[i]}</text>`).join('')
-      : `<rect x="${fx - 8}" y="${fy - 8}" width="16" height="16" class="cp-plan__fridge"/>
-         <rect x="${sx - 10}" y="${sy - 6}" width="20" height="12" class="cp-plan__line"/><circle cx="${sx}" cy="${sy}" r="1.6" class="cp-plan__dot"/>
-         ${[[-4, -4], [4, -4], [-4, 4], [4, 4]].map(([dx, dy]) => `<circle cx="${hx + dx}" cy="${hy + dy}" r="2.8" class="cp-plan__line"/>`).join('')}`;
-    const label = withLetters ? `${layout.label} kitchen with its sides marked ${SIDE_NAMES.slice(0, layout.sides.length).join(', ')}` : `${layout.label} kitchen seen from above`;
-    return `<svg viewBox="0 0 180 104" class="cp-plan" role="img" aria-label="${label}">${counters}${inside}</svg>`;
+    const inside = `<rect x="${fx - 8}" y="${fy - 8}" width="16" height="16" class="cp-plan__fridge"/>
+       <rect x="${sx - 10}" y="${sy - 6}" width="20" height="12" class="cp-plan__line"/><circle cx="${sx}" cy="${sy}" r="1.6" class="cp-plan__dot"/>
+       ${[[-4, -4], [4, -4], [-4, 4], [4, 4]].map(([dx, dy]) => `<circle cx="${hx + dx}" cy="${hy + dy}" r="2.8" class="cp-plan__line"/>`).join('')}`;
+    return `<svg viewBox="0 0 180 104" class="cp-plan" role="img" aria-label="${layout.label} kitchen seen from above">${counters}${inside}</svg>`;
+  }
+
+  /* Detailed architectural plan for the Measurements screen (viewBox 0 0 260 168).
+     Shows all walls, fridge/sink/hob landmarks, side badges (A, B, C) and live feet dimensions. */
+  const MEASURE_PLANS = {
+    l: {
+      walls: ['M66 138 V40 H204'],
+      sides: [
+        { rect: [66, 70, 30, 68], badge: [81, 92], dim: { line: [54, 70, 54, 138], ticks: [[50, 70, 58, 70], [50, 138, 58, 138]], text: [28, 104], stacked: true }, hint: 'Left wall (fridge side)' },
+        { rect: [66, 40, 138, 30], badge: [146, 55], dim: { line: [66, 28, 204, 28], ticks: [[66, 24, 66, 32], [204, 24, 204, 32]], text: [135, 16], stacked: false }, hint: 'Back wall (sink & hob side)' },
+      ],
+      fridge: [81, 121],
+      sink: [114, 55],
+      hob: [180, 55],
+      floor: [148, 110],
+    },
+    straight: {
+      walls: ['M46 68 H214'],
+      sides: [
+        { rect: [46, 68, 168, 34], badge: [146, 85], dim: { line: [46, 54, 214, 54], ticks: [[46, 50, 46, 58], [214, 50, 214, 58]], text: [130, 41], stacked: false }, hint: 'Single wall' },
+      ],
+      fridge: [68, 85],
+      sink: [114, 85],
+      hob: [186, 85],
+      floor: [130, 130],
+    },
+    u: {
+      walls: ['M66 138 V40 H194 V138'],
+      sides: [
+        { rect: [66, 70, 30, 68], badge: [81, 92], dim: { line: [54, 70, 54, 138], ticks: [[50, 70, 58, 70], [50, 138, 58, 138]], text: [28, 104], stacked: true }, hint: 'Left wall (fridge side)' },
+        { rect: [66, 40, 128, 30], badge: [144, 55], dim: { line: [66, 28, 194, 28], ticks: [[66, 24, 66, 32], [194, 24, 194, 32]], text: [130, 16], stacked: false }, hint: 'Back wall (sink side)' },
+        { rect: [164, 70, 30, 68], badge: [179, 92], dim: { line: [206, 70, 206, 138], ticks: [[202, 70, 210, 70], [202, 138, 210, 138]], text: [232, 104], stacked: true }, hint: 'Right wall (hob side)' },
+      ],
+      fridge: [81, 121],
+      sink: [104, 55],
+      hob: [179, 121],
+      floor: [130, 110],
+    },
+    parallel: {
+      walls: ['M52 42 H208', 'M52 128 H208'],
+      sides: [
+        { rect: [52, 42, 156, 30], badge: [118, 57], dim: { line: [52, 29, 208, 29], ticks: [[52, 25, 52, 33], [208, 25, 208, 33]], text: [130, 17], stacked: false }, hint: 'Top wall (fridge & sink)' },
+        { rect: [52, 98, 156, 30], badge: [104, 113], dim: { line: [52, 141, 208, 141], ticks: [[52, 137, 52, 145], [208, 137, 208, 145]], text: [130, 155], stacked: false }, hint: 'Opposite wall (hob)' },
+      ],
+      fridge: [74, 57],
+      sink: [170, 57],
+      hob: [162, 113],
+      floor: [130, 85],
+    },
+  };
+
+  function measurePlanDrawing(layout, sides) {
+    const plan = MEASURE_PLANS[layout.id];
+    const [fx, fy] = plan.fridge;
+    const [sx, sy] = plan.sink;
+    const [hx, hy] = plan.hob;
+
+    const walls = plan.walls.map((d) => `<path d="${d}" class="cp-plan__wall"/>`).join('');
+    const counters = plan.sides
+      .map((s, i) => {
+        const [x, y, w, h] = s.rect;
+        return `<rect x="${x}" y="${y}" width="${w}" height="${h}" class="cp-plan__counter cp-plan__side" data-plan-side="${i}" role="button" tabindex="-1" aria-label="Select Side ${SIDE_NAMES[i]}"/>`;
+      })
+      .join('');
+
+    const appliances = `
+      <rect x="${fx - 8}" y="${fy - 8}" width="16" height="16" class="cp-plan__fridge"/>
+      <rect x="${sx - 10}" y="${sy - 6}" width="20" height="12" class="cp-plan__line"/><circle cx="${sx}" cy="${sy}" r="1.6" class="cp-plan__dot"/>
+      ${[[-4, -4], [4, -4], [-4, 4], [4, 4]].map(([dx, dy]) => `<circle cx="${hx + dx}" cy="${hy + dy}" r="2.8" class="cp-plan__line"/>`).join('')}`;
+
+    const badges = plan.sides
+      .map((s, i) => {
+        const [bx, by] = s.badge;
+        return `
+        <g class="cp-plan__badge" data-plan-side="${i}">
+          <circle cx="${bx}" cy="${by}" r="9.5" class="cp-plan__badge-bg"/>
+          <text x="${bx}" y="${by}" class="cp-plan__badge-letter">${SIDE_NAMES[i]}</text>
+        </g>`;
+      })
+      .join('');
+
+    const dims = plan.sides
+      .map((s, i) => {
+        const { line: [x1, y1, x2, y2], ticks, text: [tx, ty], stacked } = s.dim;
+        const ft = sides[i];
+        const tickLines = ticks.map(([a, b, c, d]) => `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}"/>`).join('');
+        const label = stacked
+          ? `<text x="${tx}" y="${ty - 6}" class="cp-plan__dim-name">${SIDE_NAMES[i]}</text><text x="${tx}" y="${ty + 7}" class="cp-plan__dim-val">${ft} ft</text>`
+          : `<text x="${tx}" y="${ty}" class="cp-plan__dim-inline">${SIDE_NAMES[i]} · ${ft} ft</text>`;
+        return `
+        <g class="cp-plan__dim" data-plan-side="${i}">
+          <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>
+          ${tickLines}
+          ${label}
+        </g>`;
+      })
+      .join('');
+
+    const label = `${layout.label} kitchen with ${sides.map((ft, i) => `Side ${SIDE_NAMES[i]} ${ft} ft`).join(', ')}`;
+    return `<svg viewBox="0 0 260 168" class="cp-plan cp-plan--measure" role="img" aria-label="${label}">${counters}${walls}${appliances}${badges}${dims}</svg>`;
   }
 
   /* ---- Main screens ---- */
@@ -657,23 +774,45 @@
   function measureView() {
     const layout = getLayout();
     const { sides } = state.kitchen;
+    const plan = MEASURE_PLANS[layout.id];
     const options = (value) => {
       let html = '';
       for (let ft = C.kitchen.minFt; ft <= C.kitchen.maxFt; ft += 1) html += `<option value="${ft}" ${ft === value ? 'selected' : ''}>${ft} ft</option>`;
       return html;
     };
+    const sideSummary = sides
+      .map(
+        (ft, i) => `
+        <span class="cp-measure__pill" data-plan-side="${i}">
+          <span class="cp-side-badge" aria-hidden="true">${SIDE_NAMES[i]}</span>
+          <span>${ft} ft</span>
+        </span>`
+      )
+      .join('');
     return `
       ${kicker()}
       <h1 class="cp-title">Check the measurements</h1>
-      <p class="cp-sub">We have filled in standard sizes for ${layout.id === 'l' ? 'an' : 'a'} ${layout.label} kitchen. Change them to match yours.</p>
-      <div class="cp-measure">
-        <div class="cp-pick-img">${planDrawing(layout, true)}</div>
+      <p class="cp-sub">We have filled in standard sizes for ${layout.id === 'l' ? 'an' : 'a'} ${layout.label} kitchen. Change each wall length below — the diagram updates live.</p>
+      <div class="cp-measure" id="cpMeasure">
+        <div class="cp-measure__visual">
+          <div class="cp-measure__plan">${measurePlanDrawing(layout, sides)}</div>
+          <div class="cp-measure__pills">${sideSummary}</div>
+          <div class="cp-measure__legend" aria-hidden="true">
+            <span><i class="cp-legend-key cp-legend-key--fridge"></i>Fridge</span>
+            <span><i class="cp-legend-key cp-legend-key--sink"></i>Sink</span>
+            <span><i class="cp-legend-key cp-legend-key--hob"></i>Hob</span>
+          </div>
+        </div>
         <div class="cp-measure__fields">
           ${sides
             .map(
               (ft, i) => `
-              <div class="cp-field">
-                <label for="cpSide${i}">Side ${SIDE_NAMES[i]}</label>
+              <div class="cp-field cp-side-field" data-side-wrap="${i}">
+                <label class="cp-side-label" for="cpSide${i}">
+                  <span class="cp-side-badge" aria-hidden="true">${SIDE_NAMES[i]}</span>
+                  <span>Side ${SIDE_NAMES[i]}</span>
+                  <span class="cp-side-hint">${plan.sides[i].hint}</span>
+                </label>
                 <select id="cpSide${i}" data-side="${i}">${options(ft)}</select>
               </div>`
             )
@@ -849,6 +988,7 @@
 
   const ACTIONS = {
     pdf: downloadPdf,
+    back: goBack,
     edit: () => goTo('home', -1),
     restart() {
       Object.assign(state, { quoteId: null, record: null, quotes: {}, quotedFor: '', startedOver: false });
@@ -856,7 +996,31 @@
     },
   };
 
+  function setActiveSide(index) {
+    const box = qs('#cpMeasure', viewport);
+    if (!box) return;
+    if (index === null || index === undefined || index === '') delete box.dataset.activeSide;
+    else box.dataset.activeSide = String(index);
+  }
+
+  stepper.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-step-jump]');
+    if (!btn || state.sending) return;
+    readDetails();
+    goTo(btn.dataset.stepJump, -1);
+  });
+
   viewport.addEventListener('click', (e) => {
+    const planSide = e.target.closest('[data-plan-side]');
+    if (planSide && state.step === 'kitchen-size') {
+      const idx = planSide.dataset.planSide;
+      const sel = qs(`#cpSide${idx}`, viewport);
+      if (sel) {
+        sel.focus();
+        setActiveSide(idx);
+      }
+      return;
+    }
     const btn = e.target.closest('button');
     if (!btn || state.sending) return;
     const [key] = Object.keys(btn.dataset);
@@ -868,6 +1032,28 @@
       if (btn.dataset.delta) bumpCount(btn.dataset[key]);
     }
   });
+  viewport.addEventListener('focusin', (e) => {
+    if (e.target.dataset && e.target.dataset.side !== undefined) setActiveSide(e.target.dataset.side);
+  });
+  viewport.addEventListener('focusout', (e) => {
+    if (e.target.dataset && e.target.dataset.side !== undefined) setActiveSide(null);
+  });
+  viewport.addEventListener('pointerover', (e) => {
+    if (state.step !== 'kitchen-size') return;
+    const el = e.target.closest('[data-plan-side], [data-side-wrap]');
+    if (el) {
+      setActiveSide(el.dataset.planSide ?? el.dataset.sideWrap);
+      return;
+    }
+    const active = document.activeElement;
+    if (active && active.dataset && active.dataset.side !== undefined) setActiveSide(active.dataset.side);
+    else setActiveSide(null);
+  });
+  viewport.addEventListener('pointerleave', () => {
+    const active = document.activeElement;
+    if (active && active.dataset && active.dataset.side !== undefined) setActiveSide(active.dataset.side);
+    else setActiveSide(null);
+  });
   viewport.addEventListener('input', (e) => {
     if (e.target.id !== 'cpArea') return;
     e.target.value = e.target.value.replace(/\D/g, '');
@@ -875,8 +1061,10 @@
   });
   viewport.addEventListener('change', (e) => {
     if (!e.target.dataset.side) return;
-    state.kitchen.sides[Number(e.target.dataset.side)] = Number(e.target.value);
+    const sideIndex = Number(e.target.dataset.side);
+    state.kitchen.sides[sideIndex] = Number(e.target.value);
     renderInPlace();
+    setActiveSide(sideIndex);
   });
 
   function bumpCount(value) {
