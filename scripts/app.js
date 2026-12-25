@@ -299,11 +299,10 @@
     briefSummary.textContent = lines.join('\n');
     briefWa.href = `https://wa.me/${D.brand.phoneRaw}?text=${encodeURIComponent(['Hello AAYREK Interiors', ...lines].join('\n'))}`;
 
-    brief.ref = brief.ref || window.AAYREK_LEADS.newRef('ENQ');
     showBriefStatus('sending');
     try {
-      await window.AAYREK_LEADS.send({
-        quoteId: brief.ref,
+      const resp = await window.AAYREK_LEADS.send({
+        quoteId: brief.ref || '',
         source: 'commission_brief',
         stage: 'BRIEF',
         submitted: true,
@@ -316,6 +315,10 @@
         channel: brief.channel,
         note: brief.note,
       });
+      if (resp && (resp.quoteId || resp.quote_id)) {
+        brief.ref = resp.quoteId || resp.quote_id;
+        briefWa.href = `https://wa.me/${D.brand.phoneRaw}?text=${encodeURIComponent(['Hello AAYREK Interiors', `Ref: ${brief.ref}`, ...lines].join('\n'))}`;
+      }
       showBriefStatus('sent');
     } catch {
       showBriefStatus('error');

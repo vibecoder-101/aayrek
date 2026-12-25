@@ -87,15 +87,23 @@ def reference_quote(p: dict, spec: dict) -> dict:
 
     k, w, c = adj(k_base), adj(w_base), adj(c_base)
     has_parts = spec["kitchenCount"] or spec["wardrobeCount"] or spec["ceilingArea"]
-    fee = int(round(float(p["totals"]["designFee"]) * gst_mul)) if has_parts else 0
-    total_low = k["low"] + w["low"] + c["low"] + fee
-    total_high = k["high"] + w["high"] + c["high"] + fee
+    fee_pct = max(0.0, float(p["totals"]["handlingFeePct"]))
+    sum_exact = k["cost"] + w["cost"] + c["cost"]
+    sum_low = k["low"] + w["low"] + c["low"]
+    sum_high = k["high"] + w["high"] + c["high"]
+    fee = int(round(sum_exact * fee_pct / 100.0)) if has_parts else 0
+    fee_low = int(round(sum_low * fee_pct / 100.0)) if has_parts else 0
+    fee_high = int(round(sum_high * fee_pct / 100.0)) if has_parts else 0
+    total_low = sum_low + fee_low
+    total_high = sum_high + fee_high
     return {
         "kitchen": k,
         "wardrobe": w,
         "ceiling": c,
         "fee": fee,
-        "exactGrand": k["cost"] + w["cost"] + c["cost"] + fee,
+        "feeLow": fee_low,
+        "feeHigh": fee_high,
+        "exactGrand": sum_exact + fee,
         "totalLow": total_low,
         "totalHigh": total_high,
     }
@@ -143,7 +151,11 @@ console.log(JSON.stringify({
     assert js_defaults["kitchen"]["packageFactors"] == py_defaults["kitchen"]["packageFactors"]
     assert js_defaults["kitchen"]["layoutSides"] == py_defaults["kitchen"]["layoutSides"]
     assert js_defaults["wardrobe"] == {k: v for k, v in py_defaults["wardrobe"].items() if k != "hardwarePrices"}
-    assert js_defaults["ceiling"] == py_defaults["ceiling"]
+    assert js_defaults["ceiling"]["minFt"] == py_defaults["ceiling"]["minFt"]
+    assert js_defaults["ceiling"]["maxFt"] == py_defaults["ceiling"]["maxFt"]
+    assert set(js_defaults["ceiling"]["designRates"].keys()) == {"plain", "cove", "tray"}
+    for did, rate in js_defaults["ceiling"]["designRates"].items():
+        assert rate == py_defaults["ceiling"]["designRates"][did]
     assert js_defaults["cityMultipliers"] == py_defaults["totals"]["cityMultipliers"]
     assert set(js_defaults["hardwareIds"]) == set(py_defaults["kitchen"]["hardwarePrices"].keys())
     assert set(js_defaults["hardwareIds"]) == set(py_defaults["wardrobe"]["hardwarePrices"].keys())
@@ -257,12 +269,14 @@ console.log(JSON.stringify(results));
         assert js_res["wardrobe"]["cost"] == ref["wardrobe"]["cost"], f'{spec["name"]}: wardrobe cost mismatch'
         assert js_res["ceiling"]["cost"] == ref["ceiling"]["cost"], f'{spec["name"]}: ceiling cost mismatch'
         assert js_res["fee"] == ref["fee"], f'{spec["name"]}: fee mismatch'
+        assert js_res["feeLow"] == ref["feeLow"], f'{spec["name"]}: feeLow mismatch'
+        assert js_res["feeHigh"] == ref["feeHigh"], f'{spec["name"]}: feeHigh mismatch'
         assert js_res["exactGrand"] == ref["exactGrand"], f'{spec["name"]}: exactGrand mismatch'
         assert js_res["totalLow"] == ref["totalLow"], f'{spec["name"]}: totalLow mismatch'
         assert js_res["totalHigh"] == ref["totalHigh"], f'{spec["name"]}: totalHigh mismatch'
         assert len(js_res["parts"]) == sum(bool(spec[k]) for k in ("kitchenCount", "wardrobeCount", "ceilingArea"))
-        for key, bound in [("totalLow", "rangeLow"), ("totalHigh", "rangeHigh")]:
-            assert js_res[key] == sum(line[bound] for line in js_res["parts"]) + js_res["fee"]
+        for key, bound, fee_key in [("totalLow", "rangeLow", "feeLow"), ("totalHigh", "rangeHigh", "feeHigh")]:
+            assert js_res[key] == sum(line[bound] for line in js_res["parts"]) + js_res[fee_key]
         pairs.append((spec, ref))
 
     print(f"[PASS] 2. All {len(scenarios)} pricing scenarios match independent ground truth to the exact rupee.")
@@ -320,13 +334,12 @@ def check_live_api_and_lead_totals(custom_pricing: dict, sample_ref: dict) -> No
         # Restore custom pricing for lead check
         req("PUT", "/api/admin/pricing", {"pricing": custom_pricing})
 
-        # Submit a lead with Kitchen + Wardrobe + Ceiling + Design Fee and verify server sums all 4
+        # Submit sequential leads across cities and verify AAY-<LOC>-0001 numbering
         lead_payload = {
-            "quoteId": "AAY-E2ETEST",
             "source": "calculator",
             "stage": "COMPLETE",
             "submitted": True,
-            "name": "E2E Tester",
+            "name": "Seq One",
             "phone": "9876543210",
             "city": "Hyderabad",
             "bhkLabel": "3 BHK (Large)",
@@ -334,13 +347,25 @@ def check_live_api_and_lead_totals(custom_pricing: dict, sample_ref: dict) -> No
             "kitchenCost": sample_ref["kitchen"]["cost"],
             "wardrobeCost": sample_ref["wardrobe"]["cost"],
             "ceilingCost": sample_ref["ceiling"]["cost"],
-            "designFee": sample_ref["fee"],
+            "handlingFee": sample_ref["fee"],
             "estimateRange": f'{sample_ref["totalLow"]} - {sample_ref["totalHigh"]}',
         }
-        st, lead_resp = req("POST", "/api/leads", lead_payload)
-        assert st in (200, 201) and lead_resp["ok"]
+        st, r1 = req("POST", "/api/leads", lead_payload)
+        assert st in (200, 201) and r1["ok"] and r1["quoteId"] == "AAY-HYD-0001", f"Expected AAY-HYD-0001, got {r1}"
 
-        st, leads = req("GET", "/api/admin/leads?search=AAY-E2ETEST")
+        # Updating same quoteId must NOT increment sequence
+        st, r1b = req("POST", "/api/leads", {**lead_payload, "quoteId": "AAY-HYD-0001", "name": "Seq One Updated"})
+        assert st in (200, 201) and r1b["quoteId"] == "AAY-HYD-0001"
+
+        # Next lead in Machilipatnam gets AAY-MAC-0002
+        st, r2 = req("POST", "/api/leads", {**lead_payload, "name": "Seq Two", "city": "Machilipatnam"})
+        assert st in (200, 201) and r2["quoteId"] == "AAY-MAC-0002", f"Expected AAY-MAC-0002, got {r2}"
+
+        # Manual lead in Vijayawada gets AAY-VIJ-0003
+        st, r3 = req("POST", "/api/admin/leads", {"name": "Manual Three", "phone": "9988776655", "city": "Vijayawada"})
+        assert st == 201 and r3["lead"]["quote_id"] == "AAY-VIJ-0003", f"Expected AAY-VIJ-0003, got {r3}"
+
+        st, leads = req("GET", "/api/admin/leads?search=AAY-HYD-0001")
         assert st == 200 and len(leads["leads"]) == 1
         saved_lead = leads["leads"][0]
         assert int(round(saved_lead["estimated_value"])) == sample_ref["exactGrand"], (
@@ -353,7 +378,7 @@ def check_live_api_and_lead_totals(custom_pricing: dict, sample_ref: dict) -> No
         st, pub_after = req("GET", "/api/pricing")
         assert st == 200 and pub_after["pricing"] == server.DEFAULT_PRICING
 
-        print("[PASS] 3. API lifecycle, cache invalidation, clamping, lead total (incl. designFee), and reset all passed.")
+        print("[PASS] 3. API lifecycle, sequential IDs (AAY-HYD-0001..AAY-VIJ-0003), clamping, handling fee total, and reset all passed.")
     finally:
         httpd.shutdown()
         httpd.server_close()
@@ -367,7 +392,7 @@ def main() -> None:
     custom["wardrobe"]["hardwarePrices"] = {"tandem": 9500, "spice-rack": 0, "wicker-basket": 4000, "bottle-shutter": 3500}
     custom["ceiling"]["designRates"]["profile"] = 285
     custom["totals"]["discountPct"] = 10
-    custom["totals"]["designFee"] = 25000
+    custom["totals"]["handlingFeePct"] = 10
     custom["totals"]["gstPct"] = 18
     custom["totals"]["rangeLowFactor"] = 0.90
     custom["totals"]["rangeHighFactor"] = 1.12

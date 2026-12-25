@@ -93,8 +93,8 @@
     `Hello AAYREK Interiors, I would like to know more about ${item ? item.title.toLowerCase() : 'custom furniture'}.`
   )}`;
 
-  /* The same reference is kept on a retry, so one enquiry never becomes two leads */
-  const quoteId = window.AAYREK_LEADS.newRef('FUR');
+  /* The server assigns the sequential reference on first save; kept on retry */
+  let quoteId = '';
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -114,20 +114,21 @@
     button.disabled = true;
     button.textContent = 'Sending…';
     try {
-      await window.AAYREK_LEADS.send({
+      const resp = await window.AAYREK_LEADS.send({
         quoteId,
         source: 'furniture',
         stage: 'FURNITURE',
         submitted: true,
         name,
         phone,
-        city: area || 'Not given',
+        city: area || 'Hyderabad',
         whatsappOptIn: false, // this form does not ask
         projectType: `Custom furniture: ${item ? item.name : choice}`,
         specs: item && choice ? [[item.typesTitle.replace(/\?$/, ''), choice]] : [],
         note,
       });
-      byId('fnDoneText').textContent = `Thank you, ${name}. Our team will contact you on ${phone}.`;
+      if (resp && (resp.quoteId || resp.quote_id)) quoteId = resp.quoteId || resp.quote_id;
+      byId('fnDoneText').textContent = `Thank you, ${name}. Our team will contact you on ${phone}.${quoteId ? ` Ref: ${quoteId}.` : ''}`;
       form.hidden = true;
       done.hidden = false;
       done.focus();

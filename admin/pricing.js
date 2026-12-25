@@ -77,12 +77,12 @@
       rates(part + '.hardwarePrices', labels(c.hardwareOptions), '₹', 0, 500000));
     const limits = (part, max) => field(part + '.minFt', 'Minimum side', 'ft', 1, 40) + field(part + '.maxFt', 'Maximum side', 'ft', 1, max);
     function editor() {
-      if (tab === 'totals') return group('Discount, design fee &amp; GST',
-        'These rules apply to every package. Enter 0 to leave a charge or discount out.',
+      if (tab === 'totals') return group('Discount, GST &amp; handling fee',
+        'GST applies to the discounted work. The handling fee is a percentage of the overall billing including GST.',
         field('totals.discountPct', 'Discount on work', '%', 0, 90, .0001) +
-        field('totals.designFee', 'One-time design fee', '₹', 0, 10000000) +
-        field('totals.gstPct', 'GST on work and fee', '%', 0, 50, .0001)) +
-        group('Customer price range', 'Set how far each category can vary from its adjusted price. The fixed design fee stays the same at both ends.',
+        field('totals.gstPct', 'GST on work', '%', 0, 50, .0001) +
+        field('totals.handlingFeePct', 'Handling fee (of total incl. GST)', '%', 0, 100, .0001)) +
+        group('Customer price range', 'Set how far each category can vary from its adjusted price. The handling fee percentage is applied to both ends.',
           field('totals.rangeLowFactor', 'Below adjusted price', '×', .5, 1, .0001) +
           field('totals.rangeHighFactor', 'Above adjusted price', '×', 1, 2, .0001) +
           field('totals.roundStep', 'Round each end to the nearest', '₹', 1, 100000)) +
@@ -106,7 +106,7 @@
         group('Width options', 'Customers see these widths in the calculator.',
           rates('wardrobe.widthFt', Object.fromEntries(c.wardrobeWidths.map(w => [w.id, w.note])), 'ft', 1, 30, .0001));
       return group('Ceiling design rates', 'Multiply the combined area of the selected rooms by the design rate.',
-        rates('ceiling.designRates', labels(c.ceilingDesigns), '₹/ft²', 0, 50000)) +
+        c.ceilingDesigns.map(d => field('ceiling.designRates.' + d.id, d.label, '₹/ft²', 0, 50000)).join('')) +
         group('Room dimensions', 'Limits for each room’s length and width.', limits(tab, 80));
     }
 
@@ -152,12 +152,12 @@
       const base = b.parts.reduce((sum, item) => sum + item.base, 0);
       const local = base * cityFactor;
       const discount = local * t.discountPct / 100;
-      const tax = (local - discount + t.designFee) * t.gstPct / 100;
+      const tax = (local - discount) * t.gstPct / 100;
       const example = b.parts[0];
       const hints = {
         'totals.discountPct': !t.discountPct ? 'No discount on the sample project' : `${money(discount)} off ${money(local)} of work in ${sample.city}`,
-        'totals.designFee': !t.designFee ? 'No fee added' : `${money(b.fee)} per quote${t.gstPct ? ' including GST' : ''}`,
         'totals.gstPct': !t.gstPct ? 'No GST added' : `${money(tax)} tax in the sample before range rounding`,
+        'totals.handlingFeePct': !t.handlingFeePct ? 'No handling fee added' : `${money(b.fee)} exact (${t.handlingFeePct}% of ${money(local - discount + tax)} incl. GST)`,
       };
       if (example) {
         const round = amount => money(Math.round(amount / t.roundStep) * t.roundStep);
@@ -214,18 +214,20 @@
         </div>
         <table><thead><tr><th>Included work</th><th>Low</th><th>High</th></tr></thead>
         <tbody>${b.parts.map(part => row(`${tabs[part.id]}<small>${esc(dimensions[part.id])}</small>`, part.rangeLow, part.rangeHigh)).join('')}
-        ${b.fee ? row('Design fee<small>Once per quote</small>', b.fee, b.fee) : ''}</tbody></table>
+        ${b.fee ? row(`Handling fee (${t.handlingFeePct}%)<small>Of billing incl. GST</small>`, b.feeLow, b.feeHigh) : ''}</tbody></table>
         <p>${[cityFactor !== 1 && 'City ' + factor(cityFactor), t.discountPct && t.discountPct + '% discount',
-          t.gstPct ? t.gstPct + '% GST included' : 'No GST added', !b.fee && 'No design fee'].filter(Boolean).join(' · ')}</p>
+          t.gstPct ? t.gstPct + '% GST included' : 'No GST added', !b.fee && 'No handling fee'].filter(Boolean).join(' · ')}</p>
         <details ${out.querySelector('details[open]') ? 'open' : ''}><summary>How the estimate is calculated</summary>
           <div class="pr-audit">
             ${b.parts.map(part => line(tabs[part.id] + `<small>${calculations[part.id]}</small>`, part.base)).join('')}
             ${line('Base subtotal', base)}
             ${line('City adjustment (' + factor(cityFactor) + ')', local - base)}
-            ${line('Discount', -discount)}${line('Design fee before GST', t.designFee)}
-            ${line('GST', tax)}${line('Lead value', b.exactGrand)}
+            ${line('Discount', -discount)}
+            ${line('GST', tax)}
+            ${line(`Handling fee (${t.handlingFeePct}% of incl. GST total)`, b.fee)}
+            ${line('Lead value', b.exactGrand)}
           </div>
-          <p>Lead value includes each adjusted category and the fee rounded to rupees. The customer sees a range from ${display('below', t.rangeLowFactor)}% below to ${percent(t.rangeHighFactor)}% above each category, rounded to ${money(t.roundStep)}. Add the same tax-inclusive fee to both ends.</p>
+          <p>Lead value includes each adjusted category plus ${t.handlingFeePct}% handling fee on the billing including GST, rounded to rupees. The customer sees a range from ${display('below', t.rangeLowFactor)}% below to ${percent(t.rangeHighFactor)}% above each category, rounded to ${money(t.roundStep)}, plus ${t.handlingFeePct}% handling fee on both ends.</p>
         </details>`;
       return hints;
     }

@@ -135,7 +135,11 @@
     prices('Work', 'Low', 'High');
     style(10, INK);
     rec.parts.forEach(part => prices(part.title, amount(part.rangeLow), amount(part.rangeHigh)));
-    if (rec.designFee) prices('Design fee', amount(rec.designFee), amount(rec.designFee));
+    if (rec.handlingFee) {
+      const fLow = rec.handlingFeeLow ?? rec.handlingFee;
+      const fHigh = rec.handlingFeeHigh ?? rec.handlingFee;
+      prices(`Handling fee (${rec.handlingFeePct || 0}%)`, amount(fLow), amount(fHigh));
+    }
     doc.setFillColor(...NAVY);
     doc.rect(LEFT, y - 5, RIGHT - LEFT, 12, 'F');
     style(10, [255,255,255], 'bold');
@@ -147,7 +151,7 @@
       cityPct ? `City adjustment ${cityPct > 0 ? '+' : ''}${cityPct}%` : '',
       rec.discountPct ? `${rec.discountPct}% discount on work` : '',
       rec.gstPct ? `${rec.gstPct}% GST included` : 'No GST added',
-      rec.designFee ? 'Design fee included once' : '',
+      rec.handlingFee ? `${rec.handlingFeePct}% handling fee on total incl. GST` : '',
     ].filter(Boolean);
     const notes = doc.splitTextToSize(adjustments.join('   |   '), RIGHT - LEFT);
     doc.text(notes, LEFT, y);

@@ -22,7 +22,7 @@
     kitchenHardware: {},
     wardrobeHardware: {},
     discountPct: 0,
-    designFee: 0,
+    handlingFeePct: 0,
     gstPct: 0,
     rangeLowFactor: 0.92,
     rangeHighFactor: 1.1,
@@ -76,7 +76,7 @@
       const t = pricing.totals;
       if (t.cityMultipliers) Object.assign(C.cityMultiplier, t.cityMultipliers);
       if (t.discountPct != null) PRICING_RULES.discountPct = Number(t.discountPct);
-      if (t.designFee != null) PRICING_RULES.designFee = Number(t.designFee);
+      if (t.handlingFeePct != null) PRICING_RULES.handlingFeePct = Number(t.handlingFeePct);
       if (t.gstPct != null) PRICING_RULES.gstPct = Number(t.gstPct);
       if (t.rangeLowFactor != null) PRICING_RULES.rangeLowFactor = Number(t.rangeLowFactor);
       if (t.rangeHighFactor != null) PRICING_RULES.rangeHighFactor = Number(t.rangeHighFactor);
@@ -301,10 +301,7 @@
         const feet = sum(sides);
         const count = state.rooms.kitchen;
         const picked = hardwareEntries(hardware);
-        const hwItems = picked.map(({ opt, qty }) => {
-          const unit = Number(PRICING_RULES.kitchenHardware[opt.id] || 0);
-          return unit > 0 ? `${opt.label} × ${qty} (+${formatINR(unit * qty)})` : `${opt.label} × ${qty}`;
-        });
+        const hwItems = picked.map(({ opt, qty }) => `${opt.label} × ${qty}`);
         const hw = hwItems.join(', ');
         const hwCost = sum(picked.map(({ opt, qty }) => Number(PRICING_RULES.kitchenHardware[opt.id] || 0) * qty));
         const size = sides.length > 1 ? `${sides.map((ft, i) => `${SIDE_NAMES[i]} ${ft} ft`).join(', ')} (${feet} ft in total)` : `${feet} ft`;
@@ -391,17 +388,17 @@
   const answersKey = () => JSON.stringify([state.bhkId, state.sizeId, getSizeSqft(), state.rooms, state.bedroomTypes, state.packageId]);
 
   function buildRecord(quotes) {
-    state.quoteId = state.quoteId || LEADS.newRef('AAY');
     const cityMul = Number(C.cityMultiplier[state.city] || 1);
     const items = C.parts.filter(p => quotes[p.id]).map(p => ({ ...quotes[p.id], id: p.id, title: p.title }));
     const result = quoteMath.calculate(items, PRICING_RULES, cityMul);
     const estimate = quoteMath.estimate(result, PRICING_RULES, cityMul);
-    const { parts, designFee: fee, discountPct, gstPct } = estimate;
+    const { parts, handlingFee: fee, handlingFeeLow: feeLow, handlingFeeHigh: feeHigh, handlingFeePct, discountPct, gstPct } = estimate;
+    const feeRange = feeLow === feeHigh ? formatINR(feeLow) : `${formatINR(feeLow)} – ${formatINR(feeHigh)}`;
     const cost = (id) => (parts.find((p) => p.id === id) || { cost: 0 }).cost;
     const pkg = getPkg();
     const bedSpec = state.rooms.bedroom > 0 ? [['Home: Bedrooms', bedroomSummary()]] : [];
     return {
-      quoteId: state.quoteId,
+      quoteId: state.quoteId || '',
       source: 'calculator',
       stage: parts.length ? 'COMPLETE' : 'HOME_ONLY',
       submitted: true,
@@ -425,13 +422,13 @@
       specs: [
         ...bedSpec,
         ...parts.map(p => [`Quote: ${p.title}`, p.range]),
-        ...(fee > 0 ? [['Quote: Design fee', formatINR(fee)]] : []),
+        ...(fee > 0 ? [[`Quote: Handling fee (${handlingFeePct}%)`, feeRange]] : []),
         ...parts.flatMap((p) =>
           [...(p.specs || p.rows), ...(p.id === 'ceiling' ? [['Adjusted cost', formatINR(p.cost)]] : [])].map(([label, value]) => [`${p.title}: ${label}`, value])
         ),
         ...(discountPct > 0 ? [['Home: Discount applied', `${discountPct}%`]] : []),
-        ...(fee > 0 ? [['Home: Design fee', formatINR(fee)]] : []),
         ...(gstPct > 0 ? [['Home: GST included', `${gstPct}%`]] : []),
+        ...(fee > 0 ? [[`Home: Handling fee (${handlingFeePct}%)`, formatINR(fee)]] : []),
       ],
       ...(quotes.wardrobe ? quotes.wardrobe.lead : { wardrobeCount: 0 }),
     };
@@ -459,9 +456,9 @@
       buildAnswersText(rec),
       '',
       ...rec.parts.map((p) => `${p.title} estimate: ${p.range}`),
-      ...(rec.designFee > 0 ? [`Design / handling fee: ${formatINR(rec.designFee)}`] : []),
       ...(rec.discountPct > 0 ? [`Includes ${rec.discountPct}% discount`] : []),
       ...(rec.gstPct > 0 ? [`Includes ${rec.gstPct}% GST`] : []),
+      ...(rec.handlingFee > 0 ? [`Handling fee (${rec.handlingFeePct}% of total incl. GST): ${rec.handlingFeeLow === rec.handlingFeeHigh ? formatINR(rec.handlingFeeLow) : `${formatINR(rec.handlingFeeLow)} – ${formatINR(rec.handlingFeeHigh)}`}`] : []),
       `Estimated total: ${rec.estimateRange}`,
     ].join('\n');
 
@@ -630,7 +627,7 @@
     </button>`;
   const photo = (item) => `<img src="${item.image}" alt="${item.alt}" />`;
   const pickGrid = (cards) => {
-    const columns = cards.length === 1 ? 1 : cards.length === 2 ? 2 : 3;
+    const columns = cards.length === 1 ? 1 : cards.length === 2 || cards.length === 4 ? 2 : 3;
     return `<div class="cp-grid-${columns}">${cards.join('')}</div>`;
   };
 
@@ -929,7 +926,7 @@
             <p class="cp-result-kicker">Your estimated total</p>
             <p class="cp-result-range">${rec.estimateRange}</p>
             <p class="cp-result-note">
-              ${rec.parts.map((p) => p.title).join(' + ')}${rec.designFee > 0 ? ` + Design fee (${formatINR(rec.designFee)})` : ''} for your <strong>${rec.bhkLabel}</strong> in <strong>${rec.city}</strong>,
+              ${rec.parts.map((p) => p.title).join(' + ')}${rec.handlingFee > 0 ? ` + Handling fee ${rec.handlingFeePct}% (${rec.handlingFeeLow === rec.handlingFeeHigh ? formatINR(rec.handlingFeeLow) : `${formatINR(rec.handlingFeeLow)} – ${formatINR(rec.handlingFeeHigh)}`})` : ''} for your <strong>${rec.bhkLabel}</strong> in <strong>${rec.city}</strong>,
               <strong>${rec.packageName}</strong> package.
               ${rec.discountPct > 0 ? `Includes <strong>${rec.discountPct}% discount</strong>. ` : ''}
               ${rec.gstPct > 0 ? `Includes <strong>${rec.gstPct}% GST</strong>. ` : ''}
@@ -1100,9 +1097,7 @@
   /* ---- Hardware details with quantities, for the kitchen quote ---- */
   function hardwareView() {
     const hwMap = state.kitchen.hardware || {};
-    const priceMap = PRICING_RULES.kitchenHardware;
     const picked = hardwareEntries(hwMap);
-    const totalHwCost = sum(picked.map(({ opt, qty }) => Number(priceMap[opt.id] || 0) * qty));
     const summaryText = picked.map(({ opt, qty }) => `${opt.label} × ${qty}`).join(', ');
     return `
       ${kicker()}
@@ -1112,11 +1107,10 @@
         ${C.hardwareOptions
           .map((hw) => {
             const qty = Math.max(0, Math.round(Number(hwMap[hw.id] || 0)));
-            const hwPrice = Number(priceMap[hw.id] || 0);
             return `
             <div class="cp-hw-card cp-hw-card--qty ${qty > 0 ? 'is-selected' : ''}">
               <div class="cp-hw-copy">
-                <strong>${hw.label}${hwPrice > 0 ? ` <em class="cp-hw-price">+${formatINR(hwPrice)} each</em>` : ''}</strong>
+                <strong>${hw.label}</strong>
                 <span>${hw.note}</span>
               </div>
               <div class="cp-counter cp-hw-counter">
@@ -1131,7 +1125,7 @@
       <div class="cp-hw-foot">
         <p class="cp-hw-summary">${
           picked.length
-            ? `Selected: <strong>${summaryText}</strong>${totalHwCost > 0 ? ` (${formatINR(totalHwCost)} per kitchen)` : ''}`
+            ? `Selected: <strong>${summaryText}</strong>`
             : 'No hardware selected yet — our team will guide you during the design visit.'
         }</p>
         ${picked.length ? `<button type="button" class="cp-text-link" data-hardware-clear="1">Clear all</button>` : ''}
@@ -1553,7 +1547,12 @@
     syncButtons();
     let saved = true;
     try {
-      await LEADS.send({ ...record, part });
+      const resp = await LEADS.send({ ...record, part });
+      const assigned = (resp && (resp.quoteId || resp.quote_id)) || state.quoteId;
+      if (assigned) {
+        state.quoteId = assigned;
+        record.quoteId = assigned;
+      }
     } catch {
       saved = false;
     }

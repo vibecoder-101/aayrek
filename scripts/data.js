@@ -97,9 +97,9 @@ window.AAYREK_DATA = {
       ],
       details: 'Bespoke investment · Architectural craft · Complete turnkey curation',
       options: {
-        finishes: [{ id: 'veneer' }, { id: 'paint' }],
+        finishes: [{ id: 'laminate' }, { id: 'acrylic' }, { id: 'veneer' }, { id: 'paint' }],
         boards: { kitchen: ['bwp', 'hdhmr'], wardrobe: ['bwp', 'hdhmr'] },
-        ceilings: ['tray', 'profile', 'wood'],
+        ceilings: ['plain', 'cove', 'tray'],
       },
     },
   ],
@@ -277,7 +277,7 @@ window.AAYREK_DATA = {
     ceilingDesigns: [
       {
         id: 'plain',
-        label: 'Plain gypsum',
+        label: 'Plain ceiling',
         ratePerSqft: 145,
         rateToConfirm: true,
         image: 'assets/images/ceilings/plain.webp',
@@ -286,7 +286,7 @@ window.AAYREK_DATA = {
       },
       {
         id: 'cove',
-        label: 'Cove lighting',
+        label: 'Cove ceiling',
         ratePerSqft: 185,
         rateToConfirm: true,
         image: 'assets/images/ceilings/cove.webp',
@@ -301,24 +301,6 @@ window.AAYREK_DATA = {
         image: 'assets/images/ceilings/tray.webp',
         alt: 'Raised, softly lit ceiling panel above a wardrobe',
         desc: 'A raised centre with light around it makes the room feel taller.',
-      },
-      {
-        id: 'profile',
-        label: 'Profile lights',
-        ratePerSqft: 240,
-        rateToConfirm: true,
-        image: 'assets/images/ceilings/profile.webp',
-        alt: 'White ceiling with slim black lines of light',
-        desc: 'Slim lines of light set into the ceiling for a sharp, modern look.',
-      },
-      {
-        id: 'wood',
-        label: 'Wood finish',
-        ratePerSqft: 950,
-        rateToConfirm: true,
-        image: 'assets/images/ceilings/wood.webp',
-        alt: 'Slatted timber ceiling with a warm light around its edge',
-        desc: 'Real wood veneer panels with warm light around the edge.',
       },
     ],
 

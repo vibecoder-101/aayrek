@@ -312,11 +312,10 @@
 
       sendBtn.disabled = true;
       sendBtn.textContent = 'Sending…';
-      const quoteId = window.AAYREK_LEADS ? window.AAYREK_LEADS.newRef('KW') : `KW-${Date.now()}`;
       try {
         if (!window.AAYREK_LEADS) throw new Error('Lead service unavailable');
-        await window.AAYREK_LEADS.send({
-          quoteId,
+        const resp = await window.AAYREK_LEADS.send({
+          quoteId: '',
           source: 'kitchen_wardrobe',
           stage: 'BRIEF',
           name,
@@ -326,8 +325,9 @@
           notes: note,
           submitted: true,
         });
+        const ref = (resp && (resp.quoteId || resp.quote_id)) || '';
         form.hidden = true;
-        doneText.textContent = `Thank you, ${name}. We have received your inquiry for ${interest} (${city}). Ref: ${quoteId}.`;
+        doneText.textContent = `Thank you, ${name}. We have received your inquiry for ${interest} (${city}).${ref ? ` Ref: ${ref}.` : ''}`;
         doneEl.hidden = false;
       } catch {
         errEl.textContent = 'Could not save your details right now. Please tap "Ask on WhatsApp" to reach us directly.';

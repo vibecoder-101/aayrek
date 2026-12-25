@@ -195,7 +195,7 @@ DEFAULT_PRICING: dict = {
             "Other": 1.0,
         },
         "discountPct": 0,
-        "designFee": 0,
+        "handlingFeePct": 0,
         "gstPct": 0,
         "rangeLowFactor": 0.92,
         "rangeHighFactor": 1.10,
@@ -278,7 +278,7 @@ def clean_pricing(raw) -> dict:
     for city, default_val in out["totals"]["cityMultipliers"].items():
         out["totals"]["cityMultipliers"][city] = _num(cm.get(city), default_val, 0.25, 5.0)
     out["totals"]["discountPct"] = _num(t.get("discountPct"), out["totals"]["discountPct"], 0, 90)
-    out["totals"]["designFee"] = _num(t.get("designFee"), out["totals"]["designFee"], 0, 10_000_000, integer=True)
+    out["totals"]["handlingFeePct"] = _num(t.get("handlingFeePct"), out["totals"]["handlingFeePct"], 0, 100)
     out["totals"]["gstPct"] = _num(t.get("gstPct"), out["totals"]["gstPct"], 0, 50)
     out["totals"]["rangeLowFactor"] = _num(t.get("rangeLowFactor"), out["totals"]["rangeLowFactor"], 0.5, 1.0)
     out["totals"]["rangeHighFactor"] = _num(t.get("rangeHighFactor"), out["totals"]["rangeHighFactor"], 1.0, 2.0)
@@ -344,8 +344,8 @@ def parse_estimated_value(record: dict) -> float:
     kitchen = float(record.get("kitchenCost") or record.get("kitchen_cost") or 0)
     wardrobe = float(record.get("wardrobeCost") or record.get("wardrobe_cost") or 0)
     ceiling = float(record.get("ceilingCost") or record.get("ceiling_cost") or 0)
-    design_fee = float(record.get("designFee") or record.get("design_fee") or 0)
-    total = home_rooms + kitchen + wardrobe + ceiling + design_fee
+    handling_fee = float(record.get("handlingFee") or record.get("handling_fee") or record.get("designFee") or record.get("design_fee") or 0)
+    total = home_rooms + kitchen + wardrobe + ceiling + handling_fee
     if total > 0:
         return round(total, 2)
 
@@ -398,6 +398,34 @@ def clean_specs(raw) -> list[list[str]]:
             if label and value:
                 specs.append([label[:60], value[:300]])
     return specs[:40]
+
+
+# Sequential lead reference helper: AAY-<CITY3>-<0001>
+_SEQ_QUOTE_RE = re.compile(r"^AAY-[A-Z]{3}-(\d+)$")
+_LEAD_SEQ_LOCK_ID = 742026
+
+
+def city_code(city: str) -> str:
+    cleaned = str(city or "").strip()
+    if not cleaned or cleaned.lower() in ("not given", "unknown", "n/a"):
+        return "HYD"
+    letters = re.sub(r"[^A-Za-z]", "", cleaned).upper()
+    if len(letters) >= 3:
+        return letters[:3]
+    return (letters + "XXX")[:3] if letters else "HYD"
+
+
+def next_quote_id(conn, city: str) -> str:
+    """Allocate the next sequential lead reference (starts at 0001)."""
+    if db.USE_POSTGRES:
+        conn.execute("SELECT pg_advisory_xact_lock(?)", (_LEAD_SEQ_LOCK_ID,))
+    rows = conn.execute("SELECT quote_id FROM leads WHERE quote_id LIKE ?", ("AAY-%-%",)).fetchall()
+    max_seq = 0
+    for r in rows:
+        m = _SEQ_QUOTE_RE.match(str(r["quote_id"] or ""))
+        if m:
+            max_seq = max(max_seq, int(m.group(1)))
+    return f"AAY-{city_code(city)}-{max_seq + 1:04d}"
 
 
 def safe_slug(text: str) -> str:
@@ -931,10 +959,7 @@ class AayrekHandler(SimpleHTTPRequestHandler):
         now = utc_now_iso()
         source = str(body.get("source") or "calculator").strip()
         stage = str(body.get("stage") or ("BRIEF" if source == "commission_brief" else "HOME_ONLY")).strip()
-        quote_id = str(body.get("quoteId") or body.get("quote_id") or "").strip()
-        if not quote_id:
-            prefix = "BRF" if source == "commission_brief" else "AAY"
-            quote_id = f"{prefix}-{secrets.token_hex(4).upper()}"
+        supplied_quote_id = str(body.get("quoteId") or body.get("quote_id") or "").strip()
 
         rooms = body.get("rooms")
         if not isinstance(rooms, dict):
@@ -953,7 +978,8 @@ class AayrekHandler(SimpleHTTPRequestHandler):
             kitchen_cost = number_in(body.get("kitchenCost"), 10_000_000_000)
             wardrobe_cost = number_in(body.get("wardrobeCost"), 10_000_000_000)
             number_in(body.get("ceilingCost"), 10_000_000_000)  # part of the estimated value; shown to the admin in specs
-            number_in(body.get("designFee"), 100_000_000)  # included in estimated_value when configured by admin
+            number_in(body.get("handlingFee"), 100_000_000)
+            number_in(body.get("designFee"), 100_000_000)  # legacy field kept accepted
             wardrobe_count = int(number_in(body.get("wardrobeCount"), 1_000))
         except (TypeError, ValueError):
             return self.send_json({"error": "Costs, area and counts must be sensible numbers."}, status=400)
@@ -980,9 +1006,10 @@ class AayrekHandler(SimpleHTTPRequestHandler):
         # Smart priority suggestion based on estimated value / stage
         priority = "High" if (submitted or stage == "COMPLETE" or estimated_value >= 1_500_000) else "Medium"
 
-        def save() -> None:
+        def save() -> str:
             with get_db() as conn:
-                existing = conn.execute("SELECT id, stage, submitted_at FROM leads WHERE quote_id = ?", (quote_id,)).fetchone()
+                assigned_id = supplied_quote_id or next_quote_id(conn, city)
+                existing = conn.execute("SELECT id, stage, submitted_at FROM leads WHERE quote_id = ?", (assigned_id,)).fetchone()
                 if existing:
                     conn.execute(
                         """
@@ -1036,7 +1063,7 @@ class AayrekHandler(SimpleHTTPRequestHandler):
                         )
                         """,
                         (
-                            quote_id, source, stage, priority,
+                            assigned_id, source, stage, priority,
                             name, phone, email, city, whatsapp_opt_in,
                             bhk_label, size_sqft, rooms_json,
                             package_name, package_price_mark,
@@ -1070,13 +1097,18 @@ class AayrekHandler(SimpleHTTPRequestHandler):
                             now,
                         ),
                     )
+                return assigned_id
 
-        try:
-            save()
-        except db.IntegrityError:
-            save()  # the same lead arrived twice at once, so this time it is updated
+        quote_id = ""
+        for attempt in range(6):
+            try:
+                quote_id = save()
+                break
+            except db.IntegrityError:
+                if attempt == 5:
+                    raise
 
-        self.send_json({"ok": True, "quote_id": quote_id}, status=201)
+        self.send_json({"ok": True, "quote_id": quote_id, "quoteId": quote_id}, status=201)
 
     # -----------------------------------------------------------------------
     # Admin Authentication Endpoints
@@ -1326,7 +1358,7 @@ class AayrekHandler(SimpleHTTPRequestHandler):
             return self.send_json({"error": "Name and phone are required."}, status=400)
 
         now = utc_now_iso()
-        quote_id = f"MAN-{secrets.token_hex(4).upper()}"
+        city = str(body.get("city") or "Hyderabad").strip() or "Hyderabad"
         status = str(body.get("status") or "New")
         if status not in VALID_STATUSES:
             status = "New"
@@ -1340,42 +1372,50 @@ class AayrekHandler(SimpleHTTPRequestHandler):
             return self.send_json({"error": "Estimated value must be a number."}, status=400)
         estimated_value = estimated_value or parse_estimated_value({"estimateRange": estimate_range})
 
-        with get_db() as conn:
-            cur = conn.execute(
-                """
-                INSERT INTO leads (
-                    quote_id, source, stage, status, priority,
-                    name, phone, email, city, whatsapp_opt_in,
-                    bhk_label, package_name, estimate_range, estimated_value,
-                    notes, admin_notes, follow_up_date, created_at, updated_at
-                ) VALUES (?, 'manual', 'MANUAL', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """,
-                (
-                    quote_id,
-                    status,
-                    priority,
-                    name,
-                    phone,
-                    str(body.get("email") or "").strip(),
-                    str(body.get("city") or "Hyderabad").strip(),
-                    db.db_bool(True),
-                    str(body.get("bhk_label") or "").strip(),
-                    str(body.get("package_name") or "").strip(),
-                    estimate_range,
-                    estimated_value,
-                    str(body.get("notes") or "").strip(),
-                    str(body.get("admin_notes") or "").strip(),
-                    str(body.get("follow_up_date") or "").strip(),
-                    now,
-                    now,
-                ),
-            )
-            lead_id = cur.lastrowid
-            conn.execute(
-                "INSERT INTO lead_activities (lead_id, action, detail, created_at) VALUES (?, ?, ?, ?)",
-                (lead_id, "Added Manually", "Lead entered directly via Admin Panel", now),
-            )
-            row = conn.execute("SELECT * FROM leads WHERE id = ?", (lead_id,)).fetchone()
+        row = None
+        for attempt in range(6):
+            try:
+                with get_db() as conn:
+                    quote_id = next_quote_id(conn, city)
+                    cur = conn.execute(
+                        """
+                        INSERT INTO leads (
+                            quote_id, source, stage, status, priority,
+                            name, phone, email, city, whatsapp_opt_in,
+                            bhk_label, package_name, estimate_range, estimated_value,
+                            notes, admin_notes, follow_up_date, created_at, updated_at
+                        ) VALUES (?, 'manual', 'MANUAL', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        """,
+                        (
+                            quote_id,
+                            status,
+                            priority,
+                            name,
+                            phone,
+                            str(body.get("email") or "").strip(),
+                            city,
+                            db.db_bool(True),
+                            str(body.get("bhk_label") or "").strip(),
+                            str(body.get("package_name") or "").strip(),
+                            estimate_range,
+                            estimated_value,
+                            str(body.get("notes") or "").strip(),
+                            str(body.get("admin_notes") or "").strip(),
+                            str(body.get("follow_up_date") or "").strip(),
+                            now,
+                            now,
+                        ),
+                    )
+                    lead_id = cur.lastrowid
+                    conn.execute(
+                        "INSERT INTO lead_activities (lead_id, action, detail, created_at) VALUES (?, ?, ?, ?)",
+                        (lead_id, "Added Manually", "Lead entered directly via Admin Panel", now),
+                    )
+                    row = conn.execute("SELECT * FROM leads WHERE id = ?", (lead_id,)).fetchone()
+                break
+            except db.IntegrityError:
+                if attempt == 5:
+                    raise
         self.send_json({"ok": True, "lead": serialize_lead(row)}, status=201)
 
     def handle_admin_update_lead(self, lead_id: int) -> None:
