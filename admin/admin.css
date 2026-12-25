@@ -1202,6 +1202,159 @@ textarea { resize: vertical; }
   text-align: center;
 }
 
+.pr-override-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.26rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  background: var(--bg);
+  color: var(--ink-3);
+  border: 1px solid var(--border-strong);
+}
+.pr-override-pill.is-active {
+  background: var(--gold-soft);
+  color: var(--navy);
+  border-color: var(--gold);
+}
+
+.pr-hw-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--ink-2);
+  cursor: pointer;
+  white-space: nowrap;
+  padding-right: 0.25rem;
+}
+.pr-hw-toggle input { width: 15px; height: 15px; accent-color: var(--navy); }
+
+.pr-breakdown-toggle { margin-top: 0.75rem; }
+.pr-breakdown { margin-top: 0.7rem; overflow-x: auto; }
+.pr-audit-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+  border: 1px solid var(--border);
+}
+.pr-audit-table th,
+.pr-audit-table td {
+  padding: 0.55rem 0.75rem;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+.pr-audit-table thead th {
+  background: var(--bg);
+  color: var(--ink-2);
+  font-weight: 600;
+  font-size: 0.76rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.pr-audit-table .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pr-audit-table tfoot td {
+  background: rgba(11, 31, 59, 0.04);
+  font-weight: 700;
+  color: var(--navy);
+  border-bottom: none;
+}
+.pr-audit-total { color: var(--navy); font-size: 0.88rem; }
+.pr-reconcile-ok {
+  margin: 0.6rem 0 0;
+  font-size: 0.78rem;
+  color: var(--success);
+  font-weight: 500;
+}
+
+.pr-formula-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem 1rem;
+  padding: 0.75rem 1.05rem;
+  margin-bottom: 0.9rem;
+  background: var(--navy);
+  color: var(--ivory);
+  border-radius: 8px;
+  border-left: 3px solid var(--gold);
+  font-size: 0.82rem;
+}
+.pr-formula-bar__label { font-weight: 600; color: var(--gold); white-space: nowrap; }
+.pr-formula-bar code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.8rem;
+  color: var(--ivory);
+  background: rgba(255, 255, 255, 0.08);
+  padding: 0.22rem 0.5rem;
+  border-radius: 4px;
+}
+
+.pr-flow-steps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.9rem;
+  padding: 0.75rem 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.pr-flow-steps > div {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--navy);
+}
+.pr-flow-steps b {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--navy);
+  color: var(--gold);
+  font-size: 0.72rem;
+}
+.pr-arrow { color: var(--ink-3); font-weight: 600; }
+
+.pr-field.is-modified .pr-input-wrap input[type="number"] {
+  border-color: var(--gold-dark);
+  background: rgba(219, 182, 106, 0.08);
+}
+.pr-label-text { display: inline-flex; align-items: center; gap: 0.4rem; }
+.pr-label-right { display: inline-flex; align-items: center; gap: 0.35rem; }
+.pr-mod-dot {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--navy);
+  background: var(--gold);
+  padding: 0.08rem 0.38rem;
+  border-radius: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.pr-revert-btn {
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--navy);
+  font-size: 0.78rem;
+  line-height: 1;
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+}
+.pr-revert-btn:hover { background: var(--navy); color: var(--ivory); border-color: var(--navy); }
+.pr-def-note { display: block; margin-top: 0.25rem; font-size: 0.73rem; color: var(--ink-3); }
+
 @media (max-width: 900px) {
   .pr-preview__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pr-grid, .pr-fields--grid2 { grid-template-columns: 1fr; }

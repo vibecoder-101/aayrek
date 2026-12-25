@@ -128,6 +128,9 @@
 
     heading('Estimate');
     rec.parts.forEach((part) => price(part.title, part.range));
+    if (rec.designFee > 0) {
+      price('Design / handling fee', `Rs. ${Math.round(rec.designFee).toLocaleString('en-IN')}`);
+    }
 
     doc.setFillColor(247, 243, 235);
     doc.rect(LEFT, y - 3, RIGHT - LEFT, 15, 'F');
@@ -137,7 +140,15 @@
     doc.text(plain(rec.estimateRange), RIGHT - 5, y + 6.4, { align: 'right' });
     y += 19;
 
+    const adjustments = [
+      rec.discountPct > 0 ? `Includes ${rec.discountPct}% discount` : '',
+      rec.gstPct > 0 ? `Includes ${rec.gstPct}% GST` : '',
+    ].filter(Boolean);
     style(9, SLATE);
+    if (adjustments.length) {
+      doc.text(plain(adjustments.join('  |  ')), LEFT, y);
+      y += 5;
+    }
     doc.text('This is an estimate, not a final price. We confirm the final price after a site visit.', LEFT, y);
 
     /* Bottom contact line */

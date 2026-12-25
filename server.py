@@ -353,7 +353,9 @@ def parse_estimated_value(record: dict) -> float:
     home_rooms = float(record.get("homeRoomsCost") or record.get("home_rooms_cost") or 0)
     kitchen = float(record.get("kitchenCost") or record.get("kitchen_cost") or 0)
     wardrobe = float(record.get("wardrobeCost") or record.get("wardrobe_cost") or 0)
-    total = home_rooms + kitchen + wardrobe + float(record.get("ceilingCost") or 0)
+    ceiling = float(record.get("ceilingCost") or record.get("ceiling_cost") or 0)
+    design_fee = float(record.get("designFee") or record.get("design_fee") or 0)
+    total = home_rooms + kitchen + wardrobe + ceiling + design_fee
     if total > 0:
         return round(total, 2)
 
@@ -961,6 +963,7 @@ class AayrekHandler(SimpleHTTPRequestHandler):
             kitchen_cost = number_in(body.get("kitchenCost"), 10_000_000_000)
             wardrobe_cost = number_in(body.get("wardrobeCost"), 10_000_000_000)
             number_in(body.get("ceilingCost"), 10_000_000_000)  # part of the estimated value; shown to the admin in specs
+            number_in(body.get("designFee"), 100_000_000)  # included in estimated_value when configured by admin
             wardrobe_count = int(number_in(body.get("wardrobeCount"), 1_000))
         except (TypeError, ValueError):
             return self.send_json({"error": "Costs, area and counts must be sensible numbers."}, status=400)

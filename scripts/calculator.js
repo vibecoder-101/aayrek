@@ -289,7 +289,12 @@
         const board = getBoard('kitchen');
         const feet = sum(sides);
         const count = state.rooms.kitchen;
-        const hw = hardwareLabels(hardware).join(', ');
+        const hwItems = hardware.map((id) => {
+          const opt = byId(C.hardwareOptions, id);
+          const price = Number(PRICING_RULES.kitchenHardware[id] || 0);
+          return price > 0 ? `${opt.label} (+${formatINR(price)})` : opt.label;
+        });
+        const hw = hwItems.join(', ');
         const hwCost = sum(hardware.map((id) => Number(PRICING_RULES.kitchenHardware[id] || 0)));
         const size = sides.length > 1 ? `${sides.map((ft, i) => `${SIDE_NAMES[i]} ${ft} ft`).join(', ')} (${feet} ft in total)` : `${feet} ft`;
         return {
@@ -316,7 +321,12 @@
         const type = byId(C.wardrobeTypes, state.wardrobe.typeId);
         const finish = getFinish('wardrobe');
         const board = getBoard('wardrobe');
-        const hw = hardwareLabels(hardware).join(', ');
+        const hwItems = hardware.map((id) => {
+          const opt = byId(C.hardwareOptions, id);
+          const price = Number(PRICING_RULES.wardrobeHardware[id] || 0);
+          return price > 0 ? `${opt.label} (+${formatINR(price)})` : opt.label;
+        });
+        const hw = hwItems.join(', ');
         const hwCost = sum(hardware.map((id) => Number(PRICING_RULES.wardrobeHardware[id] || 0)));
         const scaledSqft = height.widthSqft * (width.ft / 6);
         return {
@@ -380,9 +390,15 @@
     const step = Math.max(1, Number(PRICING_RULES.roundStep || 5000));
     return Math.round(amount / step) * step;
   };
-  function getRange(costs) {
-    const low = sum(costs.map((cost) => roundToStep(cost * PRICING_RULES.rangeLowFactor)));
-    const high = sum(costs.map((cost) => roundToStep(cost * PRICING_RULES.rangeHighFactor)));
+  function partBounds(cost) {
+    return {
+      low: roundToStep(cost * PRICING_RULES.rangeLowFactor),
+      high: roundToStep(cost * PRICING_RULES.rangeHighFactor),
+    };
+  }
+  function getRange(costs, fixedFee = 0) {
+    const low = sum(costs.map((cost) => partBounds(cost).low)) + Math.round(fixedFee);
+    const high = sum(costs.map((cost) => partBounds(cost).high)) + Math.round(fixedFee);
     return `${formatINR(low)} – ${formatINR(high)}`;
   }
 
@@ -392,16 +408,20 @@
   function buildRecord(quotes) {
     state.quoteId = state.quoteId || LEADS.newRef('AAY');
     const cityMul = Number(C.cityMultiplier[state.city] || 1);
-    const discountMul = 1 - Math.max(0, Math.min(90, Number(PRICING_RULES.discountPct || 0))) / 100;
-    const gstMul = 1 + Math.max(0, Number(PRICING_RULES.gstPct || 0)) / 100;
+    const discountPct = Math.max(0, Math.min(90, Number(PRICING_RULES.discountPct || 0)));
+    const gstPct = Math.max(0, Number(PRICING_RULES.gstPct || 0));
+    const discountMul = 1 - discountPct / 100;
+    const gstMul = 1 + gstPct / 100;
     const parts = C.parts
       .filter((p) => quotes[p.id])
       .map((p) => {
         const cost = Math.round(quotes[p.id].cost * cityMul * discountMul * gstMul);
-        return { ...quotes[p.id], id: p.id, title: p.title, cost, range: getRange([cost]) };
+        const bounds = partBounds(cost);
+        return { ...quotes[p.id], id: p.id, title: p.title, cost, rangeLow: bounds.low, rangeHigh: bounds.high, range: `${formatINR(bounds.low)} – ${formatINR(bounds.high)}` };
       });
     const fee = parts.length ? Math.round(Number(PRICING_RULES.designFee || 0) * gstMul) : 0;
-    const totalCosts = fee > 0 ? [...parts.map((p) => p.cost), fee] : parts.map((p) => p.cost);
+    const totalLow = sum(parts.map((p) => p.rangeLow)) + fee;
+    const totalHigh = sum(parts.map((p) => p.rangeHigh)) + fee;
     const cost = (id) => (parts.find((p) => p.id === id) || { cost: 0 }).cost;
     const pkg = getPkg();
     const bedSpec = state.rooms.bedroom > 0 ? [['Home: Bedrooms', bedroomSummary()]] : [];
@@ -425,7 +445,12 @@
       kitchenCost: cost('kitchen'),
       wardrobeCost: cost('wardrobe'),
       ceilingCost: cost('ceiling'),
-      estimateRange: totalCosts.length ? getRange(totalCosts) : '',
+      designFee: fee,
+      discountPct,
+      gstPct,
+      estimateLow: parts.length ? totalLow : 0,
+      estimateHigh: parts.length ? totalHigh : 0,
+      estimateRange: parts.length ? `${formatINR(totalLow)} – ${formatINR(totalHigh)}` : '',
       parts,
       /* Shown in the admin panel under the heading before the colon */
       specs: [
@@ -433,9 +458,9 @@
         ...parts.flatMap((p) =>
           [...(p.specs || p.rows), ...(p.id === 'ceiling' ? [['Cost', formatINR(p.cost)]] : [])].map(([label, value]) => [`${p.title}: ${label}`, value])
         ),
-        ...(PRICING_RULES.discountPct > 0 ? [['Home: Discount applied', `${PRICING_RULES.discountPct}%`]] : []),
+        ...(discountPct > 0 ? [['Home: Discount applied', `${discountPct}%`]] : []),
         ...(fee > 0 ? [['Home: Design fee', formatINR(fee)]] : []),
-        ...(PRICING_RULES.gstPct > 0 ? [['Home: GST included', `${PRICING_RULES.gstPct}%`]] : []),
+        ...(gstPct > 0 ? [['Home: GST included', `${gstPct}%`]] : []),
       ],
       ...(quotes.wardrobe ? quotes.wardrobe.lead : { wardrobeCount: 0 }),
     };
@@ -463,6 +488,9 @@
       buildAnswersText(rec),
       '',
       ...rec.parts.map((p) => `${p.title} estimate: ${p.range}`),
+      ...(rec.designFee > 0 ? [`Design / handling fee: ${formatINR(rec.designFee)}`] : []),
+      ...(rec.discountPct > 0 ? [`Includes ${rec.discountPct}% discount`] : []),
+      ...(rec.gstPct > 0 ? [`Includes ${rec.gstPct}% GST`] : []),
       `Estimated total: ${rec.estimateRange}`,
     ].join('\n');
 
@@ -931,8 +959,11 @@
             <p class="cp-result-kicker">Your estimated total</p>
             <p class="cp-result-range">${rec.estimateRange}</p>
             <p class="cp-result-note">
-              ${rec.parts.map((p) => p.title).join(' + ')} for your <strong>${rec.bhkLabel}</strong> in <strong>${rec.city}</strong>,
-              <strong>${rec.packageName}</strong> package. We confirm the final price after a site visit.
+              ${rec.parts.map((p) => p.title).join(' + ')}${rec.designFee > 0 ? ` + Design fee (${formatINR(rec.designFee)})` : ''} for your <strong>${rec.bhkLabel}</strong> in <strong>${rec.city}</strong>,
+              <strong>${rec.packageName}</strong> package.
+              ${rec.discountPct > 0 ? `Includes <strong>${rec.discountPct}% discount</strong>. ` : ''}
+              ${rec.gstPct > 0 ? `Includes <strong>${rec.gstPct}% GST</strong>. ` : ''}
+              We confirm the final price after a site visit.
             </p>
             <div class="cp-btn-row">
               <button type="button" class="cp-btn-primary cp-btn-gold" data-do="pdf">Download as PDF</button>
@@ -1100,6 +1131,7 @@
   function hardwareView(part) {
     const selected = state[part].hardware || [];
     const place = part === 'kitchen' ? 'kitchen' : 'wardrobe';
+    const priceMap = part === 'kitchen' ? PRICING_RULES.kitchenHardware : PRICING_RULES.wardrobeHardware;
     const pickedLabels = hardwareLabels(selected);
     return `
       ${kicker()}
@@ -1109,11 +1141,12 @@
         ${C.hardwareOptions
           .map((hw) => {
             const on = selected.includes(hw.id);
+            const hwPrice = Number(priceMap[hw.id] || 0);
             return `
             <button type="button" class="cp-hw-card ${on ? 'is-selected' : ''}" data-hardware="${hw.id}" aria-pressed="${on}">
               <span class="cp-hw-check" aria-hidden="true">${on ? '✓' : ''}</span>
               <span class="cp-hw-copy">
-                <strong>${hw.label}</strong>
+                <strong>${hw.label}${hwPrice > 0 ? ` <em class="cp-hw-price">+${formatINR(hwPrice)} each</em>` : ''}</strong>
                 <span>${hw.note}</span>
               </span>
             </button>`;

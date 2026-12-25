@@ -993,6 +993,7 @@ button.cp-step-node.is-done:hover .cp-step-text {
 .cp-hw-card.is-selected .cp-hw-check { background-color: var(--navy); border-color: var(--navy); color: var(--gold); }
 .cp-hw-copy { display: flex; flex-direction: column; gap: 0.2rem; }
 .cp-hw-copy strong { font-size: 0.98rem; font-weight: 600; color: var(--ink); }
+.cp-hw-price { font-style: normal; font-size: 0.8125rem; font-weight: 600; color: var(--gold-dark, #8b6a24); margin-left: 0.35rem; }
 .cp-hw-copy span { font-size: var(--fs-label); color: var(--ink-meta); line-height: 1.45; }
 .cp-hw-foot { max-width: 860px; margin: 1.25rem auto 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; padding-top: 0.85rem; border-top: 1px solid var(--rule-light); }
 .cp-hw-summary { font-size: var(--fs-sm); color: var(--ink-body); }
