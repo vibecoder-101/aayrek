@@ -12,7 +12,7 @@
     href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="/admin/admin.css?v=4" />
+  <link rel="stylesheet" href="/admin/admin.css?v=5" />
 </head>
 <body>
   <!-- LOGIN VIEW -->
@@ -78,7 +78,7 @@
 
         <button type="button" class="nav-item" data-view="pricing">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-          <span>Pricing &amp; Rates</span>
+          <span>Pricing &amp; quotes</span>
         </button>
 
         <p class="nav-label" style="margin-top:1.25rem;">System</p>
@@ -167,7 +167,7 @@
                       <th>Project &amp; Tier</th>
                       <th>Estimate</th>
                       <th>Status</th>
-                      <th></th>
+                      <th class="col-actions">Actions</th>
                     </tr>
                   </thead>
                   <tbody id="recentLeadsBody"></tbody>
@@ -273,9 +273,7 @@
                     <th>Quote Ref / Source</th>
                     <th>Configuration</th>
                     <th>Estimate</th>
-                    <th>Status</th>
-                    <th>Priority</th>
-                    <th>Follow-Up</th>
+                    <th>Status &amp; follow-up</th>
                     <th class="col-actions">Actions</th>
                   </tr>
                 </thead>
@@ -405,7 +403,7 @@
                 </div>
               </div>
               <div class="settings-actions">
-                <a href="/admin/pricing.html" target="_blank" rel="noopener noreferrer" class="btn btn--secondary">Open Pricing &amp; Rates Page ↗</a>
+                <a href="/admin/pricing.html" target="_blank" rel="noopener noreferrer" class="btn btn--secondary">Open Pricing &amp; quotes Page ↗</a>
                 <a href="/api/admin/leads/export.csv" class="btn btn--secondary">↓ Download Full Leads CSV Backup</a>
                 <a href="/calculator.html" target="_blank" rel="noopener noreferrer" class="btn btn--ghost">Open Quote Calculator ↗</a>
                 <a href="/" target="_blank" rel="noopener noreferrer" class="btn btn--ghost">Open Public Homepage ↗</a>
@@ -542,7 +540,9 @@
   <!-- TOAST -->
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="/admin/pricing.js?v=2"></script>
-  <script src="/admin/admin.js?v=4"></script>
+  <script src="/scripts/data.js?v=22"></script>
+  <script src="/scripts/quote-math.js?v=1"></script>
+  <script src="/admin/pricing.js?v=3"></script>
+  <script src="/admin/admin.js?v=5"></script>
 </body>
 </html>

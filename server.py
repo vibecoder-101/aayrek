@@ -108,19 +108,9 @@ SEED_HERO_SLIDES = [
 _HERO_SLIDES_CACHE: dict = {"expires": 0.0, "payload": None}
 _HERO_SLIDES_TTL_SEC = 60.0
 
-# Short-lived in-memory cache for public /api/pricing (cleared on admin edits)
-_PRICING_CACHE: dict = {"expires": 0.0, "payload": None}
-_PRICING_TTL_SEC = 30.0
-
-
 def invalidate_hero_cache() -> None:
     _HERO_SLIDES_CACHE["expires"] = 0.0
     _HERO_SLIDES_CACHE["payload"] = None
-
-
-def invalidate_pricing_cache() -> None:
-    _PRICING_CACHE["expires"] = 0.0
-    _PRICING_CACHE["payload"] = None
 
 
 # Canonical default pricing matching scripts/data.js.
@@ -407,7 +397,7 @@ def clean_specs(raw) -> list[list[str]]:
             label, value = (str(x or "").strip() for x in item)
             if label and value:
                 specs.append([label[:60], value[:300]])
-    return specs[:20]
+    return specs[:40]
 
 
 def safe_slug(text: str) -> str:
@@ -1684,17 +1674,10 @@ class AayrekHandler(SimpleHTTPRequestHandler):
         return clean_pricing(parsed), str(row["updated_by"] or "admin"), db.as_iso_str(row["updated_at"])
 
     def handle_public_pricing(self) -> None:
-        now_ts = datetime.now(timezone.utc).timestamp()
-        if _PRICING_CACHE["payload"] is not None and now_ts < _PRICING_CACHE["expires"]:
-            return self.send_json(
-                _PRICING_CACHE["payload"],
-                extra_headers={"Cache-Control": "public, max-age=30, stale-while-revalidate=120"},
-            )
+        # Every worker must see committed edits when a new calculator opens.
         pricing, _, updated_at = self._load_pricing_row()
-        payload = {"pricing": pricing, "updated_at": updated_at}
-        _PRICING_CACHE["payload"] = payload
-        _PRICING_CACHE["expires"] = now_ts + _PRICING_TTL_SEC
-        self.send_json(payload, extra_headers={"Cache-Control": "public, max-age=30, stale-while-revalidate=120"})
+        self.send_json({"pricing": pricing, "updated_at": updated_at},
+                       extra_headers={"Cache-Control": "no-store"})
 
     def handle_admin_get_pricing(self) -> None:
         if not self.require_admin():
@@ -1732,7 +1715,6 @@ class AayrekHandler(SimpleHTTPRequestHandler):
                 """,
                 ("default", payload_json, updated_by, now),
             )
-        invalidate_pricing_cache()
         self.send_json({
             "ok": True,
             "pricing": pricing,
@@ -1760,7 +1742,6 @@ class AayrekHandler(SimpleHTTPRequestHandler):
                 """,
                 ("default", json.dumps(pricing), updated_by, now),
             )
-        invalidate_pricing_cache()
         self.send_json({
             "ok": True,
             "pricing": pricing,

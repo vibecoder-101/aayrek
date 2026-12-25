@@ -17,7 +17,7 @@
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* Live pricing adjustments loaded from /api/pricing (managed in Admin -> Pricing).
-     Falls back cleanly to scripts/data.js defaults when the backend is unavailable. */
+     Keep one rate snapshot throughout the customer session. */
   const PRICING_RULES = {
     kitchenHardware: {},
     wardrobeHardware: {},
@@ -33,7 +33,7 @@
     if (!pricing || typeof pricing !== 'object') return;
     if (pricing.kitchen) {
       const k = pricing.kitchen;
-      if (k.ratePerFt > 0) C.kitchen.ratePerFt = Number(k.ratePerFt);
+      if (k.ratePerFt != null) C.kitchen.ratePerFt = Number(k.ratePerFt);
       if (k.minFt > 0) C.kitchen.minFt = Number(k.minFt);
       if (k.maxFt >= C.kitchen.minFt) C.kitchen.maxFt = Number(k.maxFt);
       if (k.packageFactors) {
@@ -59,7 +59,11 @@
       if (w.doorMultipliers) C.wardrobeTypes.forEach((t) => { if (w.doorMultipliers[t.id] != null) t.multiplier = Number(w.doorMultipliers[t.id]); });
       if (w.boardMultipliers) C.coreMaterials.forEach((b) => { if (w.boardMultipliers[b.id] != null) b.multiplier = Number(w.boardMultipliers[b.id]); });
       if (w.heightSqft) C.wardrobeHeights.forEach((h) => { if (w.heightSqft[h.id] != null) h.widthSqft = Number(w.heightSqft[h.id]); });
-      if (w.widthFt) C.wardrobeWidths.forEach((wd) => { if (w.widthFt[wd.id] != null) wd.ft = Number(w.widthFt[wd.id]); });
+      if (w.widthFt) C.wardrobeWidths.forEach((wd) => {
+        if (w.widthFt[wd.id] == null) return;
+        wd.ft = Number(w.widthFt[wd.id]);
+        wd.label = wd.ft + ' ft';
+      });
       if (w.hardwarePrices) PRICING_RULES.wardrobeHardware = { ...w.hardwarePrices };
     }
     if (pricing.ceiling) {
@@ -81,13 +85,19 @@
   }
 
   async function loadLivePricing() {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 10000);
     try {
-      const res = await fetch('/api/pricing', { cache: 'no-store' });
-      if (!res.ok) return;
-      const data = await res.json();
-      if (data && data.pricing) applyLivePricing(data.pricing);
+      const res = await fetch('/api/pricing', { cache: 'no-store', signal: controller.signal });
+      if (!res.ok) return false;
+      const { pricing } = await res.json();
+      if (!pricing?.totals || !pricing.kitchen || !pricing.wardrobe || !pricing.ceiling) return false;
+      applyLivePricing(pricing);
+      return true;
     } catch {
-      /* Stay on scripts/data.js defaults if offline */
+      return false;
+    } finally {
+      clearTimeout(timer);
     }
   }
 
@@ -144,10 +154,8 @@
   const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
   const sum = (numbers) => numbers.reduce((total, n) => total + n, 0);
 
-  function formatINR(amount) {
-    if (amount >= 100000) return `₹${(amount / 100000).toFixed(2).replace(/\.00$/, '')} L`;
-    return `₹${Math.round(amount).toLocaleString('en-IN')}`;
-  }
+  const quoteMath = window.AAYREK_QUOTE;
+  const formatINR = quoteMath.money;
   const roomSummary = (rooms) => `${rooms.bedroom} bed · ${rooms.bathroom} bath · ${rooms.kitchen} kitchen`;
   const bedroomDefault = (i) => (i === 0 ? 'Master bedroom' : i <= 2 ? "Children's bedroom" : i === 3 ? 'Guest bedroom' : i === 4 ? "Parents' bedroom" : 'Guest bedroom');
   function syncBedroomTypes() {
@@ -298,7 +306,7 @@
         const hwCost = sum(hardware.map((id) => Number(PRICING_RULES.kitchenHardware[id] || 0)));
         const size = sides.length > 1 ? `${sides.map((ft, i) => `${SIDE_NAMES[i]} ${ft} ft`).join(', ')} (${feet} ft in total)` : `${feet} ft`;
         return {
-          cost: count * (feet * C.kitchen.ratePerFt * getPkg().kitchenFactor + hwCost),
+          cost: quoteMath.kitchen(count, feet, C.kitchen.ratePerFt, getPkg().kitchenFactor, hwCost),
           rows: [
             ['Layout', layout.label],
             ['Measurements', size],
@@ -328,9 +336,8 @@
         });
         const hw = hwItems.join(', ');
         const hwCost = sum(hardware.map((id) => Number(PRICING_RULES.wardrobeHardware[id] || 0)));
-        const scaledSqft = height.widthSqft * (width.ft / 6);
         return {
-          cost: count * (scaledSqft * finish.ratePerSqft * type.multiplier * board.multiplier + hwCost),
+          cost: quoteMath.wardrobe(count, height.widthSqft, width.ft, finish.ratePerSqft, type.multiplier, board.multiplier, hwCost),
           rows: [
             ['Wardrobes', `${count}, each ${width.label} wide × ${height.label} tall`],
             ['Doors', type.label],
@@ -370,7 +377,7 @@
           })
           .join('; ');
         return {
-          cost: area * design.ratePerSqft,
+          cost: quoteMath.ceiling(area, design.ratePerSqft),
           rows: [
             ['Rooms', roomNames],
             ['Room sizes', sizeSummary],
@@ -386,42 +393,16 @@
   const getPart = (id) => byId(C.parts, id);
   const visibleParts = () => C.parts.filter((p) => PARTS[p.id].applies());
 
-  const roundToStep = (amount) => {
-    const step = Math.max(1, Number(PRICING_RULES.roundStep || 5000));
-    return Math.round(amount / step) * step;
-  };
-  function partBounds(cost) {
-    return {
-      low: roundToStep(cost * PRICING_RULES.rangeLowFactor),
-      high: roundToStep(cost * PRICING_RULES.rangeHighFactor),
-    };
-  }
-  function getRange(costs, fixedFee = 0) {
-    const low = sum(costs.map((cost) => partBounds(cost).low)) + Math.round(fixedFee);
-    const high = sum(costs.map((cost) => partBounds(cost).high)) + Math.round(fixedFee);
-    return `${formatINR(low)} – ${formatINR(high)}`;
-  }
-
   /* ---- The lead: every answer the customer gave ---- */
   const answersKey = () => JSON.stringify([state.bhkId, state.sizeId, getSizeSqft(), state.rooms, state.bedroomTypes, state.packageId]);
 
   function buildRecord(quotes) {
     state.quoteId = state.quoteId || LEADS.newRef('AAY');
     const cityMul = Number(C.cityMultiplier[state.city] || 1);
-    const discountPct = Math.max(0, Math.min(90, Number(PRICING_RULES.discountPct || 0)));
-    const gstPct = Math.max(0, Number(PRICING_RULES.gstPct || 0));
-    const discountMul = 1 - discountPct / 100;
-    const gstMul = 1 + gstPct / 100;
-    const parts = C.parts
-      .filter((p) => quotes[p.id])
-      .map((p) => {
-        const cost = Math.round(quotes[p.id].cost * cityMul * discountMul * gstMul);
-        const bounds = partBounds(cost);
-        return { ...quotes[p.id], id: p.id, title: p.title, cost, rangeLow: bounds.low, rangeHigh: bounds.high, range: `${formatINR(bounds.low)} – ${formatINR(bounds.high)}` };
-      });
-    const fee = parts.length ? Math.round(Number(PRICING_RULES.designFee || 0) * gstMul) : 0;
-    const totalLow = sum(parts.map((p) => p.rangeLow)) + fee;
-    const totalHigh = sum(parts.map((p) => p.rangeHigh)) + fee;
+    const { discountPct, gstPct } = PRICING_RULES;
+    const items = C.parts.filter(p => quotes[p.id]).map(p => ({ ...quotes[p.id], id: p.id, title: p.title }));
+    const { parts, fee, totalLow, totalHigh } = quoteMath.calculate(items, PRICING_RULES, cityMul);
+    parts.forEach(p => { p.range = `${formatINR(p.rangeLow)} – ${formatINR(p.rangeHigh)}`; });
     const cost = (id) => (parts.find((p) => p.id === id) || { cost: 0 }).cost;
     const pkg = getPkg();
     const bedSpec = state.rooms.bedroom > 0 ? [['Home: Bedrooms', bedroomSummary()]] : [];
@@ -455,8 +436,10 @@
       /* Shown in the admin panel under the heading before the colon */
       specs: [
         ...bedSpec,
+        ...parts.map(p => [`Quote: ${p.title}`, p.range]),
+        ...(fee > 0 ? [['Quote: Design fee', formatINR(fee)]] : []),
         ...parts.flatMap((p) =>
-          [...(p.specs || p.rows), ...(p.id === 'ceiling' ? [['Cost', formatINR(p.cost)]] : [])].map(([label, value]) => [`${p.title}: ${label}`, value])
+          [...(p.specs || p.rows), ...(p.id === 'ceiling' ? [['Adjusted cost', formatINR(p.cost)]] : [])].map(([label, value]) => [`${p.title}: ${label}`, value])
         ),
         ...(discountPct > 0 ? [['Home: Discount applied', `${discountPct}%`]] : []),
         ...(fee > 0 ? [['Home: Design fee', formatINR(fee)]] : []),
@@ -1637,6 +1620,15 @@
     }
   });
 
-  loadLivePricing();
-  render();
+  async function startCalculator() {
+    nextBtn.disabled = backBtn.disabled = true;
+    viewport.textContent = 'Loading current rates…';
+    if (await loadLivePricing()) {
+      render();
+      return;
+    }
+    viewport.innerHTML = '<p role="alert">Current rates could not be loaded. Check your connection and try again.</p><button type="button" class="cp-btn-primary" id="cpRetryRates">Try again</button>';
+    qs('#cpRetryRates').addEventListener('click', startCalculator);
+  }
+  startCalculator();
 })();

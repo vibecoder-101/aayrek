@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Pricing &amp; Rates — AAYREK Admin</title>
+  <title>Pricing &amp; quotes — AAYREK Admin</title>
   <meta name="theme-color" content="#0B1F3B" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -12,7 +12,7 @@
     href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="/admin/admin.css?v=4" />
+  <link rel="stylesheet" href="/admin/admin.css?v=5" />
 </head>
 <body class="pricing-standalone">
   <!-- LOGIN VIEW (if unauthenticated) -->
@@ -23,7 +23,7 @@
         <span class="brand-sub">Pricing Console</span>
       </div>
       <h1 class="login-title">Sign in to edit pricing</h1>
-      <p class="login-desc">Manage Kitchen, Wardrobe, False Ceiling rates, cost cuttings, and quote multipliers.</p>
+      <p class="login-desc">Manage rates, discounts, fees and customer estimates.</p>
       <form id="prLoginForm" class="login-form">
         <div class="form-group">
           <label for="prLoginUser">Username</label>
@@ -45,7 +45,7 @@
       <div class="pr-page-header__inner">
         <div class="pr-page-header__brand">
           <a href="/admin/" class="brand-word" style="text-decoration:none;color:var(--ivory);">AAYREK</a>
-          <span class="pr-page-header__tag">Pricing &amp; Rates Studio</span>
+          <span class="pr-page-header__tag">Pricing</span>
         </div>
         <nav class="pr-page-header__nav">
           <a href="/admin/" class="btn btn--ghost-light">← Dashboard</a>
@@ -56,8 +56,8 @@
 
     <main class="pr-page-main">
       <div class="pr-page-intro">
-        <h1>Quotation Pricing &amp; Cost Cuttings</h1>
-        <p>Every value edited here updates the public quote calculator, WhatsApp share text, PDF estimate, and lead totals immediately after saving.</p>
+        <h1>Pricing &amp; quote settings</h1>
+        <p>Save changes to apply them to newly opened calculators. Existing quotes keep their original prices.</p>
       </div>
       <div id="standalonePricingRoot"></div>
     </main>
@@ -65,7 +65,9 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="/admin/pricing.js?v=2"></script>
+  <script src="/scripts/data.js?v=22"></script>
+  <script src="/scripts/quote-math.js?v=1"></script>
+  <script src="/admin/pricing.js?v=3"></script>
   <script>
     (function () {
       'use strict';

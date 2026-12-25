@@ -67,7 +67,7 @@
     dashboard: { title: 'Dashboard', sub: 'Real-time summary of incoming interior leads & homepage showcase' },
     leads: { title: 'Leads', sub: 'Manage, filter, follow up, and export every calculator & contact form lead' },
     slides: { title: 'Homepage Slides', sub: 'Upload high-quality photos daily to rotate on the main website banner' },
-    pricing: { title: 'Pricing & Rates', sub: 'Edit Kitchen, Wardrobe, False Ceiling rates, discounts & cost cuttings live' },
+    pricing: { title: 'Pricing & quotes', sub: 'Saved rates apply to newly opened calculators. Existing quotes keep their prices.' },
     settings: { title: 'Settings', sub: 'Account security, database backups & quick shortcuts' },
   };
 
@@ -107,7 +107,9 @@
   }
 
   /* ---------------- Auth ---------------- */
+  let pricingStudio = null;
   function showLogin() {
+    pricingStudio?.discard();
     qs('#loginScreen').hidden = false;
     qs('#adminShell').hidden = true;
   }
@@ -171,6 +173,7 @@
     qs('#pageTitle').textContent = VIEW_META[view].title;
     qs('#pageSub').textContent = VIEW_META[view].sub;
     setMobileSidebar(false);
+    qs('#topbarActions').hidden = view === 'pricing';
 
     if (view === 'dashboard') loadDashboard();
     if (view === 'leads') loadLeads();
@@ -178,7 +181,6 @@
     if (view === 'pricing') loadPricing();
   }
 
-  let pricingStudio = null;
   async function loadPricing() {
     const root = qs('#adminPricingRoot');
     if (!root || !window.AAYREK_PRICING_UI) return;
@@ -341,7 +343,7 @@
 
       const tbody = qs('#leadsTableBody');
       if (!data.leads.length) {
-        tbody.innerHTML = `<tr><td colspan="8"><div class="empty-state"><strong>No matching leads found</strong>Try clearing filters or click "+ Add Lead" above.</div></td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state"><strong>No matching leads found</strong>Try clearing filters or click "+ Add Lead" above.</div></td></tr>`;
         return;
       }
 
@@ -353,23 +355,25 @@
               <span class="cell-primary">${esc(l.name)}</span>
               <span class="cell-sub">${esc(l.phone)}${l.email ? ` · ${esc(l.email)}` : ''}</span>
               <span class="cell-sub">${esc(l.city)}</span>
+              ${sentPill(l)}
             </td>
             <td>
               <span class="mono-id">${esc(l.quote_id)}</span><br />
               <span class="stage-pill stage-pill--${esc(l.stage)}">${esc(stageLabel(l.stage))}</span>
-              ${sentPill(l)}
               <span class="cell-sub">${formatDate(l.created_at)}</span>
             </td>
             <td>
               <span class="cell-primary">${esc(l.bhk_label || 'Custom Inquiry')}</span>
-              <span class="cell-sub">${esc(l.package_name || '—')}${l.wardrobe_count > 0 ? ` · ${l.wardrobe_count} wardrobe(s)` : ''}</span>
+              <span class="cell-sub">${esc(l.package_name || '—')}${l.wardrobe_count > 0 ? ` · ${l.wardrobe_count} wardrobe${l.wardrobe_count === 1 ? '' : 's'}` : ''}</span>
             </td>
             <td>
               <span class="est-val">${esc(l.estimate_range || '—')}</span>
             </td>
-            <td><span class="status-badge ${statusClass(l.status)}">${esc(l.status)}</span></td>
-            <td><span class="priority-dot priority-dot--${esc(l.priority)}">${esc(l.priority)}</span></td>
-            <td><span class="mono-id">${esc(l.follow_up_date || '—')}</span></td>
+            <td>
+              <span class="status-badge ${statusClass(l.status)}">${esc(l.status)}</span>
+              <span class="cell-sub"><span class="priority-dot priority-dot--${esc(l.priority)}">${esc(l.priority)} priority</span></span>
+              <span class="cell-sub">${l.follow_up_date ? 'Follow up ' + esc(l.follow_up_date) : 'No follow-up set'}</span>
+            </td>
             <td class="col-actions">
               <div class="row-actions">
                 <a class="wa-chip" href="${waHref(l)}" target="_blank" rel="noopener" title="Message on WhatsApp" onclick="event.stopPropagation()">WA</a>
@@ -452,10 +456,11 @@
 
       /* Calculator choices are saved as "Kitchen: Layout", "Wardrobe: Laminate look", "False ceiling: Rooms";
          older leads have no such heading, and their choices belong to the wardrobe (or to the home) */
-      const PART = /^(Home|Kitchen|Wardrobe|False ceiling): /;
+      const PART = /^(Quote|Home|Kitchen|Wardrobe|False ceiling): /;
       const specsOf = (part) => l.specs.filter(([label]) => label.startsWith(`${part}: `)).map(([label, value]) => [label.replace(PART, ''), value]);
       const otherSpecs = l.specs.filter(([label]) => !PART.test(label));
       const specRows = (specs) => specs.map(([label, value]) => spec(label, value)).join('');
+      const quoteSpecs = specsOf('Quote');
       const homeSpecs = specsOf('Home');
       const kitchenSpecs = specsOf('Kitchen');
       const ceilingSpecs = specsOf('False ceiling');
@@ -482,6 +487,10 @@
             <strong style="font-size:1.25rem;">${esc(l.package_name || 'Not Set')} ${esc(l.package_price_mark || '')}</strong>
           </div>
         </div>
+        ${quoteSpecs.length ? section('Customer quote breakdown', specRows([
+          ...quoteSpecs,
+          ['Lead value before range rounding', window.AAYREK_QUOTE.money(l.estimated_value)],
+        ])) : ''}
 
         <div class="d-section">
           <h3>Lead Management</h3>
@@ -523,7 +532,7 @@
           ${roomsHtml}
         </div>
 
-        ${kitchenSpecs.length ? section('Kitchen', specRows([...kitchenSpecs, ['Cost', formatINR(l.kitchen_cost)]])) : ''}
+        ${kitchenSpecs.length ? section('Kitchen', specRows([...kitchenSpecs, ['Adjusted cost', window.AAYREK_QUOTE.money(l.kitchen_cost)]])) : ''}
         ${
           l.wardrobe_count > 0
             ? section(
@@ -535,7 +544,7 @@
                   ...otherSpecs,
                   ...specsOf('Wardrobe'),
                   ['Board', l.core_label],
-                  ['Cost', formatINR(l.wardrobe_cost)],
+                  ['Adjusted cost', window.AAYREK_QUOTE.money(l.wardrobe_cost)],
                 ])
               )
             : ''

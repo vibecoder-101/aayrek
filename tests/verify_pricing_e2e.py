@@ -5,7 +5,7 @@ End-to-End Pricing Reconciliation Test Suite for AAYREK Interiors.
 Tests (completely isolated — uses a temporary SQLite database, never touches .env or Supabase):
   1. Exact default parity between scripts/data.js and server.py DEFAULT_PRICING.
   2. Admin & Public Pricing API lifecycle (401 guard, login, PUT, cache invalidation, clamping, reset).
-  3. 25+ mathematical scenarios comparing independent Python ground-truth vs. real admin/pricing.js.
+  3. Mathematical scenarios comparing independent Python ground-truth vs. real admin/pricing.js.
   4. Lead persistence check verifying server.py parse_estimated_value() includes Kitchen + Wardrobe + Ceiling + Design Fee.
   5. Exact invariant: Kitchen Low + Wardrobe Low + Ceiling Low + Fee === Total Low (and High === High) for EVERY scenario.
 
@@ -82,7 +82,8 @@ def reference_quote(p: dict, spec: dict) -> dict:
         return {"base": base, "cost": cost, "low": round_to(cost * low_f, step), "high": round_to(cost * high_f, step)}
 
     k, w, c = adj(k_base), adj(w_base), adj(c_base)
-    fee = int(round(float(p["totals"]["designFee"]) * gst_mul))
+    has_parts = spec["kitchenCount"] or spec["wardrobeCount"] or spec["ceilingArea"]
+    fee = int(round(float(p["totals"]["designFee"]) * gst_mul)) if has_parts else 0
     total_low = k["low"] + w["low"] + c["low"] + fee
     total_high = k["high"] + w["high"] + c["high"] + fee
     return {
@@ -214,18 +215,31 @@ def check_js_math_scenarios(custom_pricing: dict) -> list[tuple[dict, dict]]:
             "ceilingDesignId": design_id,
         })
 
+    # A selected zero-price item still counts for the fee. An empty quote does not.
+    zero = copy.deepcopy(custom_pricing)
+    zero["kitchen"]["ratePerFt"] = 0
+    zero["wardrobe"]["finishRates"]["laminate"] = 0
+    zero["ceiling"]["designRates"]["cove"] = 0
+    zero["totals"]["designFee"] = 12345
+    for mask in range(8):
+        scenarios.append({
+            **scenarios[0], "name": f"Zero rates, selected parts {mask}",
+            "pricing": zero, "kitchenCount": mask & 1, "wardrobeCount": (mask >> 1) & 1,
+            "ceilingArea": 500 if mask & 4 else 0,
+        })
+
     node_runner = r"""
 const fs = require('fs');
 const vm = require('vm');
 const input = JSON.parse(fs.readFileSync(0, 'utf8'));
 const ctx = { window: {} };
-vm.runInNewContext(fs.readFileSync(process.argv[1], 'utf8'), ctx);
+for (const path of process.argv.slice(1)) vm.runInNewContext(fs.readFileSync(path, 'utf8'), ctx);
 const fn = ctx.window.AAYREK_PRICING_MATH.computeQuoteBreakdown;
 const results = input.map((s) => fn(s.pricing, s));
 console.log(JSON.stringify(results));
 """
     raw = subprocess.check_output(
-        ["node", "-e", node_runner, str(ROOT / "admin" / "pricing.js")],
+        ["node", "-e", node_runner, str(ROOT / "scripts" / "quote-math.js"), str(ROOT / "admin" / "pricing.js")],
         input=json.dumps(scenarios),
         text=True,
     )
@@ -241,7 +255,9 @@ console.log(JSON.stringify(results));
         assert js_res["exactGrand"] == ref["exactGrand"], f'{spec["name"]}: exactGrand mismatch'
         assert js_res["totalLow"] == ref["totalLow"], f'{spec["name"]}: totalLow mismatch'
         assert js_res["totalHigh"] == ref["totalHigh"], f'{spec["name"]}: totalHigh mismatch'
-        assert js_res["exactMatches"] is True, f'{spec["name"]}: exactMatches invariant failed'
+        assert len(js_res["parts"]) == sum(bool(spec[k]) for k in ("kitchenCount", "wardrobeCount", "ceilingArea"))
+        for key, bound in [("totalLow", "rangeLow"), ("totalHigh", "rangeHigh")]:
+            assert js_res[key] == sum(line[bound] for line in js_res["parts"]) + js_res["fee"]
         pairs.append((spec, ref))
 
     print(f"[PASS] 2. All {len(scenarios)} pricing scenarios match independent ground truth to the exact rupee.")

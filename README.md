@@ -32,6 +32,16 @@ Page changes and calculator steps are animated by the browser itself (`styles/tr
 
 On the home page, the custom furniture line moves with the scroll (`scripts/furniture-stage.js`). In the six steps, a drawn designer walks in and explains each one (`scripts/journey-guide.js`); what she says is `says` in `journeySteps` in `scripts/data.js`. Visitors who prefer reduced motion see the plain furniture grid and a still figure.
 
+### Managing quotation prices
+
+Open **Admin → Pricing & quotes** or `/admin/pricing.html`. Save publishes rates for new calculator sessions. Existing sessions retain a single price list while the customer adds categories. The calculator requires the pricing API and offers a retry if it cannot load rates.
+
+Use **Customize sample** to choose dimensions, hardware and finishes or enter zero to omit a category. The preview uses the selected layout’s default wall lengths. Sample selections stay local. Reset defaults publishes the original rates across all categories.
+
+The public calculator and admin preview use `scripts/quote-math.js`. Each category gets the city adjustment, discount and GST, then rounds to rupees. The lead value adds those amounts and the design fee including GST. The customer range uses the low and high factors and rounds each category separately before adding the same fee once. New calculator submissions store the quoted ranges in the lead details. Earlier records keep their original data.
+
+Prices and factors are database settings. Packages, allowed boards, available cities and measurement options are defined in `scripts/data.js`. Adding catalogue entries may also require changes to the server pricing schema. The calculator submits the computed amounts to the server, which stores them without independently repricing the project.
+
 ### Rates to confirm
 The client's document lists no prices. In `scripts/data.js`, items marked `rateToConfirm` are:
 - Veneer, MR plywood and BWR plywood: they reuse the rate of the closest existing option.
