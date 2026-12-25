@@ -221,24 +221,35 @@ window.AAYREK_DATA = {
       {
         id: 'kitchen',
         title: 'Kitchen',
-        text: 'Choose your layout, measurements and finish.',
+        text: 'Choose your layout, measurements, finish and hardware.',
         image: 'assets/images/hero/kitchen-1600.webp',
         alt: 'White kitchen with a marble island and bar stools',
       },
       {
         id: 'wardrobe',
         title: 'Wardrobe',
-        text: 'Choose the size, doors, finish and board.',
+        text: 'Choose the size, doors, finish and hardware.',
         image: 'assets/images/project-wardrobe.webp',
         alt: 'Walk-in wardrobe with smoked glass doors and lit shelves',
       },
       {
         id: 'ceiling',
         title: 'False ceiling',
-        text: 'Choose the rooms and the ceiling design.',
+        text: 'Choose the rooms, dimensions and ceiling design.',
         image: 'assets/images/ceilings/cove.webp',
         alt: 'White false ceiling with a soft strip of light along the window',
       },
+    ],
+
+    /* Bedroom types the customer can assign when choosing rooms */
+    bedroomTypes: ['Master bedroom', "Children's bedroom", 'Guest bedroom', "Parents' bedroom"],
+
+    /* Hardware details shared across Kitchen and Wardrobes */
+    hardwareOptions: [
+      { id: 'tandem', label: 'Tandem drawers', note: 'Smooth soft-close pull-out drawers for everyday storage' },
+      { id: 'spice-rack', label: 'Spice rack', note: 'Slim pull-out rack to keep jars and spices organised' },
+      { id: 'wicker-basket', label: 'Wicker basket', note: 'Ventilated woven basket for produce, linen or folded items' },
+      { id: 'bottle-shutter', label: 'Bottle shutter', note: 'Narrow pull-out unit with bottle holders and dividers' },
     ],
 
     /* Kitchen price = running feet of counter x ratePerFt x the package's kitchenFactor.
@@ -257,8 +268,10 @@ window.AAYREK_DATA = {
       ],
     },
 
-    /* False ceiling price = ceiling area x ratePerSqft. The client has not given ceiling rates yet:
-       these follow published market rates in India, so confirm every one before relying on them. */
+    /* False ceiling price = measured ceiling area (sum of A × B per room) x ratePerSqft.
+       The client has not given ceiling rates yet: these follow published market rates in India,
+       so confirm every one before relying on them. */
+    ceiling: { minFt: 6, maxFt: 30 },
     ceilingRooms: ['living', 'bedroom', 'dining', 'kitchen'],
     ceilingDesigns: [
       {
@@ -306,6 +319,13 @@ window.AAYREK_DATA = {
         alt: 'Slatted timber ceiling with a warm light around its edge',
         desc: 'Real wood veneer panels with warm light around the edge.',
       },
+    ],
+
+    wardrobeWidths: [
+      { id: '4ft', label: '4 ft', note: 'Compact single wardrobe', ft: 4 },
+      { id: '6ft', label: '6 ft', note: 'Standard width', ft: 6, standard: true },
+      { id: '8ft', label: '8 ft', note: 'Wide two-to-three bay', ft: 8 },
+      { id: '10ft', label: '10 ft', note: 'Full-wall dressing width', ft: 10 },
     ],
 
     wardrobeHeights: [

@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pricing &amp; Rates — AAYREK Admin</title>
+  <meta name="theme-color" content="#0B1F3B" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="/admin/admin.css?v=3" />
+</head>
+<body class="pricing-standalone">
+  <!-- LOGIN VIEW (if unauthenticated) -->
+  <div class="login-screen" id="prLoginScreen" hidden>
+    <div class="login-card">
+      <div class="login-brand">
+        <span class="brand-word">AAYREK</span>
+        <span class="brand-sub">Pricing Console</span>
+      </div>
+      <h1 class="login-title">Sign in to edit pricing</h1>
+      <p class="login-desc">Manage Kitchen, Wardrobe, False Ceiling rates, cost cuttings, and quote multipliers.</p>
+      <form id="prLoginForm" class="login-form">
+        <div class="form-group">
+          <label for="prLoginUser">Username</label>
+          <input type="text" id="prLoginUser" required autocomplete="username" />
+        </div>
+        <div class="form-group">
+          <label for="prLoginPass">Password</label>
+          <input type="password" id="prLoginPass" required autocomplete="current-password" />
+        </div>
+        <p class="form-error" id="prLoginError" role="alert"></p>
+        <button type="submit" class="btn btn--primary btn--full">Sign In →</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- STANDALONE PRICING STUDIO -->
+  <div class="pr-page-shell" id="prPageShell" hidden>
+    <header class="pr-page-header">
+      <div class="pr-page-header__inner">
+        <div class="pr-page-header__brand">
+          <a href="/admin/" class="brand-word" style="text-decoration:none;color:var(--ivory);">AAYREK</a>
+          <span class="pr-page-header__tag">Pricing &amp; Rates Studio</span>
+        </div>
+        <nav class="pr-page-header__nav">
+          <a href="/admin/" class="btn btn--ghost-light">← Dashboard</a>
+          <a href="/calculator.html" target="_blank" rel="noopener noreferrer" class="btn btn--gold-sm">Live Calculator ↗</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="pr-page-main">
+      <div class="pr-page-intro">
+        <h1>Quotation Pricing &amp; Cost Cuttings</h1>
+        <p>Every value edited here updates the public quote calculator, WhatsApp share text, PDF estimate, and lead totals immediately after saving.</p>
+      </div>
+      <div id="standalonePricingRoot"></div>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="/admin/pricing.js?v=1"></script>
+  <script>
+    (function () {
+      'use strict';
+      const qs = (s) => document.querySelector(s);
+      let toastTimer = null;
+      function toast(msg) {
+        const el = qs('#toast');
+        el.textContent = msg;
+        el.classList.add('is-show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('is-show'), 2800);
+      }
+
+      async function api(url, opts = {}) {
+        const res = await fetch(url, { credentials: 'same-origin', ...opts });
+        if (res.status === 401 && !url.includes('/login')) {
+          qs('#prLoginScreen').hidden = false;
+          qs('#prPageShell').hidden = true;
+          throw new Error('Session expired');
+        }
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
+        return data;
+      }
+
+      const studio = window.AAYREK_PRICING_UI.createStudio(qs('#standalonePricingRoot'), {
+        apiFetch: api,
+        onToast: toast,
+        standalone: true,
+      });
+
+      async function init() {
+        try {
+          await api('/api/admin/me');
+          qs('#prLoginScreen').hidden = true;
+          qs('#prPageShell').hidden = false;
+          await studio.load();
+        } catch {
+          qs('#prLoginScreen').hidden = false;
+          qs('#prPageShell').hidden = true;
+        }
+      }
+
+      qs('#prLoginForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        qs('#prLoginError').textContent = '';
+        try {
+          await api('/api/admin/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              username: qs('#prLoginUser').value.trim(),
+              password: qs('#prLoginPass').value,
+            }),
+          });
+          qs('#prLoginScreen').hidden = true;
+          qs('#prPageShell').hidden = false;
+          await studio.load();
+        } catch (err) {
+          qs('#prLoginError').textContent = err.message || 'Sign in failed';
+        }
+      });
+
+      init();
+    })();
+  </script>
+</body>
+</html>

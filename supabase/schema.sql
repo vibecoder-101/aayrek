@@ -111,6 +111,14 @@ CREATE TABLE IF NOT EXISTS site_images (
 
 CREATE INDEX IF NOT EXISTS idx_site_images_category ON site_images(category);
 
+-- Editable pricing rules & rates managed from the Admin Pricing console
+CREATE TABLE IF NOT EXISTS pricing_config (
+    id TEXT PRIMARY KEY,
+    config_json JSONB NOT NULL,
+    updated_by TEXT NOT NULL DEFAULT 'system',
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
 -- Enable Row-Level Security on all public tables (deny public PostgREST access)
 ALTER TABLE admins ENABLE ROW LEVEL SECURITY;
 ALTER TABLE sessions ENABLE ROW LEVEL SECURITY;
@@ -119,3 +127,4 @@ ALTER TABLE lead_activities ENABLE ROW LEVEL SECURITY;
 ALTER TABLE hero_slides ENABLE ROW LEVEL SECURITY;
 ALTER TABLE hero_images ENABLE ROW LEVEL SECURITY;
 ALTER TABLE site_images ENABLE ROW LEVEL SECURITY;
+ALTER TABLE pricing_config ENABLE ROW LEVEL SECURITY;

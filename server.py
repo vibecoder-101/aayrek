@@ -108,10 +108,193 @@ SEED_HERO_SLIDES = [
 _HERO_SLIDES_CACHE: dict = {"expires": 0.0, "payload": None}
 _HERO_SLIDES_TTL_SEC = 60.0
 
+# Short-lived in-memory cache for public /api/pricing (cleared on admin edits)
+_PRICING_CACHE: dict = {"expires": 0.0, "payload": None}
+_PRICING_TTL_SEC = 30.0
+
 
 def invalidate_hero_cache() -> None:
     _HERO_SLIDES_CACHE["expires"] = 0.0
     _HERO_SLIDES_CACHE["payload"] = None
+
+
+def invalidate_pricing_cache() -> None:
+    _PRICING_CACHE["expires"] = 0.0
+    _PRICING_CACHE["payload"] = None
+
+
+# Canonical default pricing matching scripts/data.js.
+# Admins can edit every value here from /admin -> Pricing or /admin/pricing.html.
+DEFAULT_PRICING: dict = {
+    "kitchen": {
+        "ratePerFt": 15000,
+        "minFt": 3,
+        "maxFt": 20,
+        "packageFactors": {
+            "aadi": 0.85,
+            "aarav": 1.18,
+            "anant": 1.68,
+        },
+        "layoutSides": {
+            "l": [6, 8],
+            "straight": [10],
+            "u": [6, 8, 6],
+            "parallel": [8, 8],
+        },
+        "hardwarePrices": {
+            "tandem": 0,
+            "spice-rack": 0,
+            "wicker-basket": 0,
+            "bottle-shutter": 0,
+        },
+    },
+    "wardrobe": {
+        "finishRates": {
+            "laminate": 1450,
+            "acrylic": 2450,
+            "veneer": 2450,
+            "paint": 2450,
+        },
+        "doorMultipliers": {
+            "sliding": 1.18,
+            "swing": 1.0,
+        },
+        "boardMultipliers": {
+            "mdf": 1.0,
+            "mr": 1.14,
+            "hdhmr": 1.14,
+            "bwr": 1.28,
+            "bwp": 1.28,
+        },
+        "heightSqft": {
+            "4ft": 24,
+            "6ft": 36,
+            "7ft": 44,
+            "9ft": 58,
+        },
+        "widthFt": {
+            "4ft": 4,
+            "6ft": 6,
+            "8ft": 8,
+            "10ft": 10,
+        },
+        "hardwarePrices": {
+            "tandem": 0,
+            "spice-rack": 0,
+            "wicker-basket": 0,
+            "bottle-shutter": 0,
+        },
+    },
+    "ceiling": {
+        "minFt": 6,
+        "maxFt": 30,
+        "designRates": {
+            "plain": 145,
+            "cove": 185,
+            "tray": 210,
+            "profile": 240,
+            "wood": 950,
+        },
+    },
+    "totals": {
+        "cityMultipliers": {
+            "Hyderabad": 1.0,
+            "Machilipatnam": 0.94,
+            "Vijayawada": 0.96,
+            "Guntur": 0.95,
+            "Other": 1.0,
+        },
+        "discountPct": 0,
+        "designFee": 0,
+        "gstPct": 0,
+        "rangeLowFactor": 0.92,
+        "rangeHighFactor": 1.10,
+        "roundStep": 5000,
+    },
+}
+
+
+def _num(val, fallback, min_val=0.0, max_val=10_000_000.0, integer=False):
+    try:
+        n = float(val)
+    except (TypeError, ValueError):
+        return fallback
+    if not math.isfinite(n):
+        return fallback
+    n = max(min_val, min(max_val, n))
+    return int(round(n)) if integer else round(n, 4)
+
+
+def clean_pricing(raw) -> dict:
+    """Validate and merge incoming pricing JSON onto DEFAULT_PRICING safely."""
+    import copy
+
+    out = copy.deepcopy(DEFAULT_PRICING)
+    if not isinstance(raw, dict):
+        return out
+
+    # Kitchen
+    k = raw.get("kitchen") if isinstance(raw.get("kitchen"), dict) else {}
+    out["kitchen"]["ratePerFt"] = _num(k.get("ratePerFt"), out["kitchen"]["ratePerFt"], 0, 500_000, integer=True)
+    out["kitchen"]["minFt"] = _num(k.get("minFt"), out["kitchen"]["minFt"], 1, 40, integer=True)
+    out["kitchen"]["maxFt"] = _num(k.get("maxFt"), out["kitchen"]["maxFt"], out["kitchen"]["minFt"], 60, integer=True)
+    pf = k.get("packageFactors") if isinstance(k.get("packageFactors"), dict) else {}
+    for pid, default_val in out["kitchen"]["packageFactors"].items():
+        out["kitchen"]["packageFactors"][pid] = _num(pf.get(pid), default_val, 0.1, 10.0)
+    ls = k.get("layoutSides") if isinstance(k.get("layoutSides"), dict) else {}
+    for lid, default_sides in out["kitchen"]["layoutSides"].items():
+        arr = ls.get(lid)
+        if isinstance(arr, list) and len(arr) == len(default_sides):
+            out["kitchen"]["layoutSides"][lid] = [
+                _num(v, default_sides[i], out["kitchen"]["minFt"], out["kitchen"]["maxFt"], integer=True)
+                for i, v in enumerate(arr)
+            ]
+    khw = k.get("hardwarePrices") if isinstance(k.get("hardwarePrices"), dict) else {}
+    for hid, default_val in out["kitchen"]["hardwarePrices"].items():
+        out["kitchen"]["hardwarePrices"][hid] = _num(khw.get(hid), default_val, 0, 500_000, integer=True)
+
+    # Wardrobe
+    w = raw.get("wardrobe") if isinstance(raw.get("wardrobe"), dict) else {}
+    fr = w.get("finishRates") if isinstance(w.get("finishRates"), dict) else {}
+    for fid, default_val in out["wardrobe"]["finishRates"].items():
+        out["wardrobe"]["finishRates"][fid] = _num(fr.get(fid), default_val, 0, 100_000, integer=True)
+    dm = w.get("doorMultipliers") if isinstance(w.get("doorMultipliers"), dict) else {}
+    for did, default_val in out["wardrobe"]["doorMultipliers"].items():
+        out["wardrobe"]["doorMultipliers"][did] = _num(dm.get(did), default_val, 0.1, 10.0)
+    bm = w.get("boardMultipliers") if isinstance(w.get("boardMultipliers"), dict) else {}
+    for bid, default_val in out["wardrobe"]["boardMultipliers"].items():
+        out["wardrobe"]["boardMultipliers"][bid] = _num(bm.get(bid), default_val, 0.1, 10.0)
+    hs = w.get("heightSqft") if isinstance(w.get("heightSqft"), dict) else {}
+    for hid, default_val in out["wardrobe"]["heightSqft"].items():
+        out["wardrobe"]["heightSqft"][hid] = _num(hs.get(hid), default_val, 1, 500)
+    wf = w.get("widthFt") if isinstance(w.get("widthFt"), dict) else {}
+    for wid, default_val in out["wardrobe"]["widthFt"].items():
+        out["wardrobe"]["widthFt"][wid] = _num(wf.get(wid), default_val, 1, 30)
+    whw = w.get("hardwarePrices") if isinstance(w.get("hardwarePrices"), dict) else {}
+    for hid, default_val in out["wardrobe"]["hardwarePrices"].items():
+        out["wardrobe"]["hardwarePrices"][hid] = _num(whw.get(hid), default_val, 0, 500_000, integer=True)
+
+    # Ceiling
+    c = raw.get("ceiling") if isinstance(raw.get("ceiling"), dict) else {}
+    out["ceiling"]["minFt"] = _num(c.get("minFt"), out["ceiling"]["minFt"], 1, 40, integer=True)
+    out["ceiling"]["maxFt"] = _num(c.get("maxFt"), out["ceiling"]["maxFt"], out["ceiling"]["minFt"], 80, integer=True)
+    dr = c.get("designRates") if isinstance(c.get("designRates"), dict) else {}
+    for did, default_val in out["ceiling"]["designRates"].items():
+        out["ceiling"]["designRates"][did] = _num(dr.get(did), default_val, 0, 50_000, integer=True)
+
+    # Totals & cost cuttings
+    t = raw.get("totals") if isinstance(raw.get("totals"), dict) else {}
+    cm = t.get("cityMultipliers") if isinstance(t.get("cityMultipliers"), dict) else {}
+    for city, default_val in out["totals"]["cityMultipliers"].items():
+        out["totals"]["cityMultipliers"][city] = _num(cm.get(city), default_val, 0.25, 5.0)
+    out["totals"]["discountPct"] = _num(t.get("discountPct"), out["totals"]["discountPct"], 0, 90)
+    out["totals"]["designFee"] = _num(t.get("designFee"), out["totals"]["designFee"], 0, 10_000_000, integer=True)
+    out["totals"]["gstPct"] = _num(t.get("gstPct"), out["totals"]["gstPct"], 0, 50)
+    out["totals"]["rangeLowFactor"] = _num(t.get("rangeLowFactor"), out["totals"]["rangeLowFactor"], 0.5, 1.0)
+    out["totals"]["rangeHighFactor"] = _num(t.get("rangeHighFactor"), out["totals"]["rangeHighFactor"], 1.0, 2.0)
+    out["totals"]["roundStep"] = _num(t.get("roundStep"), out["totals"]["roundStep"], 1, 100_000, integer=True)
+
+    return out
 
 # The first release shipped with these slides. If they are still exactly as shipped,
 # they are replaced by the slides above; anything the owner uploaded or edited stays.
@@ -322,6 +505,13 @@ def init_db() -> None:
                     is_active INTEGER NOT NULL DEFAULT 1,
                     sort_order INTEGER NOT NULL DEFAULT 0,
                     created_at TEXT NOT NULL,
+                    updated_at TEXT NOT NULL
+                );
+
+                CREATE TABLE IF NOT EXISTS pricing_config (
+                    id TEXT PRIMARY KEY,
+                    config_json TEXT NOT NULL,
+                    updated_by TEXT NOT NULL DEFAULT 'system',
                     updated_at TEXT NOT NULL
                 );
                 """
@@ -607,6 +797,8 @@ class AayrekHandler(SimpleHTTPRequestHandler):
             return self.send_json({"ok": True, "database": "online" if db.USE_POSTGRES else "local file", "time": utc_now_iso()})
         if path == "/api/hero-slides":
             return self.handle_public_hero_slides()
+        if path == "/api/pricing":
+            return self.handle_public_pricing()
         if path == "/api/admin/me":
             return self.handle_admin_me()
         if path == "/api/admin/stats":
@@ -620,10 +812,15 @@ class AayrekHandler(SimpleHTTPRequestHandler):
             return self.handle_admin_get_lead(int(m_lead.group(1)))
         if path == "/api/admin/hero-slides":
             return self.handle_admin_list_slides()
+        if path == "/api/admin/pricing":
+            return self.handle_admin_get_pricing()
 
         # Admin SPA route
         if path in ("/admin", "/admin/"):
             self.path = "/admin/index.html"
+            return super().do_GET()
+        if path in ("/admin/pricing", "/admin/pricing/"):
+            self.path = "/admin/pricing.html"
             return super().do_GET()
 
         if path.startswith("/uploads/hero/") and self.serve_stored_photo(path.rsplit("/", 1)[1]):
@@ -657,6 +854,20 @@ class AayrekHandler(SimpleHTTPRequestHandler):
             return self.handle_admin_create_slide()
         if path == "/api/admin/hero-slides/reorder":
             return self.handle_admin_reorder_slides()
+        if path == "/api/admin/pricing":
+            return self.handle_admin_save_pricing()
+        if path == "/api/admin/pricing/reset":
+            return self.handle_admin_reset_pricing()
+
+        self.send_json({"error": "Not found"}, status=404)
+
+    @always_answer
+    def do_PUT(self) -> None:
+        parsed = urllib.parse.urlparse(self.path)
+        path = parsed.path
+
+        if path == "/api/admin/pricing":
+            return self.handle_admin_save_pricing()
 
         self.send_json({"error": "Not found"}, status=404)
 
@@ -1456,6 +1667,104 @@ class AayrekHandler(SimpleHTTPRequestHandler):
             rows = conn.execute("SELECT * FROM hero_slides ORDER BY sort_order ASC, id DESC").fetchall()
         invalidate_hero_cache()
         self.send_json({"ok": True, "slides": [serialize_slide(r, idx) for idx, r in enumerate(rows)]})
+
+    # -----------------------------------------------------------------------
+    # Public & Admin Pricing Configuration
+    # -----------------------------------------------------------------------
+
+    def _load_pricing_row(self) -> tuple[dict, str, str]:
+        with get_db() as conn:
+            row = conn.execute("SELECT config_json, updated_by, updated_at FROM pricing_config WHERE id = ?", ("default",)).fetchone()
+        if not row:
+            return clean_pricing(DEFAULT_PRICING), "default", ""
+        parsed = db.as_json_value(row["config_json"], DEFAULT_PRICING)
+        return clean_pricing(parsed), str(row["updated_by"] or "admin"), db.as_iso_str(row["updated_at"])
+
+    def handle_public_pricing(self) -> None:
+        now_ts = datetime.now(timezone.utc).timestamp()
+        if _PRICING_CACHE["payload"] is not None and now_ts < _PRICING_CACHE["expires"]:
+            return self.send_json(
+                _PRICING_CACHE["payload"],
+                extra_headers={"Cache-Control": "public, max-age=30, stale-while-revalidate=120"},
+            )
+        pricing, _, updated_at = self._load_pricing_row()
+        payload = {"pricing": pricing, "updated_at": updated_at}
+        _PRICING_CACHE["payload"] = payload
+        _PRICING_CACHE["expires"] = now_ts + _PRICING_TTL_SEC
+        self.send_json(payload, extra_headers={"Cache-Control": "public, max-age=30, stale-while-revalidate=120"})
+
+    def handle_admin_get_pricing(self) -> None:
+        if not self.require_admin():
+            return
+        pricing, updated_by, updated_at = self._load_pricing_row()
+        self.send_json({
+            "pricing": pricing,
+            "defaults": DEFAULT_PRICING,
+            "updated_by": updated_by,
+            "updated_at": updated_at,
+        })
+
+    def handle_admin_save_pricing(self) -> None:
+        admin = self.require_admin()
+        if not admin:
+            return
+        try:
+            body = self.read_json()
+        except Exception:
+            return self.send_json({"error": "Invalid JSON"}, status=400)
+        raw_cfg = body.get("pricing") if isinstance(body.get("pricing"), dict) else body
+        pricing = clean_pricing(raw_cfg)
+        now = utc_now_iso()
+        updated_by = str(admin.get("username") or "admin")
+        payload_json = json.dumps(pricing)
+        with get_db() as conn:
+            conn.execute(
+                """
+                INSERT INTO pricing_config (id, config_json, updated_by, updated_at)
+                VALUES (?, ?, ?, ?)
+                ON CONFLICT(id) DO UPDATE SET
+                    config_json = excluded.config_json,
+                    updated_by = excluded.updated_by,
+                    updated_at = excluded.updated_at
+                """,
+                ("default", payload_json, updated_by, now),
+            )
+        invalidate_pricing_cache()
+        self.send_json({
+            "ok": True,
+            "pricing": pricing,
+            "defaults": DEFAULT_PRICING,
+            "updated_by": updated_by,
+            "updated_at": now,
+        })
+
+    def handle_admin_reset_pricing(self) -> None:
+        admin = self.require_admin()
+        if not admin:
+            return
+        pricing = clean_pricing(DEFAULT_PRICING)
+        now = utc_now_iso()
+        updated_by = str(admin.get("username") or "admin")
+        with get_db() as conn:
+            conn.execute(
+                """
+                INSERT INTO pricing_config (id, config_json, updated_by, updated_at)
+                VALUES (?, ?, ?, ?)
+                ON CONFLICT(id) DO UPDATE SET
+                    config_json = excluded.config_json,
+                    updated_by = excluded.updated_by,
+                    updated_at = excluded.updated_at
+                """,
+                ("default", json.dumps(pricing), updated_by, now),
+            )
+        invalidate_pricing_cache()
+        self.send_json({
+            "ok": True,
+            "pricing": pricing,
+            "defaults": DEFAULT_PRICING,
+            "updated_by": updated_by,
+            "updated_at": now,
+        })
 
     def handle_admin_delete_slide(self, slide_id: int) -> None:
         if not self.require_admin():

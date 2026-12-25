@@ -67,6 +67,7 @@
     dashboard: { title: 'Dashboard', sub: 'Real-time summary of incoming interior leads & homepage showcase' },
     leads: { title: 'Leads', sub: 'Manage, filter, follow up, and export every calculator & contact form lead' },
     slides: { title: 'Homepage Slides', sub: 'Upload high-quality photos daily to rotate on the main website banner' },
+    pricing: { title: 'Pricing & Rates', sub: 'Edit Kitchen, Wardrobe, False Ceiling rates, discounts & cost cuttings live' },
     settings: { title: 'Settings', sub: 'Account security, database backups & quick shortcuts' },
   };
 
@@ -174,6 +175,21 @@
     if (view === 'dashboard') loadDashboard();
     if (view === 'leads') loadLeads();
     if (view === 'slides') loadSlides();
+    if (view === 'pricing') loadPricing();
+  }
+
+  let pricingStudio = null;
+  async function loadPricing() {
+    const root = qs('#adminPricingRoot');
+    if (!root || !window.AAYREK_PRICING_UI) return;
+    if (!pricingStudio) {
+      pricingStudio = window.AAYREK_PRICING_UI.createStudio(root, { apiFetch: api, onToast: toast, standalone: false });
+    }
+    try {
+      await pricingStudio.load();
+    } catch (err) {
+      toast(err.message || 'Could not load pricing');
+    }
   }
 
   qsa('[data-view]').forEach((btn) => btn.addEventListener('click', () => switchView(btn.dataset.view)));
@@ -436,10 +452,11 @@
 
       /* Calculator choices are saved as "Kitchen: Layout", "Wardrobe: Laminate look", "False ceiling: Rooms";
          older leads have no such heading, and their choices belong to the wardrobe (or to the home) */
-      const PART = /^(Kitchen|Wardrobe|False ceiling): /;
+      const PART = /^(Home|Kitchen|Wardrobe|False ceiling): /;
       const specsOf = (part) => l.specs.filter(([label]) => label.startsWith(`${part}: `)).map(([label, value]) => [label.replace(PART, ''), value]);
       const otherSpecs = l.specs.filter(([label]) => !PART.test(label));
       const specRows = (specs) => specs.map(([label, value]) => spec(label, value)).join('');
+      const homeSpecs = specsOf('Home');
       const kitchenSpecs = specsOf('Kitchen');
       const ceilingSpecs = specsOf('False ceiling');
       const section = (title, rows) => `<div class="d-section"><h3>${title}</h3><div class="d-spec-grid">${rows}</div></div>`;
@@ -498,6 +515,7 @@
             ${spec('Home / project', `${l.bhk_label || '—'}${l.size_sqft ? ` (~${l.size_sqft} sq.ft)` : ''}`)}
             ${spec('City / area', l.city || '—')}
             ${l.source === 'calculator' ? spec('WhatsApp updates', l.whatsapp_opt_in ? 'Yes' : 'No') : ''}
+            ${specRows(homeSpecs)}
             ${l.wardrobe_count > 0 ? '' : specRows(otherSpecs)}
             ${l.home_rooms_cost ? spec('Rooms cost', formatINR(l.home_rooms_cost)) : ''}
             ${l.kitchen_cost && !kitchenSpecs.length ? spec('Modular kitchen cost', formatINR(l.kitchen_cost)) : ''}

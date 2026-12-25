@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>10-Year Service Warranty — AAYREK Interiors</title>
+  <meta name="theme-color" content="#0B1F3B" />
+  <link rel="icon" href="favicon.ico" sizes="48x48" />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="assets/icons/favicon-32.png" sizes="32x32" type="image/png" />
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png" sizes="180x180" />
+  <link rel="manifest" href="site.webmanifest" />
+  <meta
+    name="description"
+    content="AAYREK Interiors offers a 10-year service warranty on modular interiors, kitchens, wardrobes and craftsmanship in Hyderabad and Machilipatnam."
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Gilda+Display&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles/tokens.css?v=19" />
+  <link rel="stylesheet" href="styles/main.css?v=19" />
+  <link rel="stylesheet" href="styles/calculator.css?v=13" />
+  <link rel="stylesheet" href="styles/about.css?v=19" />
+  <link rel="stylesheet" href="styles/transitions.css?v=13" />
+  <script src="scripts/transitions.js?v=13"></script>
+  <style>
+    .wr-hero {
+      padding-top: clamp(7rem, 11vw, 9rem);
+      padding-bottom: clamp(2.5rem, 5vw, 4rem);
+      border-bottom: 1px solid var(--rule-light);
+    }
+    .wr-hero__grid {
+      display: grid;
+      grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
+      gap: 2rem clamp(2rem, 5vw, 5rem);
+      align-items: end;
+    }
+    .wr-hero__badge {
+      border: 1px solid var(--navy);
+      border-top: 3px solid var(--gold);
+      background-color: var(--navy);
+      color: var(--ivory);
+      padding: clamp(1.75rem, 3vw, 2.5rem);
+    }
+    .wr-hero__num {
+      font-family: var(--font-heading);
+      font-size: clamp(2.8rem, 4.8vw, 4.25rem);
+      line-height: 1;
+      color: var(--gold);
+      margin-bottom: 0.4rem;
+    }
+    .wr-hero__badge-title {
+      font-size: 1.05rem;
+      font-weight: 600;
+      margin-bottom: 0.35rem;
+    }
+    .wr-hero__badge-sub {
+      font-size: var(--fs-sm);
+      color: var(--ivory-body);
+    }
+
+    .wr-pillars {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: clamp(1.25rem, 2.5vw, 2rem);
+      padding-block: clamp(2.5rem, 5vw, 4rem);
+      border-bottom: 1px solid var(--rule-light);
+    }
+    .wr-pillar {
+      border-top: 2px solid var(--gold);
+      padding-top: 1.15rem;
+    }
+    .wr-pillar h2 {
+      font-size: 1.15rem;
+      font-weight: 600;
+      color: var(--navy);
+      margin-bottom: 0.45rem;
+    }
+    .wr-pillar p {
+      font-size: var(--fs-sm);
+      color: var(--ink-body);
+      line-height: 1.65;
+    }
+
+    .wr-section {
+      display: grid;
+      grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+      gap: 1.5rem clamp(2rem, 5vw, 5rem);
+      padding-block: clamp(2.5rem, 5vw, 4rem);
+      border-bottom: 1px solid var(--rule-light);
+    }
+    .wr-section h2 {
+      font-family: var(--font-heading);
+      font-size: clamp(1.6rem, 1.3rem + 0.9vw, 2.15rem);
+      font-weight: 400;
+      color: var(--ink);
+      margin-bottom: 0.5rem;
+    }
+    .wr-section__intro p {
+      font-size: var(--fs-sm);
+      color: var(--ink-body);
+      max-width: 38ch;
+      line-height: 1.65;
+    }
+
+    .wr-list {
+      border-top: 1px solid var(--rule-light);
+    }
+    .wr-list > div {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+      gap: 0.25rem 1.5rem;
+      padding-block: 0.95rem;
+      border-bottom: 1px solid var(--rule-light);
+    }
+    .wr-list dt {
+      font-weight: 600;
+      color: var(--navy);
+    }
+    .wr-list dd {
+      color: var(--ink-body);
+      font-size: var(--fs-sm);
+      line-height: 1.6;
+    }
+
+    .wr-steps {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1.5rem 2rem;
+    }
+    .wr-step {
+      padding: 1.35rem;
+      border: 1px solid var(--rule-light);
+      background-color: rgba(11, 31, 59, 0.025);
+    }
+    .wr-step__num {
+      font-size: var(--fs-label);
+      font-weight: 700;
+      color: var(--gold);
+      background-color: var(--navy);
+      display: inline-block;
+      padding: 0.2rem 0.55rem;
+      margin-bottom: 0.85rem;
+    }
+    .wr-step h3 {
+      font-size: 1.02rem;
+      font-weight: 600;
+      color: var(--navy);
+      margin-bottom: 0.35rem;
+    }
+    .wr-step p {
+      font-size: var(--fs-sm);
+      color: var(--ink-body);
+      line-height: 1.6;
+    }
+
+    .wr-note {
+      margin-top: 1.25rem;
+      padding: 1rem 1.25rem;
+      border-left: 3px solid var(--gold);
+      background-color: rgba(219, 182, 106, 0.14);
+      font-size: var(--fs-sm);
+      color: var(--navy);
+      line-height: 1.6;
+    }
+
+    .wr-cta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1.5rem 3rem;
+      padding-bottom: clamp(3rem, 6vw, 5rem);
+      border-bottom: 1px solid var(--rule-dark);
+    }
+    .wr-cta .section-title { margin-bottom: 0; }
+    .wr-cta__btns { display: flex; flex-wrap: wrap; gap: 0.85rem; }
+
+    @media (max-width: 900px) {
+      .wr-hero__grid,
+      .wr-pillars,
+      .wr-section,
+      .wr-steps {
+        grid-template-columns: 1fr;
+      }
+    }
+    @media (max-width: 600px) {
+      .wr-list > div {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body class="about-page">
+  <a href="#main" class="skip-link">Skip to content</a>
+
+  <!-- HEADER -->
+  <header class="site-header is-scrolled" id="siteHeader">
+    <div class="wrap header__bar">
+      <a href="index.html" class="wordmark" aria-label="AAYREK Interiors Home">
+        <span class="wordmark__main">AAYREK</span>
+        <span class="wordmark__loc">Hyderabad</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary">
+        <a href="index.html#top">Home</a>
+        <div class="nav-item">
+          <button type="button" class="nav-trigger" aria-haspopup="true">
+            Services <span class="nav-caret" aria-hidden="true">▾</span>
+          </button>
+          <div class="dropdown-panel dropdown-panel--wide">
+            <a href="index.html#services" class="dd-link">Home interiors</a>
+            <a href="index.html#services" class="dd-link">Home renovation</a>
+            <a href="index.html#services" class="dd-link">Modular kitchen &amp; wardrobe</a>
+            <div class="dd-group">
+              <button type="button" class="dd-btn" aria-haspopup="true">
+                <span>Custom furniture</span>
+                <span class="dd-meta" aria-hidden="true">▸</span>
+              </button>
+              <div class="dd-subpanel" aria-label="Custom furniture">
+                <a href="furniture.html?item=sofa">Sofa</a>
+                <a href="furniture.html?item=bed">Bed</a>
+                <a href="furniture.html?item=curtain">Curtain</a>
+                <a href="furniture.html?item=blinds">Blinds</a>
+                <a href="furniture.html?item=invisible-grill">Invisible grill</a>
+                <a href="furniture.html?item=wallpaper">Wallpaper</a>
+              </div>
+            </div>
+            <a href="index.html#services" class="dd-link">Turnkey execution</a>
+          </div>
+        </div>
+        <a href="index.html#packages">Packages</a>
+        <a href="materials.html">Materials</a>
+        <a href="index.html#journey">How it works</a>
+        <a href="about.html">About</a>
+        <a href="index.html#consultation">Contact</a>
+        <a href="calculator.html" class="nav-inquire">Get a quote</a>
+      </nav>
+
+      <button
+        type="button"
+        class="menu-btn"
+        id="menuBtn"
+        aria-expanded="false"
+        aria-controls="mobileSheet"
+      >Menu</button>
+    </div>
+    <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
+  </header>
+
+  <!-- Mobile Navigation Sheet -->
+  <div class="mobile-sheet" id="mobileSheet" role="dialog" aria-modal="true" aria-label="Navigation">
+    <div class="mobile-sheet__top">
+      <span class="wordmark__main" style="font-size:1.3rem;">AAYREK</span>
+      <button type="button" class="label" id="menuClose" style="color:var(--ivory);">Close</button>
+    </div>
+    <nav class="mobile-sheet__nav" aria-label="Mobile">
+      <a href="index.html#top">Home</a>
+      <details class="mobile-acc">
+        <summary>Services <span aria-hidden="true">▾</span></summary>
+        <div class="mobile-acc__list">
+          <a href="index.html#services">Home interiors</a>
+          <a href="index.html#services">Home renovation</a>
+          <a href="index.html#services">Modular kitchen &amp; wardrobe</a>
+          <a href="furniture.html">Custom furniture</a>
+          <a href="index.html#services">Turnkey execution</a>
+        </div>
+      </details>
+      <a href="index.html#packages">Packages</a>
+      <a href="materials.html">Materials</a>
+      <a href="index.html#journey">How it works</a>
+      <a href="about.html">About</a>
+      <a href="warranty.html">Warranty</a>
+      <a href="index.html#consultation">Contact</a>
+      <a href="calculator.html" class="mobile-sheet__cta">Get a quote →</a>
+    </nav>
+    <div class="mobile-sheet__foot">
+      <p>Hyderabad &amp; Machilipatnam</p>
+      <a href="tel:+919100609218">+91 91006 09218</a>
+      <a
+        href="https://wa.me/919100609218?text=Hello%20AAYREK%20Interiors%2C%20I%20have%20a%20question%20about%20the%2010-year%20service%20warranty."
+        target="_blank"
+        rel="noopener noreferrer"
+        class="text-action"
+        style="color:var(--gold);align-self:flex-start;margin-top:0.5rem;"
+      >Chat on WhatsApp</a>
+    </div>
+  </div>
+
+  <main id="main">
+    <section class="wr-hero" id="top" aria-labelledby="wrTitle">
+      <div class="wrap wr-hero__grid">
+        <div>
+          <p class="section-tag">Service Warranty</p>
+          <h1 class="heading section-title" id="wrTitle">10 years of service warranty</h1>
+          <p class="section-lead">Every AAYREK home is handed over with a 10-year service warranty commitment — giving you dependable aftercare for modular joinery, alignment, and day-to-day support long after you move in.</p>
+        </div>
+        <aside class="wr-hero__badge" aria-label="10-Year Service Warranty">
+          <p class="wr-hero__num">10 Years</p>
+          <p class="wr-hero__badge-title">AAYREK Service Warranty</p>
+          <p class="wr-hero__badge-sub">Starting from your project handover date, valid across Hyderabad &amp; Machilipatnam.</p>
+        </aside>
+      </div>
+    </section>
+
+    <div class="wrap">
+      <section class="wr-pillars" aria-label="Warranty highlights">
+        <div class="wr-pillar">
+          <h2>Built for everyday living</h2>
+          <p>Factory-made cabinetry, precision edge banding, and supervised installation designed to stay square and smooth year after year.</p>
+        </div>
+        <div class="wr-pillar">
+          <h2>Direct service team</h2>
+          <p>Reach out by phone or WhatsApp with your quote reference and a photo — our team coordinates inspection and adjustment directly.</p>
+        </div>
+        <div class="wr-pillar">
+          <h2>Clear, written terms</h2>
+          <p>No vague promises. Every handover dossier clearly lists your installed boards, finishes, hardware brands, and service coverage.</p>
+        </div>
+      </section>
+
+      <section class="wr-section" aria-labelledby="coveredTitle">
+        <div class="wr-section__intro">
+          <h2 id="coveredTitle">What is covered</h2>
+          <p>Our 10-year service warranty supports manufacturing, installation, and structural craftsmanship defects under normal residential use.</p>
+        </div>
+        <div>
+          <dl class="wr-list">
+            <div>
+              <dt>Modular kitchens &amp; wardrobes</dt>
+              <dd>Structural joinery, cabinet alignment, shelf mounting, and shutter fitting carried out by AAYREK Interiors.</dd>
+            </div>
+            <div>
+              <dt>Edge banding &amp; finish peeling</dt>
+              <dd>Peeling, bubbling, or delamination of factory-applied laminate, acrylic, or edge bands not caused by external heat or standing water.</dd>
+            </div>
+            <div>
+              <dt>Door &amp; drawer alignment</dt>
+              <dd>Service visits to readjust soft-close hinges, sliding wardrobe rails, tandem channels, and shutter gaps.</dd>
+            </div>
+            <div>
+              <dt>Branded hardware coordination</dt>
+              <dd>We assist with warranty replacements on fittings from brands such as Hettich, Hafele, and Ebco as per the manufacturer's warranty period.</dd>
+            </div>
+            <div>
+              <dt>Material &amp; core boards</dt>
+              <dd>Manufacturing defects in plywood, HDHMR, or MDF sheets are supported directly alongside the respective brand warranty terms.</dd>
+            </div>
+          </dl>
+          <p class="wr-note"><strong>Package note:</strong> All projects receive AAYREK's 10-year service warranty support. Specific modular material warranties follow your chosen package sheet and manufacturer terms (for example, 5-year modular warranty on AADI and 10-year warranty on AARAV &amp; ANANT).</p>
+        </div>
+      </section>
+
+      <section class="wr-section" aria-labelledby="excludedTitle">
+        <div class="wr-section__intro">
+          <h2 id="excludedTitle">What is not covered</h2>
+          <p>A few situations fall outside standard residential warranty service.</p>
+        </div>
+        <dl class="wr-list">
+          <div>
+            <dt>Normal wear &amp; tear</dt>
+            <dd>Gradual aging, minor scratches, scuffs, discoloration from direct sunlight, or routine fading of fabrics and painted surfaces.</dd>
+          </div>
+          <div>
+            <dt>Water leakage &amp; flooding</dt>
+            <dd>Damage caused by plumbing leaks, seepage, damp walls, standing water inside cabinets, or prolonged exposure to moisture.</dd>
+          </div>
+          <div>
+            <dt>Heat, chemical &amp; impact damage</dt>
+            <dd>Hot utensils placed directly on surfaces, abrasive cleaners, accidents, overloading shelves, or pest infestations.</dd>
+          </div>
+          <div>
+            <dt>Third-party changes</dt>
+            <dd>Units shifted, dismantled, drilled, or repaired by anyone other than AAYREK's service team.</dd>
+          </div>
+          <div>
+            <dt>Consumables &amp; appliances</dt>
+            <dd>LED strips, bulbs, batteries, glass breakage after handover, and kitchen appliances (covered directly by their respective manufacturers).</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="wr-section" aria-labelledby="claimTitle">
+        <div class="wr-section__intro">
+          <h2 id="claimTitle">How to request service</h2>
+          <p>Getting help takes just a few minutes.</p>
+        </div>
+        <div class="wr-steps">
+          <article class="wr-step">
+            <span class="wr-step__num">01</span>
+            <h3>Share your issue</h3>
+            <p>Call or WhatsApp us on +91 91006 09218 with your name, address, and a quick photo or short video.</p>
+          </article>
+          <article class="wr-step">
+            <span class="wr-step__num">02</span>
+            <h3>Inspection &amp; schedule</h3>
+            <p>Our service coordinator confirms your handover record and schedules a convenient technician visit.</p>
+          </article>
+          <article class="wr-step">
+            <span class="wr-step__num">03</span>
+            <h3>Repair or adjustment</h3>
+            <p>Our team fixes the issue on site or coordinates any factory/brand replacement needed.</p>
+          </article>
+        </div>
+      </section>
+    </div>
+
+    <section class="closing-band">
+      <div class="wrap">
+        <div class="wr-cta">
+          <h2 class="heading section-title">Need warranty support or starting a new home?</h2>
+          <div class="wr-cta__btns">
+            <a
+              href="https://wa.me/919100609218?text=Hello%20AAYREK%20Interiors%2C%20I%20would%20like%20to%20request%20warranty%20service."
+              target="_blank"
+              rel="noopener noreferrer"
+              class="action-flat"
+            >Request service on WhatsApp →</a>
+            <a href="calculator.html" class="action-outline">Get a quote</a>
+          </div>
+        </div>
+
+        <footer class="footer-base">
+          <div>
+            <p class="footer-mark">AAYREK</p>
+            <p class="label label--ivory">Designed for Living. Crafted for Life.</p>
+          </div>
+          <div class="footer-col">
+            <p class="label label--gold">Explore</p>
+            <ul>
+              <li><a href="index.html#services">Services</a></li>
+              <li><a href="index.html#packages">Packages</a></li>
+              <li><a href="furniture.html">Custom furniture</a></li>
+              <li><a href="materials.html">Materials</a></li>
+              <li><a href="index.html#journey">How it works</a></li>
+              <li><a href="about.html">About us</a></li>
+              <li><a href="warranty.html">Warranty</a></li>
+            </ul>
+          </div>
+          <div class="footer-col">
+            <p class="label label--gold">Get started</p>
+            <ul>
+              <li><a href="calculator.html">Get a quote</a></li>
+              <li><a href="index.html#consultation">Contact us</a></li>
+            </ul>
+          </div>
+          <div class="footer-col">
+            <p class="label label--gold">Talk to us</p>
+            <ul>
+              <li><a href="tel:+919100609218">+91 91006 09218</a></li>
+              <li>
+                <a href="https://wa.me/919100609218?text=Hello%20AAYREK%20Interiors." target="_blank" rel="noopener noreferrer">WhatsApp</a>
+              </li>
+            </ul>
+          </div>
+        </footer>
+
+        <div class="footer-legal">
+          <span class="label label--ivory">© <span id="yearNow">2026</span> AAYREK Interiors · Hyderabad &amp; Machilipatnam</span>
+          <button type="button" id="topBtn">Back to top</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/ScrollTrigger.min.js" defer></script>
+  <script src="scripts/about-motion.js?v=13" defer></script>
+</body>
+</html>

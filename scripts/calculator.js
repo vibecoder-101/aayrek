@@ -16,6 +16,81 @@
   const LEADS = window.AAYREK_LEADS;
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  /* Live pricing adjustments loaded from /api/pricing (managed in Admin -> Pricing).
+     Falls back cleanly to scripts/data.js defaults when the backend is unavailable. */
+  const PRICING_RULES = {
+    kitchenHardware: {},
+    wardrobeHardware: {},
+    discountPct: 0,
+    designFee: 0,
+    gstPct: 0,
+    rangeLowFactor: 0.92,
+    rangeHighFactor: 1.1,
+    roundStep: 5000,
+  };
+
+  function applyLivePricing(pricing) {
+    if (!pricing || typeof pricing !== 'object') return;
+    if (pricing.kitchen) {
+      const k = pricing.kitchen;
+      if (k.ratePerFt > 0) C.kitchen.ratePerFt = Number(k.ratePerFt);
+      if (k.minFt > 0) C.kitchen.minFt = Number(k.minFt);
+      if (k.maxFt >= C.kitchen.minFt) C.kitchen.maxFt = Number(k.maxFt);
+      if (k.packageFactors) {
+        D.packages.forEach((pkg) => {
+          if (k.packageFactors[pkg.id] != null) pkg.kitchenFactor = Number(k.packageFactors[pkg.id]);
+        });
+      }
+      if (k.layoutSides) {
+        C.kitchen.layouts.forEach((layout) => {
+          const nextSides = k.layoutSides[layout.id];
+          if (Array.isArray(nextSides) && nextSides.length === layout.sides.length) {
+            layout.sides = nextSides.map((v) => Number(v));
+          }
+        });
+        const activeLayout = C.kitchen.layouts.find((l) => l.id === state.kitchen.layoutId);
+        if (activeLayout && !state.quotes.kitchen) state.kitchen.sides = [...activeLayout.sides];
+      }
+      if (k.hardwarePrices) PRICING_RULES.kitchenHardware = { ...k.hardwarePrices };
+    }
+    if (pricing.wardrobe) {
+      const w = pricing.wardrobe;
+      if (w.finishRates) C.finishes.forEach((f) => { if (w.finishRates[f.id] != null) f.ratePerSqft = Number(w.finishRates[f.id]); });
+      if (w.doorMultipliers) C.wardrobeTypes.forEach((t) => { if (w.doorMultipliers[t.id] != null) t.multiplier = Number(w.doorMultipliers[t.id]); });
+      if (w.boardMultipliers) C.coreMaterials.forEach((b) => { if (w.boardMultipliers[b.id] != null) b.multiplier = Number(w.boardMultipliers[b.id]); });
+      if (w.heightSqft) C.wardrobeHeights.forEach((h) => { if (w.heightSqft[h.id] != null) h.widthSqft = Number(w.heightSqft[h.id]); });
+      if (w.widthFt) C.wardrobeWidths.forEach((wd) => { if (w.widthFt[wd.id] != null) wd.ft = Number(w.widthFt[wd.id]); });
+      if (w.hardwarePrices) PRICING_RULES.wardrobeHardware = { ...w.hardwarePrices };
+    }
+    if (pricing.ceiling) {
+      const c = pricing.ceiling;
+      if (c.minFt > 0) C.ceiling.minFt = Number(c.minFt);
+      if (c.maxFt >= C.ceiling.minFt) C.ceiling.maxFt = Number(c.maxFt);
+      if (c.designRates) C.ceilingDesigns.forEach((d) => { if (c.designRates[d.id] != null) d.ratePerSqft = Number(c.designRates[d.id]); });
+    }
+    if (pricing.totals) {
+      const t = pricing.totals;
+      if (t.cityMultipliers) Object.assign(C.cityMultiplier, t.cityMultipliers);
+      if (t.discountPct != null) PRICING_RULES.discountPct = Number(t.discountPct);
+      if (t.designFee != null) PRICING_RULES.designFee = Number(t.designFee);
+      if (t.gstPct != null) PRICING_RULES.gstPct = Number(t.gstPct);
+      if (t.rangeLowFactor != null) PRICING_RULES.rangeLowFactor = Number(t.rangeLowFactor);
+      if (t.rangeHighFactor != null) PRICING_RULES.rangeHighFactor = Number(t.rangeHighFactor);
+      if (t.roundStep > 0) PRICING_RULES.roundStep = Number(t.roundStep);
+    }
+  }
+
+  async function loadLivePricing() {
+    try {
+      const res = await fetch('/api/pricing', { cache: 'no-store' });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data && data.pricing) applyLivePricing(data.pricing);
+    } catch {
+      /* Stay on scripts/data.js defaults if offline */
+    }
+  }
+
   const qs = (s, ctx = document) => ctx.querySelector(s);
   const qsa = (s, ctx = document) => Array.from(ctx.querySelectorAll(s));
 
@@ -39,6 +114,7 @@
     sizeId: 'small',
     area: '', // typed in for a villa
     rooms: { living: 1, kitchen: 1, bedroom: 2, bathroom: 2, dining: 1 },
+    bedroomTypes: ['Master bedroom', "Children's bedroom"],
     packageId: D.packages.some((p) => p.id === presetPkg) ? presetPkg : 'aarav',
     name: '',
     email: '',
@@ -47,9 +123,9 @@
     city: 'Hyderabad',
 
     /* Choices in the three flows. They count only once the flow is finished (see "quotes"). */
-    kitchen: { layoutId: 'l', sides: [...C.kitchen.layouts[0].sides], finishId: '', look: '', boardId: '' },
-    wardrobe: { count: 2, heightId: '7ft', typeId: 'sliding', finishId: '', look: '', boardId: '' },
-    ceiling: { rooms: {}, designId: '' },
+    kitchen: { layoutId: 'l', sides: [...C.kitchen.layouts[0].sides], finishId: '', look: '', boardId: '', hardware: [] },
+    wardrobe: { count: 2, widthId: '6ft', heightId: '7ft', typeId: 'sliding', finishId: '', look: '', boardId: '', hardware: [] },
+    ceiling: { selectedRooms: [], dims: {}, designId: '' },
 
     quotes: {}, // finished flows: { kitchen: { cost, rows, text, ... } }
     quotedFor: '', // the home and package those quotes were made for
@@ -73,11 +149,27 @@
     return `₹${Math.round(amount).toLocaleString('en-IN')}`;
   }
   const roomSummary = (rooms) => `${rooms.bedroom} bed · ${rooms.bathroom} bath · ${rooms.kitchen} kitchen`;
-  const roomsText = (rooms) =>
+  const bedroomDefault = (i) => (i === 0 ? 'Master bedroom' : i <= 2 ? "Children's bedroom" : i === 3 ? 'Guest bedroom' : i === 4 ? "Parents' bedroom" : 'Guest bedroom');
+  function syncBedroomTypes() {
+    const count = state.rooms.bedroom || 0;
+    const next = state.bedroomTypes.slice(0, count);
+    while (next.length < count) next.push(bedroomDefault(next.length));
+    state.bedroomTypes = next;
+  }
+  const bedroomSummary = () => {
+    if (!state.bedroomTypes.length) return '';
+    const counts = {};
+    state.bedroomTypes.forEach((t) => { counts[t] = (counts[t] || 0) + 1; });
+    return Object.entries(counts)
+      .map(([type, n]) => (n > 1 ? `${n} × ${type}` : type))
+      .join(', ');
+  };
+  const roomsText = (rooms, bTypes = []) =>
     C.roomDefs
       .filter((r) => rooms[r.id] > 0)
-      .map((r) => `${r.label} ${rooms[r.id]}`)
+      .map((r) => (r.id === 'bedroom' && bTypes.length ? `${r.label} ${rooms[r.id]} (${bTypes.join(', ')})` : `${r.label} ${rooms[r.id]}`))
       .join(', ');
+  const hardwareLabels = (ids = []) => ids.map((id) => byId(C.hardwareOptions, id).label);
   const whatsAppLink = (text) => `https://wa.me/${D.brand.phoneRaw}?text=${encodeURIComponent(text)}`;
 
   /* ---- Home ---- */
@@ -119,19 +211,70 @@
   const getDesigns = () => getPkg().options.ceilings.map((id) => byId(C.ceilingDesigns, id));
   const getDesign = () => byId(getDesigns(), state.ceiling.designId);
 
-  /* Rooms that can have a false ceiling, with how many the home has */
+  /* Individual rooms eligible for a false ceiling, using the chosen bedroom names */
+  function getCeilingRoomList() {
+    syncBedroomTypes();
+    const list = [];
+    const nameCounts = {};
+    C.ceilingRooms.forEach((roomId) => {
+      const count = state.rooms[roomId] || 0;
+      const def = byId(C.roomDefs, roomId);
+      if (roomId === 'bedroom') {
+        const totals = {};
+        state.bedroomTypes.forEach((t) => { totals[t] = (totals[t] || 0) + 1; });
+        for (let i = 0; i < count; i += 1) {
+          const base = state.bedroomTypes[i] || bedroomDefault(i);
+          nameCounts[base] = (nameCounts[base] || 0) + 1;
+          const label = totals[base] > 1 ? `${base} ${nameCounts[base]}` : base;
+          list.push({ key: `bedroom-${i}`, type: 'bedroom', label });
+        }
+      } else {
+        for (let i = 0; i < count; i += 1) {
+          const label = count > 1 ? `${def.label} ${i + 1}` : def.label;
+          list.push({ key: count > 1 ? `${roomId}-${i}` : roomId, type: roomId, label });
+        }
+      }
+    });
+    return list;
+  }
   const getCeilingRooms = () => C.ceilingRooms.map((id) => byId(C.roomDefs, id)).filter((r) => state.rooms[r.id] > 0);
+  const clampDim = (val) => Math.min(C.ceiling.maxFt, Math.max(C.ceiling.minFt, Math.round(val)));
+  function defaultRoomDims(roomType) {
+    const area = Math.max(C.ceiling.minFt * C.ceiling.minFt, getRoomArea(roomType));
+    const ratio = roomType === 'living' ? 1.2 : roomType === 'kitchen' ? 1.25 : 1.1;
+    const a = clampDim(Math.sqrt(area * ratio));
+    const b = clampDim(area / a);
+    return { a, b };
+  }
+  function getRoomDims(room) {
+    if (!state.ceiling.dims[room.key]) state.ceiling.dims[room.key] = defaultRoomDims(room.type);
+    return state.ceiling.dims[room.key];
+  }
+  const getSelectedCeilingRooms = () => {
+    const all = getCeilingRoomList();
+    return all.filter((r) => state.ceiling.selectedRooms.includes(r.key));
+  };
+  const getCeilingArea = () =>
+    sum(
+      getSelectedCeilingRooms().map((r) => {
+        const { a, b } = getRoomDims(r);
+        return a * b;
+      })
+    );
 
   /* Start each flow from sensible choices whenever the home or package changes */
   function resetChoices() {
+    syncBedroomTypes();
     const first = getFinishes()[0].id;
-    Object.assign(state.kitchen, { finishId: first, look: '', boardId: '' });
-    Object.assign(state.wardrobe, { count: state.rooms.bedroom, finishId: first, look: '', boardId: '' });
-    const rooms = getCeilingRooms();
-    const usual = rooms.filter((r) => r.id !== 'kitchen');
+    Object.assign(state.kitchen, { finishId: first, look: '', boardId: '', hardware: [] });
+    Object.assign(state.wardrobe, { count: state.rooms.bedroom, widthId: '6ft', finishId: first, look: '', boardId: '', hardware: [] });
+    const list = getCeilingRoomList();
+    const usual = list.filter((r) => r.type !== 'kitchen');
+    const dims = Object.fromEntries(list.map((r) => [r.key, defaultRoomDims(r.type)]));
     state.ceiling = {
       designId: getDesigns()[0].id,
-      rooms: Object.fromEntries((usual.length ? usual : rooms).map((r) => [r.id, state.rooms[r.id]])),
+      selectedRooms: (usual.length ? usual : list).map((r) => r.key),
+      dims,
     };
   }
 
@@ -140,47 +283,59 @@
     kitchen: {
       applies: () => state.rooms.kitchen > 0,
       quote() {
-        const { sides, look } = state.kitchen;
+        const { sides, look, hardware } = state.kitchen;
         const layout = getLayout();
         const finish = getFinish('kitchen');
         const board = getBoard('kitchen');
         const feet = sum(sides);
         const count = state.rooms.kitchen;
+        const hw = hardwareLabels(hardware).join(', ');
+        const hwCost = sum(hardware.map((id) => Number(PRICING_RULES.kitchenHardware[id] || 0)));
         const size = sides.length > 1 ? `${sides.map((ft, i) => `${SIDE_NAMES[i]} ${ft} ft`).join(', ')} (${feet} ft in total)` : `${feet} ft`;
         return {
-          cost: count * feet * C.kitchen.ratePerFt * getPkg().kitchenFactor,
+          cost: count * (feet * C.kitchen.ratePerFt * getPkg().kitchenFactor + hwCost),
           rows: [
             ['Layout', layout.label],
             ['Measurements', size],
             ['Finish', finish.label],
             [finish.looksTitle, look],
             ['Board', board.label],
+            ['Hardware', hw || 'To decide later'],
             ['Kitchens', count > 1 ? `${count} of this size` : ''],
           ].filter(([, value]) => value),
-          text: `${count > 1 ? `${count} kitchens, each ` : ''}${layout.label}, ${size}. ${finish.label}${look ? ` (${look})` : ''} on ${board.label}.`,
+          text: `${count > 1 ? `${count} kitchens, each ` : ''}${layout.label}, ${size}. ${finish.label}${look ? ` (${look})` : ''} on ${board.label}.${hw ? ` Hardware: ${hw}.` : ''}`,
         };
       },
     },
     wardrobe: {
       applies: () => state.rooms.bedroom > 0,
       quote() {
-        const { count, look } = state.wardrobe;
+        const { count, look, hardware } = state.wardrobe;
+        const width = byId(C.wardrobeWidths, state.wardrobe.widthId);
         const height = byId(C.wardrobeHeights, state.wardrobe.heightId);
         const type = byId(C.wardrobeTypes, state.wardrobe.typeId);
         const finish = getFinish('wardrobe');
         const board = getBoard('wardrobe');
+        const hw = hardwareLabels(hardware).join(', ');
+        const hwCost = sum(hardware.map((id) => Number(PRICING_RULES.wardrobeHardware[id] || 0)));
+        const scaledSqft = height.widthSqft * (width.ft / 6);
         return {
-          cost: count * height.widthSqft * finish.ratePerSqft * type.multiplier * board.multiplier,
+          cost: count * (scaledSqft * finish.ratePerSqft * type.multiplier * board.multiplier + hwCost),
           rows: [
-            ['Wardrobes', `${count}, each ${height.label} tall`],
+            ['Wardrobes', `${count}, each ${width.label} wide × ${height.label} tall`],
             ['Doors', type.label],
             ['Finish', finish.label],
             [finish.looksTitle, look],
             ['Board', board.label],
+            ['Hardware', hw || 'To decide later'],
           ].filter(([, value]) => value),
-          text: `${plural(count, 'wardrobe')}, ${height.label} tall, ${type.label.toLowerCase()} doors. ${finish.label}${look ? ` (${look})` : ''} on ${board.label}.`,
+          text: `${plural(count, 'wardrobe')}, ${width.label} wide × ${height.label} tall, ${type.label.toLowerCase()} doors. ${finish.label}${look ? ` (${look})` : ''} on ${board.label}.${hw ? ` Hardware: ${hw}.` : ''}`,
           /* The other wardrobe choices have their own fields on the lead */
-          specs: look ? [[finish.looksTitle, look]] : [],
+          specs: [
+            ['Width', width.label],
+            ...(look ? [[finish.looksTitle, look]] : []),
+            ...(hw ? [['Hardware', hw]] : []),
+          ],
           lead: {
             wardrobeCount: count,
             wardrobeHeight: height.label,
@@ -195,46 +350,61 @@
       applies: () => getCeilingRooms().length > 0,
       quote() {
         const design = getDesign();
+        const selected = getSelectedCeilingRooms();
         const area = Math.round(getCeilingArea());
-        const rooms = roomsText(state.ceiling.rooms);
+        const roomNames = selected.map((r) => r.label).join(', ');
+        const sizeSummary = selected
+          .map((r) => {
+            const { a, b } = getRoomDims(r);
+            return `${r.label}: ${a} × ${b} ft (${a * b} sq ft)`;
+          })
+          .join('; ');
         return {
           cost: area * design.ratePerSqft,
           rows: [
-            ['Rooms', rooms],
+            ['Rooms', roomNames],
+            ['Room sizes', sizeSummary],
             ['Design', design.label],
-            ['Ceiling area', `about ${area.toLocaleString('en-IN')} sq ft`],
+            ['Ceiling area', `${area.toLocaleString('en-IN')} sq ft`],
           ],
-          text: `${design.label} in ${rooms}, about ${area.toLocaleString('en-IN')} sq ft.`,
+          text: `${design.label} in ${sizeSummary}. Total: ${area.toLocaleString('en-IN')} sq ft.`,
         };
       },
     },
   };
   const SIDE_NAMES = ['A', 'B', 'C'];
-  const getCeilingArea = () => sum(Object.entries(state.ceiling.rooms).map(([id, count]) => count * getRoomArea(id)));
   const getPart = (id) => byId(C.parts, id);
   const visibleParts = () => C.parts.filter((p) => PARTS[p.id].applies());
 
-  const roundTo5000 = (amount) => Math.round(amount / 5000) * 5000;
+  const roundToStep = (amount) => {
+    const step = Math.max(1, Number(PRICING_RULES.roundStep || 5000));
+    return Math.round(amount / step) * step;
+  };
   function getRange(costs) {
-    const low = sum(costs.map((cost) => roundTo5000(cost * 0.92)));
-    const high = sum(costs.map((cost) => roundTo5000(cost * 1.1)));
+    const low = sum(costs.map((cost) => roundToStep(cost * PRICING_RULES.rangeLowFactor)));
+    const high = sum(costs.map((cost) => roundToStep(cost * PRICING_RULES.rangeHighFactor)));
     return `${formatINR(low)} – ${formatINR(high)}`;
   }
 
   /* ---- The lead: every answer the customer gave ---- */
-  const answersKey = () => JSON.stringify([state.bhkId, state.sizeId, getSizeSqft(), state.rooms, state.packageId]);
+  const answersKey = () => JSON.stringify([state.bhkId, state.sizeId, getSizeSqft(), state.rooms, state.bedroomTypes, state.packageId]);
 
   function buildRecord(quotes) {
     state.quoteId = state.quoteId || LEADS.newRef('AAY');
-    const cityMul = C.cityMultiplier[state.city] || 1;
+    const cityMul = Number(C.cityMultiplier[state.city] || 1);
+    const discountMul = 1 - Math.max(0, Math.min(90, Number(PRICING_RULES.discountPct || 0))) / 100;
+    const gstMul = 1 + Math.max(0, Number(PRICING_RULES.gstPct || 0)) / 100;
     const parts = C.parts
       .filter((p) => quotes[p.id])
       .map((p) => {
-        const cost = Math.round(quotes[p.id].cost * cityMul);
+        const cost = Math.round(quotes[p.id].cost * cityMul * discountMul * gstMul);
         return { ...quotes[p.id], id: p.id, title: p.title, cost, range: getRange([cost]) };
       });
+    const fee = parts.length ? Math.round(Number(PRICING_RULES.designFee || 0) * gstMul) : 0;
+    const totalCosts = fee > 0 ? [...parts.map((p) => p.cost), fee] : parts.map((p) => p.cost);
     const cost = (id) => (parts.find((p) => p.id === id) || { cost: 0 }).cost;
     const pkg = getPkg();
+    const bedSpec = state.rooms.bedroom > 0 ? [['Home: Bedrooms', bedroomSummary()]] : [];
     return {
       quoteId: state.quoteId,
       source: 'calculator',
@@ -249,17 +419,24 @@
       bhkLabel: getBhkLabel(),
       sizeSqft: getSizeSqft(),
       rooms: { ...state.rooms },
+      bedroomTypes: [...state.bedroomTypes],
       packageName: pkg.name,
       packagePriceMark: pkg.priceMark,
       kitchenCost: cost('kitchen'),
       wardrobeCost: cost('wardrobe'),
       ceilingCost: cost('ceiling'),
-      estimateRange: parts.length ? getRange(parts.map((p) => p.cost)) : '',
+      estimateRange: totalCosts.length ? getRange(totalCosts) : '',
       parts,
       /* Shown in the admin panel under the heading before the colon */
-      specs: parts.flatMap((p) =>
-        [...(p.specs || p.rows), ...(p.id === 'ceiling' ? [['Cost', formatINR(p.cost)]] : [])].map(([label, value]) => [`${p.title}: ${label}`, value])
-      ),
+      specs: [
+        ...bedSpec,
+        ...parts.flatMap((p) =>
+          [...(p.specs || p.rows), ...(p.id === 'ceiling' ? [['Cost', formatINR(p.cost)]] : [])].map(([label, value]) => [`${p.title}: ${label}`, value])
+        ),
+        ...(PRICING_RULES.discountPct > 0 ? [['Home: Discount applied', `${PRICING_RULES.discountPct}%`]] : []),
+        ...(fee > 0 ? [['Home: Design fee', formatINR(fee)]] : []),
+        ...(PRICING_RULES.gstPct > 0 ? [['Home: GST included', `${PRICING_RULES.gstPct}%`]] : []),
+      ],
       ...(quotes.wardrobe ? quotes.wardrobe.lead : { wardrobeCount: 0 }),
     };
   }
@@ -271,7 +448,7 @@
       rec.email ? `Email: ${rec.email}` : '',
       `City: ${rec.city}`,
       `Home: ${rec.bhkLabel}${areaText(rec.sizeSqft)}`,
-      `Rooms: ${roomsText(rec.rooms)}`,
+      `Rooms: ${roomsText(rec.rooms, rec.bedroomTypes)}`,
       `Package: ${rec.packageName}`,
       ...rec.parts.map((p) => `${p.title}: ${p.text}`),
     ]
@@ -303,13 +480,16 @@
     { id: 'kitchen-size', flow: 'kitchen', label: 'Measurements', view: measureView },
     { id: 'kitchen-finish', flow: 'kitchen', label: 'Finish', view: () => finishView('kitchen'), wide: true },
     { id: 'kitchen-board', flow: 'kitchen', label: 'Board', view: () => boardView('kitchen'), wide: true, when: () => getBoards('kitchen').length > 1 },
+    { id: 'kitchen-hardware', flow: 'kitchen', label: 'Hardware', view: () => hardwareView('kitchen'), wide: true },
 
     { id: 'wardrobe-size', flow: 'wardrobe', label: 'Size', view: wardrobeSizeView },
     { id: 'wardrobe-doors', flow: 'wardrobe', label: 'Doors', view: doorsView, wide: true },
     { id: 'wardrobe-finish', flow: 'wardrobe', label: 'Finish', view: () => finishView('wardrobe'), wide: true },
     { id: 'wardrobe-board', flow: 'wardrobe', label: 'Board', view: () => boardView('wardrobe'), wide: true, when: () => getBoards('wardrobe').length > 1 },
+    { id: 'wardrobe-hardware', flow: 'wardrobe', label: 'Hardware', view: () => hardwareView('wardrobe'), wide: true },
 
     { id: 'ceiling-rooms', flow: 'ceiling', label: 'Rooms', view: ceilingRoomsView },
+    { id: 'ceiling-size', flow: 'ceiling', label: 'Measurements', view: ceilingSizeView, wide: true },
     { id: 'ceiling-design', flow: 'ceiling', label: 'Design', view: ceilingDesignView, wide: true },
   ];
   const getStep = () => STEPS.find((s) => s.id === state.step);
@@ -623,14 +803,42 @@
   }
 
   function roomsView() {
+    syncBedroomTypes();
+    const bedroomPicker = state.rooms.bedroom > 0
+      ? `
+        <div class="cp-bed-types">
+          <p class="cp-bed-types__title">Specify your bedroom types</p>
+          <p class="cp-bed-types__sub">Tell us which rooms are master, children's, guest or parents' bedrooms.</p>
+          <div class="cp-bed-types__list">
+            ${state.bedroomTypes
+              .map(
+                (chosen, i) => `
+                <div class="cp-bed-row">
+                  <span class="cp-bed-row__label">Bedroom ${i + 1}</span>
+                  <div class="cp-bed-chips" role="group" aria-label="Bedroom ${i + 1} type">
+                    ${C.bedroomTypes
+                      .map(
+                        (type) => `
+                        <button type="button" class="cp-chip cp-chip--sm ${chosen === type ? 'is-selected' : ''}" data-bed-type="${i}:${escapeAttr(type)}" aria-pressed="${chosen === type}">${type}</button>`
+                      )
+                      .join('')}
+                  </div>
+                </div>`
+              )
+              .join('')}
+          </div>
+        </div>`
+      : '';
     return `
       ${kicker()}
       <h1 class="cp-title">Which rooms should we design?</h1>
       <p class="cp-sub">We have filled in the usual rooms for a <strong>${getBhkLabel()}</strong>. Use − and + to change them.</p>
       <div class="cp-stack">
         ${C.roomDefs
-          .map((r) =>
-            counterRow({ key: 'room', value: r.id, label: r.label, note: r.note, count: state.rooms[r.id] || 0, min: getRoomMin(r.id), max: getRoomMax(r.id) })
+          .map(
+            (r) =>
+              counterRow({ key: 'room', value: r.id, label: r.label, note: r.note, count: state.rooms[r.id] || 0, min: getRoomMin(r.id), max: getRoomMax(r.id) }) +
+              (r.id === 'bedroom' ? bedroomPicker : '')
           )
           .join('')}
       </div>`;
@@ -888,19 +1096,65 @@
       </p>`;
   }
 
-  /* ---- Wardrobe ---- */
-  function wardrobeSizeView() {
+  /* ---- Hardware details, shared by kitchen and wardrobe ---- */
+  function hardwareView(part) {
+    const selected = state[part].hardware || [];
+    const place = part === 'kitchen' ? 'kitchen' : 'wardrobe';
+    const pickedLabels = hardwareLabels(selected);
     return `
       ${kicker()}
-      <h1 class="cp-title">How many wardrobes, and how tall?</h1>
-      <p class="cp-sub">The usual choice is one 7 ft wardrobe for each bedroom.</p>
+      <h1 class="cp-title">Choose your hardware details</h1>
+      <p class="cp-sub">Select the fittings you would like in your ${place}. You can pick more than one, or skip and decide later.</p>
+      <div class="cp-hw-grid">
+        ${C.hardwareOptions
+          .map((hw) => {
+            const on = selected.includes(hw.id);
+            return `
+            <button type="button" class="cp-hw-card ${on ? 'is-selected' : ''}" data-hardware="${hw.id}" aria-pressed="${on}">
+              <span class="cp-hw-check" aria-hidden="true">${on ? '✓' : ''}</span>
+              <span class="cp-hw-copy">
+                <strong>${hw.label}</strong>
+                <span>${hw.note}</span>
+              </span>
+            </button>`;
+          })
+          .join('')}
+      </div>
+      <div class="cp-hw-foot">
+        <p class="cp-hw-summary">${pickedLabels.length ? `Selected: <strong>${pickedLabels.join(', ')}</strong>` : 'No hardware selected yet — our team will guide you during the design visit.'}</p>
+        ${pickedLabels.length ? `<button type="button" class="cp-text-link" data-hardware-clear="1">Clear selection</button>` : ''}
+      </div>`;
+  }
+
+  /* ---- Wardrobe ---- */
+  function wardrobeSizeView() {
+    const width = byId(C.wardrobeWidths, state.wardrobe.widthId);
+    const height = byId(C.wardrobeHeights, state.wardrobe.heightId);
+    return `
+      ${kicker()}
+      <h1 class="cp-title">How many wardrobes, and what size?</h1>
+      <p class="cp-sub">Choose the number of wardrobes, width, and height. The standard bedroom wardrobe is 6 ft wide × 7 ft tall.</p>
       <div class="cp-stack">
         ${counterRow({ key: 'wardrobes', value: 'count', label: 'Number of wardrobes', note: 'One for each bedroom', count: state.wardrobe.count, min: 1, max: state.rooms.bedroom })}
+        <h2 class="cp-group-title">Width</h2>
+        <div class="cp-width-grid">
+          ${C.wardrobeWidths
+            .map((w) => {
+              const on = w.id === state.wardrobe.widthId;
+              return `
+              <button type="button" class="cp-size-tile ${on ? 'is-selected' : ''}" data-width="${w.id}" aria-pressed="${on}">
+                <strong>${w.label}</strong>
+                <span>${w.note}${w.standard ? ' · Standard' : ''}</span>
+              </button>`;
+            })
+            .join('')}
+        </div>
         <h2 class="cp-group-title">Height</h2>
         ${C.wardrobeHeights
           .map((h) => radioRow({ attr: `data-height="${h.id}"`, label: h.label, meta: `${h.note}${h.standard ? ' · Standard' : ''}`, selected: h.id === state.wardrobe.heightId }))
           .join('')}
-      </div>`;
+      </div>
+      <p class="cp-measure__total">Each wardrobe: <strong>${width.label} wide × ${height.label} tall</strong></p>`;
   }
 
   function doorsView() {
@@ -916,30 +1170,116 @@
   }
 
   /* ---- False ceiling ---- */
+  function ceilingRoomPlan(room, dims) {
+    const { a, b } = dims;
+    const area = a * b;
+    /* Scale rectangle proportions subtly while staying cleanly inside viewBox="0 0 240 148" */
+    const maxW = 132;
+    const maxH = 82;
+    const ratio = Math.min(1.65, Math.max(0.65, a / b));
+    let w = maxW;
+    let h = w / ratio;
+    if (h > maxH) {
+      h = maxH;
+      w = h * ratio;
+    }
+    const x = Math.round((240 - w - 34) / 2);
+    const y = Math.round((148 - h - 22) / 2);
+    const rx = Math.round(x + w);
+    const ry = Math.round(y + h);
+    const dimAY = ry + 14;
+    const dimBX = rx + 14;
+    const label = `${room.label} ceiling: Length (Side A) ${a} ft, Width (Side B) ${b} ft, area ${area} sq ft`;
+    return `
+      <svg viewBox="0 0 240 148" class="cp-plan cp-plan--ceiling" role="img" aria-label="${label}">
+        <rect x="${x}" y="${y}" width="${Math.round(w)}" height="${Math.round(h)}" class="cp-plan__counter cp-plan__ceiling-rect"/>
+        <text x="${Math.round(x + w / 2)}" y="${Math.round(y + h / 2 - 6)}" class="cp-plan__room-name">${escapeAttr(room.label)}</text>
+        <text x="${Math.round(x + w / 2)}" y="${Math.round(y + h / 2 + 10)}" class="cp-plan__room-area">${area} sq ft</text>
+        <g class="cp-plan__dim" data-ceil-dim="a">
+          <line x1="${x}" y1="${dimAY}" x2="${rx}" y2="${dimAY}"/>
+          <line x1="${x}" y1="${dimAY - 4}" x2="${x}" y2="${dimAY + 4}"/>
+          <line x1="${rx}" y1="${dimAY - 4}" x2="${rx}" y2="${dimAY + 4}"/>
+          <text x="${Math.round(x + w / 2)}" y="${dimAY + 12}" class="cp-plan__dim-inline">A · ${a} ft</text>
+        </g>
+        <g class="cp-plan__dim" data-ceil-dim="b">
+          <line x1="${dimBX}" y1="${y}" x2="${dimBX}" y2="${ry}"/>
+          <line x1="${dimBX - 4}" y1="${y}" x2="${dimBX + 4}" y2="${y}"/>
+          <line x1="${dimBX - 4}" y1="${ry}" x2="${dimBX + 4}" y2="${ry}"/>
+          <text x="${dimBX + 24}" y="${Math.round(y + h / 2 - 6)}" class="cp-plan__dim-name">B</text>
+          <text x="${dimBX + 24}" y="${Math.round(y + h / 2 + 7)}" class="cp-plan__dim-val">${b} ft</text>
+        </g>
+      </svg>`;
+  }
+
   function ceilingRoomsView() {
+    const rooms = getCeilingRoomList();
     return `
       ${kicker()}
       <h1 class="cp-title">Which rooms need a false ceiling?</h1>
-      <p class="cp-sub">
-        ${getSizeSqft() ? 'The room sizes come from the size of your home.' : `You did not give an area, so these sizes are for a home of ${getBhk().sqft.toLocaleString('en-IN')} sq ft.`}
-        We measure every room at the site visit.
-      </p>
+      <p class="cp-sub">Select each room you want to include. On the next step you can enter the length (A) and width (B) for every selected room.</p>
       <div class="cp-stack">
-        ${getCeilingRooms()
-          .map((r) =>
-            counterRow({
-              key: 'ceiling',
-              value: r.id,
-              label: r.label,
-              note: `About ${Math.round(getRoomArea(r.id))} sq ft${state.rooms[r.id] > 1 ? ' each' : ''}`,
-              count: state.ceiling.rooms[r.id] || 0,
-              min: 0,
-              max: state.rooms[r.id],
-            })
-          )
+        ${rooms
+          .map((r) => {
+            const on = state.ceiling.selectedRooms.includes(r.key);
+            const dims = getRoomDims(r);
+            return `
+            <button type="button" class="cp-hw-card ${on ? 'is-selected' : ''}" data-ceiling-room="${escapeAttr(r.key)}" aria-pressed="${on}">
+              <span class="cp-hw-check" aria-hidden="true">${on ? '✓' : ''}</span>
+              <span class="cp-hw-copy">
+                <strong>${r.label}</strong>
+                <span>Default estimate: ${dims.a} × ${dims.b} ft (${dims.a * dims.b} sq ft)</span>
+              </span>
+            </button>`;
+          })
           .join('')}
       </div>
-      <p class="cp-measure__total">Total ceiling area: <strong>about ${Math.round(getCeilingArea()).toLocaleString('en-IN')} sq ft</strong></p>`;
+      <p class="cp-measure__total">Selected: <strong>${getSelectedCeilingRooms().length} room${getSelectedCeilingRooms().length === 1 ? '' : 's'}</strong> · Estimated total: <strong>${Math.round(getCeilingArea()).toLocaleString('en-IN')} sq ft</strong></p>`;
+  }
+
+  function ceilingSizeView() {
+    const selected = getSelectedCeilingRooms();
+    const dimOptions = (value) => {
+      let html = '';
+      for (let ft = C.ceiling.minFt; ft <= C.ceiling.maxFt; ft += 1) {
+        html += `<option value="${ft}" ${ft === value ? 'selected' : ''}>${ft} ft</option>`;
+      }
+      return html;
+    };
+    return `
+      ${kicker()}
+      <h1 class="cp-title">Enter each room's ceiling size</h1>
+      <p class="cp-sub">Enter Length (A) and Width (B) for each room — just like the kitchen measurements. The diagram updates live.</p>
+      <div class="cp-ceil-list">
+        ${selected
+          .map((r) => {
+            const dims = getRoomDims(r);
+            const area = dims.a * dims.b;
+            return `
+            <div class="cp-ceil-card" data-ceil-card="${escapeAttr(r.key)}">
+              <div class="cp-ceil-card__visual">${ceilingRoomPlan(r, dims)}</div>
+              <div class="cp-ceil-card__fields">
+                <h2 class="cp-ceil-card__title">${r.label}</h2>
+                <div class="cp-field">
+                  <label class="cp-side-label" for="cpCeilA-${escapeAttr(r.key)}">
+                    <span class="cp-side-badge" aria-hidden="true">A</span>
+                    <span>Length (Side A)</span>
+                  </label>
+                  <select id="cpCeilA-${escapeAttr(r.key)}" data-ceil-room="${escapeAttr(r.key)}" data-ceil-axis="a">${dimOptions(dims.a)}</select>
+                </div>
+                <div class="cp-field">
+                  <label class="cp-side-label" for="cpCeilB-${escapeAttr(r.key)}">
+                    <span class="cp-side-badge" aria-hidden="true">B</span>
+                    <span>Width (Side B)</span>
+                  </label>
+                  <select id="cpCeilB-${escapeAttr(r.key)}" data-ceil-room="${escapeAttr(r.key)}" data-ceil-axis="b">${dimOptions(dims.b)}</select>
+                </div>
+                <p class="cp-ceil-card__area">Room area: <strong>${area.toLocaleString('en-IN')} sq ft</strong></p>
+              </div>
+            </div>`;
+          })
+          .join('')}
+      </div>
+      <p class="cp-measure__total cp-ceil-total">Total ceiling area: <strong>${Math.round(getCeilingArea()).toLocaleString('en-IN')} sq ft</strong></p>`;
   }
 
   function ceilingDesignView() {
@@ -965,9 +1305,20 @@
       state.bhkId = id;
       state.sizeId = getBhk().sizes ? getBhk().sizes[0].id : null;
       state.rooms = { ...getBhk().rooms };
+      state.bedroomTypes = [];
+      syncBedroomTypes();
     },
     size: (id) => (state.sizeId = id),
-    room: (id, delta) => (state.rooms[id] = clamp((state.rooms[id] || 0) + delta, getRoomMin(id), getRoomMax(id))),
+    room(id, delta) {
+      state.rooms[id] = clamp((state.rooms[id] || 0) + delta, getRoomMin(id), getRoomMax(id));
+      if (id === 'bedroom') syncBedroomTypes();
+    },
+    bedType(raw) {
+      const splitAt = raw.indexOf(':');
+      const idx = Number(raw.slice(0, splitAt));
+      const label = raw.slice(splitAt + 1);
+      state.bedroomTypes[idx] = label;
+    },
     pkg: (id) => (state.packageId = id),
     layout(id) {
       if (id === state.kitchen.layoutId) return;
@@ -979,10 +1330,19 @@
     },
     look: (look) => (flowOf().look = look),
     board: (id) => (flowOf().boardId = id),
+    hardware(id) {
+      const list = flowOf().hardware || [];
+      flowOf().hardware = list.includes(id) ? list.filter((x) => x !== id) : [...list, id];
+    },
+    hardwareClear: () => (flowOf().hardware = []),
     wardrobes: (_, delta) => (state.wardrobe.count = clamp(state.wardrobe.count + delta, 1, state.rooms.bedroom)),
+    width: (id) => (state.wardrobe.widthId = id),
     height: (id) => (state.wardrobe.heightId = id),
     doors: (id) => (state.wardrobe.typeId = id),
-    ceiling: (id, delta) => (state.ceiling.rooms[id] = clamp((state.ceiling.rooms[id] || 0) + delta, 0, state.rooms[id])),
+    ceilingRoom(key) {
+      const list = state.ceiling.selectedRooms || [];
+      state.ceiling.selectedRooms = list.includes(key) ? list.filter((k) => k !== key) : [...list, key];
+    },
     design: (id) => (state.ceiling.designId = id),
   };
 
@@ -1034,9 +1394,17 @@
   });
   viewport.addEventListener('focusin', (e) => {
     if (e.target.dataset && e.target.dataset.side !== undefined) setActiveSide(e.target.dataset.side);
+    if (e.target.dataset && e.target.dataset.ceilAxis) {
+      const card = e.target.closest('[data-ceil-card]');
+      if (card) card.dataset.activeAxis = e.target.dataset.ceilAxis;
+    }
   });
   viewport.addEventListener('focusout', (e) => {
     if (e.target.dataset && e.target.dataset.side !== undefined) setActiveSide(null);
+    if (e.target.dataset && e.target.dataset.ceilAxis) {
+      const card = e.target.closest('[data-ceil-card]');
+      if (card) delete card.dataset.activeAxis;
+    }
   });
   viewport.addEventListener('pointerover', (e) => {
     if (state.step !== 'kitchen-size') return;
@@ -1060,6 +1428,16 @@
     state.area = e.target.value;
   });
   viewport.addEventListener('change', (e) => {
+    if (e.target.dataset.ceilRoom && e.target.dataset.ceilAxis) {
+      const key = e.target.dataset.ceilRoom;
+      const axis = e.target.dataset.ceilAxis;
+      if (!state.ceiling.dims[key]) state.ceiling.dims[key] = { a: 12, b: 12 };
+      state.ceiling.dims[key][axis] = Number(e.target.value);
+      renderInPlace();
+      const card = qs(`[data-ceil-card="${CSS.escape(key)}"]`, viewport);
+      if (card) card.dataset.activeAxis = axis;
+      return;
+    }
     if (!e.target.dataset.side) return;
     const sideIndex = Number(e.target.dataset.side);
     state.kitchen.sides[sideIndex] = Number(e.target.value);
@@ -1081,7 +1459,7 @@
     err.textContent = '';
     try {
       const rec = state.record;
-      await window.AAYREK_PDF.download(rec, { home: `${rec.bhkLabel}${areaText(rec.sizeSqft)}`, rooms: roomsText(rec.rooms) });
+      await window.AAYREK_PDF.download(rec, { home: `${rec.bhkLabel}${areaText(rec.sizeSqft)}`, rooms: roomsText(rec.rooms, rec.bedroomTypes) });
     } catch {
       err.textContent = 'The PDF could not be created. Please check your connection and try again.';
     } finally {
@@ -1119,7 +1497,7 @@
   const CHECKS = {
     home: () => (getBhk().asksArea && state.area && (getSizeSqft() < 300 || getSizeSqft() > 50000) ? 'Please check the area, or leave it empty.' : ''),
     rooms: () => (getCeilingRooms().length ? '' : 'Please keep at least one living room, kitchen, bedroom or dining room.'),
-    'ceiling-rooms': () => (getCeilingArea() > 0 ? '' : 'Please choose at least one room.'),
+    'ceiling-rooms': () => (getSelectedCeilingRooms().length > 0 ? '' : 'Please select at least one room.'),
   };
 
   function goNext() {
@@ -1226,5 +1604,6 @@
     }
   });
 
+  loadLivePricing();
   render();
 })();
