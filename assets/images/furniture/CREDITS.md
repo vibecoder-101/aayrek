@@ -5,11 +5,13 @@ These show design inspiration, not AAYREK projects. All photos are cropped and r
 
 | File | Creator | Source |
 | :--- | :--- | :--- |
-| sofa.webp | @aalolens | https://unsplash.com/photos/modern-living-room-with-sectional-sofa-and-artwork-ugIfsN9l_q4 |
-| bed.webp | @spacejoy | https://unsplash.com/photos/modern-bedroom-with-white-upholstered-bed-RUvW1KGD9a4 |
-| curtain.webp | @ezcurtainlife | https://unsplash.com/photos/cozy-living-room-with-neutral-tones-and-natural-light-srzKmNLovaQ |
-| blinds.webp | @iprefermike | https://unsplash.com/photos/white-and-black-striped-window-curtain-JXZ3bA_qLM4 |
-| wallpaper.webp | @alamanga | https://unsplash.com/photos/armchairs-with-floral-wallpaper-wall-vHWIzLquU70 |
-| invisible-grill.webp | Illustration: cables and tracks drawn over a city view | https://unsplash.com/photos/city-skyline-under-blue-and-white-sunny-cloudy-sky-during-daytime--7vxer0dALE |
+| sofa-curved.webp | Poojan Thanekar (@poojanclicks) | https://unsplash.com/photos/modern-living-room-with-a-cream-sofa-and-coffee-tables-XWRW66qiRp8 |
+| bed-suite.webp | Hector Falcon (@hectorfalcon) | https://unsplash.com/photos/white-and-black-sofa-set-5RTmP16rADU |
+| curtain-tall.webp | Franco Debartolo (@francotheshooter) | https://unsplash.com/photos/elegant-living-room-with-large-sofa-and-windows-ax88FpOsgeM |
+| blinds-living.webp | Bilal Mansuri (@itsbilalmn) | https://unsplash.com/photos/a-living-room-with-a-green-couch-and-a-white-coffee-table--anXNoTfRV4 |
+| wallpaper-dining.webp | Puscas Adryan (@adryan_studio) | https://unsplash.com/photos/elegant-dining-room-with-ornate-candelabra-and-wallpaper-d7Kl3_Eq9SA |
+| grill-balcony.webp | Illustration: cables drawn over a balcony photo by Alex Tyson (@alextyson195), with the paint made navy | https://unsplash.com/photos/a-balcony-with-two-chairs-and-a-table-on-it--7w0K47bRL8 |
 
-No free photo of an invisible grill was found. Replace `invisible-grill.webp` with a photo of a real installation when one is available, then update its `alt` text in `scripts/data.js` and the "Illustration" caption in `scripts/furniture.js`.
+No free photo of an invisible grill was found. Replace `grill-balcony.webp` with a photo of a real installation when one is available, then update its `image` and `alt` in `scripts/data.js` and the "Illustration" caption in `scripts/furniture.js`.
+
+Give a changed photo a new file name: Vercel tells browsers to keep files in `assets` for a year.
