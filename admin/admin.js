@@ -68,6 +68,7 @@
     leads: { title: 'Leads', sub: 'Manage, filter, follow up, and export every calculator & contact form lead' },
     slides: { title: 'Homepage Slides', sub: 'Upload high-quality photos daily to rotate on the main website banner' },
     pricing: { title: 'Pricing & quotes', sub: 'Saved rates apply to newly opened calculators. Existing quotes keep their prices.' },
+    builder: { title: 'Quotation Builder', sub: 'Choose the questions, materials and hardware each package offers in the customer’s quote' },
     settings: { title: 'Settings', sub: 'Account security, database backups & quick shortcuts' },
   };
 
@@ -108,8 +109,10 @@
 
   /* ---------------- Auth ---------------- */
   let pricingStudio = null;
+  let quoteBuilder = null;
   function showLogin() {
     pricingStudio?.discard();
+    quoteBuilder?.discard();
     qs('#loginScreen').hidden = false;
     qs('#adminShell').hidden = true;
   }
@@ -173,12 +176,24 @@
     qs('#pageTitle').textContent = VIEW_META[view].title;
     qs('#pageSub').textContent = VIEW_META[view].sub;
     setMobileSidebar(false);
-    qs('#topbarActions').hidden = view === 'pricing';
+    qs('#topbarActions').hidden = view === 'pricing' || view === 'builder';
 
     if (view === 'dashboard') loadDashboard();
     if (view === 'leads') loadLeads();
     if (view === 'slides') loadSlides();
     if (view === 'pricing') loadPricing();
+    if (view === 'builder') loadBuilder();
+  }
+
+  function loadBuilder() {
+    if (!window.AAYREK_QUOTE_BUILDER) return;
+    quoteBuilder ??= window.AAYREK_QUOTE_BUILDER.createBuilder(qs('#quoteBuilderRoot'), {
+      apiFetch: api,
+      onToast: toast,
+      shrinkPhoto,
+      onSaved: (data) => pricingStudio?.follow(data),
+    });
+    quoteBuilder.load();
   }
 
   async function loadPricing() {
@@ -695,10 +710,10 @@
 
   /* Camera photos are resized here first: the site never shows them wider than this,
      and online hosts refuse uploads above about 4 MB */
-  async function shrinkPhoto(file) {
+  async function shrinkPhoto(file, widest = 2560) {
     try {
       const photo = await createImageBitmap(file, { imageOrientation: 'from-image' });
-      const scale = Math.min(1, 2560 / Math.max(photo.width, photo.height));
+      const scale = Math.min(1, widest / Math.max(photo.width, photo.height));
       if (scale === 1 && file.size < 1.5e6) return file;
       const canvas = document.createElement('canvas');
       canvas.width = Math.round(photo.width * scale);

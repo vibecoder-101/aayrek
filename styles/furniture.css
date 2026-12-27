@@ -42,9 +42,10 @@
 /* Scroll scene on the home page (scripts/furniture-stage.js adds .is-stage).
    --hero is 1 for the card in the middle and 0 for the cards beside it. */
 .fn-strip.is-stage {
-  --h: min(100svh - 24rem, 30vw, 520px);   /* hero photo height */
+  --h: min(100svh - 25rem, 22vw, 320px);   /* hero photo height */
   --w: calc(var(--h) * 1.5);
   --drop: 0.05;                            /* how much lower the other cards stand */
+  --label: 5.5rem;                         /* room for the label that hangs under the hero */
   height: calc(100svh + (var(--items) - 1) * 42svh);
   scroll-margin-top: 0;
 }
@@ -63,7 +64,7 @@
 .is-stage .fn-cards {
   position: relative;
   display: block;
-  height: calc(var(--h) + 3.75rem);
+  height: calc(var(--h) + 1rem + var(--label));
   transform-style: preserve-3d;
   touch-action: pan-y;
 }
@@ -81,7 +82,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  box-shadow: 0 2.75rem 5rem -0.5rem rgba(11, 31, 59, 0.6), 0 0.75rem 2rem rgba(11, 31, 59, 0.28);
+  box-shadow: 0 2rem 3.5rem -0.5rem rgba(11, 31, 59, 0.5), 0 0.5rem 1.5rem rgba(11, 31, 59, 0.24);
   opacity: calc(0.12 + 0.88 * var(--hero));
 }
 .is-stage .fn-card__img { position: relative; height: 100%; aspect-ratio: auto; }
@@ -104,32 +105,39 @@
 }
 .is-stage .fn-card__body {
   position: absolute;
+  top: calc(100% - 1.5rem);                /* hangs from the photo, so the photo stays in full view */
   left: 50%;
-  bottom: -2.75rem;
-  width: min(86%, 30rem);
-  padding: 1rem 1.4rem 1.15rem;
+  width: min(100%, max(88%, 20rem));
+  padding: 0.85rem 1.2rem 1rem;
   border-top: 2px solid var(--gold);
   background-color: var(--navy);
   opacity: calc(var(--hero) * 2 - 1);
   transform: translate3d(-50%, calc((1 - var(--hero)) * 1.5rem), calc(var(--w) * 0.1)) scale(0.9565); /* 2.2 / 2.3 of the perspective keeps the text sharp */
   pointer-events: none;
 }
-.is-stage .fn-card__name { margin-top: 0; font-size: 1.3rem; color: var(--ivory); }
+.is-stage .fn-card__name { margin-top: 0; font-size: 1.2rem; color: var(--ivory); }
 .is-stage .fn-card__name span { color: var(--gold); }
-.is-stage .fn-card__text { color: var(--ivory-body); }
+.is-stage .fn-card__text { color: var(--ivory-body); text-wrap: balance; }
 .is-stage .fn-card:focus-visible { outline: none; }
 .is-stage .fn-card:focus-visible .fn-card__img { outline: 3px solid var(--gold); outline-offset: 5px; }
 
-/* Wide screens: the hero rises between the title and the button */
+@media (min-width: 861px) {
+  .is-stage .fn-strip__head { flex-wrap: nowrap; }
+  .is-stage .fn-strip__head > a { flex-shrink: 0; }
+}
+
+/* Wide screens: the photos and their menu stand together, centred under the title */
 @media (min-width: 1200px) {
-  .fn-strip.is-stage { --h: min(100svh - 17.5rem, 26vw, 540px); --drop: 0.24; }
-  .is-stage .fn-strip__head { position: absolute; inset-inline: 0; z-index: 1; align-items: flex-start; pointer-events: none; }
+  .fn-strip.is-stage { --h: min(100svh - 24rem, 17.5vw, 340px); --drop: 0.16; }
+  .is-stage .fn-stage { --top: calc(68px + clamp(1.25rem, 3.5svh, 2.25rem)); padding-top: calc(var(--top) + min(7rem, 14svh)); }
+  .is-stage .fn-strip__head { position: absolute; top: var(--top); inset-inline: 0; z-index: 1; align-items: flex-start; pointer-events: none; }
   .is-stage .fn-strip__head > div { max-width: calc((100% - var(--w)) / 2 - 1.5rem); }
   .is-stage .fn-strip__head > a { pointer-events: auto; }
   /* Smaller on short windows, so the text stays above the side cards */
   .is-stage .fn-strip__head .section-title { font-size: min(var(--fs-h2), 5vh); }
   .is-stage .fn-strip__head .section-lead { font-size: min(1.0625rem, 2.35vh); line-height: 1.5; }
-  .is-stage .fn-stage__scene { margin-block: auto; perspective-origin: 50% 62%; }
+  .is-stage .fn-stage__scene { margin-block: auto clamp(1rem, 3.5svh, 2.25rem); perspective-origin: 50% 62%; }
+  .is-stage .fn-pager { margin-bottom: auto; }
 }
 
 .fn-pager { display: flex; justify-content: center; gap: clamp(1rem, 2.4vw, 2.5rem); width: 100%; }
@@ -210,12 +218,17 @@
   .fn-hero, .fn-materials { grid-template-columns: 1fr; }
   .fn-hero { padding-bottom: clamp(2.5rem, 7vw, 4rem); }
   .fn-cards, .fn-others .fn-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem 0.9rem; }
-  .fn-strip.is-stage { --w: min(76vw, 30rem); --h: min(var(--w) * 1.12, 100svh - 26.5rem); }
+  .fn-strip.is-stage { --w: min(62vw, 22rem); --h: min(var(--w) * 1.08, 100svh - 31rem); --label: 7rem; }
   .is-stage .fn-strip__head { gap: 1rem; }
-  .is-stage .fn-card__body { width: 90%; }
+  .is-stage .fn-card__body { width: 112%; }
   .fn-pager { gap: 0.6rem; }
   .fn-tick { flex: 1; max-width: 3.5rem; padding-block: 1.1rem; }
   .fn-tick span { display: none; }
+}
+/* Short phones: the photo gets the room of the intro line */
+@media (max-width: 860px) and (max-height: 760px) {
+  .fn-strip.is-stage { --h: min(var(--w) * 1.08, 100svh - 25.5rem); }
+  .is-stage .fn-strip__head .section-lead { display: none; }
 }
 @media (max-width: 480px) {
   .fn-card__name { font-size: 1rem; }

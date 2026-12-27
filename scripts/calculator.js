@@ -4,13 +4,15 @@
    "Know your quote" opens three short flows: Kitchen, Wardrobe and False ceiling.
    The customer's details are sent to the backend (/api/leads) before any price is shown, and each
    finished flow updates that same lead, so the admin panel always has every choice.
-   What each package offers is set in scripts/data.js (packages -> options).
+   What each package offers comes from the quotation plan (scripts/quote-plan.js), which the admin
+   edits in Admin -> Quotation Builder.
    ========================================================================== */
 (function () {
   'use strict';
 
   const D = window.AAYREK_DATA;
-  if (!D || !D.calculator) return;
+  const PLAN = window.AAYREK_PLAN;
+  if (!D || !D.calculator || !PLAN) return;
 
   const C = D.calculator;
   const LEADS = window.AAYREK_LEADS;
@@ -21,6 +23,7 @@
   const PRICING_RULES = {
     kitchenHardware: {},
     wardrobeHardware: {},
+    ceilingHardware: {},
     discountPct: 0,
     handlingFeePct: 0,
     gstPct: 0,
@@ -48,8 +51,6 @@
             layout.sides = nextSides.map((v) => Number(v));
           }
         });
-        const activeLayout = C.kitchen.layouts.find((l) => l.id === state.kitchen.layoutId);
-        if (activeLayout && !state.quotes.kitchen) state.kitchen.sides = [...activeLayout.sides];
       }
       if (k.hardwarePrices) PRICING_RULES.kitchenHardware = { ...k.hardwarePrices };
     }
@@ -71,6 +72,8 @@
       if (c.minFt > 0) C.ceiling.minFt = Number(c.minFt);
       if (c.maxFt >= C.ceiling.minFt) C.ceiling.maxFt = Number(c.maxFt);
       if (c.designRates) C.ceilingDesigns.forEach((d) => { if (c.designRates[d.id] != null) d.ratePerSqft = Number(c.designRates[d.id]); });
+      if (c.materialMultipliers) C.ceilingMaterials.forEach((m) => { if (c.materialMultipliers[m.id] != null) m.multiplier = Number(c.materialMultipliers[m.id]); });
+      if (c.hardwarePrices) PRICING_RULES.ceilingHardware = { ...c.hardwarePrices };
     }
     if (pricing.totals) {
       const t = pricing.totals;
@@ -90,8 +93,9 @@
     try {
       const res = await fetch('/api/pricing', { cache: 'no-store', signal: controller.signal });
       if (!res.ok) return false;
-      const { pricing } = await res.json();
+      const { pricing, plan } = await res.json();
       if (!pricing?.totals || !pricing.kitchen || !pricing.wardrobe || !pricing.ceiling) return false;
+      PLAN.apply(plan); // the names and choices first, then their prices
       applyLivePricing(pricing);
       return true;
     } catch {
@@ -134,8 +138,8 @@
 
     /* Choices in the three flows. They count only once the flow is finished (see "quotes"). */
     kitchen: { layoutId: 'l', sides: [...C.kitchen.layouts[0].sides], finishId: '', look: '', boardId: '', hardware: {} },
-    wardrobe: { count: 2, widthId: '6ft', heightId: '7ft', typeId: 'sliding', finishId: '', look: '', boardId: '' },
-    ceiling: { selectedRooms: [], dims: {}, designId: '' },
+    wardrobe: { count: 2, widthId: '6ft', heightId: '7ft', typeId: 'sliding', finishId: '', look: '', boardId: '', hardware: {} },
+    ceiling: { selectedRooms: [], dims: {}, designId: '', materialId: '', hardware: {} },
 
     quotes: {}, // finished flows: { kitchen: { cost, rows, text, ... } }
     quotedFor: '', // the home and package those quotes were made for
@@ -151,6 +155,8 @@
   const getPkg = () => byId(D.packages, state.packageId);
   const getLayout = () => byId(C.kitchen.layouts, state.kitchen.layoutId);
   const escapeAttr = (str) => String(str || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  /* A name inside a sentence: "Standard laminate" -> "standard laminate", but "PU paint" stays */
+  const inSentence = (label) => (/^[A-Z][a-z]/.test(label) ? label[0].toLowerCase() + label.slice(1) : label);
   const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
   const sum = (numbers) => numbers.reduce((total, n) => total + n, 0);
 
@@ -177,16 +183,18 @@
       .filter((r) => rooms[r.id] > 0)
       .map((r) => (r.id === 'bedroom' && bTypes.length ? `${r.label} ${rooms[r.id]} (${bTypes.join(', ')})` : `${r.label} ${rooms[r.id]}`))
       .join(', ');
-  const hardwareEntries = (hwMap = {}) =>
-    C.hardwareOptions
-      .map((opt) => ({ opt, qty: Math.max(0, Math.round(Number(hwMap[opt.id] || 0))) }))
+  const hardwareEntries = (part) =>
+    offered(part, 'hardware')
+      .map((opt) => ({ opt, qty: Math.max(0, Math.round(Number(state[part].hardware[opt.id] || 0))) }))
       .filter((entry) => entry.qty > 0);
+  const hardwareText = (part) => hardwareEntries(part).map(({ opt, qty }) => `${opt.label} × ${qty}`).join(', ');
+  const hardwareCost = (part) => sum(hardwareEntries(part).map(({ opt, qty }) => Number(PRICING_RULES[`${part}Hardware`][opt.id] || 0) * qty));
   const whatsAppLink = (text) => `https://wa.me/${D.brand.phoneRaw}?text=${encodeURIComponent(text)}`;
 
   /* ---- Home ---- */
 
   /* Wardrobes are part of the quote for larger homes (3 BHK and above) */
-  const wardrobesRequired = () => getBhk().rooms.bedroom >= C.wardrobesRequiredFrom;
+  const wardrobesRequired = () => C.wardrobesRequiredFrom > 0 && getBhk().rooms.bedroom >= C.wardrobesRequiredFrom;
   const getRoomMin = (roomId) => (roomId === 'bedroom' && wardrobesRequired() ? 1 : 0);
 
   function getRoomMax(roomId) {
@@ -212,15 +220,17 @@
   }
 
   /* ---- What the chosen package offers ---- */
-  const getFinishes = () => getPkg().options.finishes.map((offer) => ({ ...byId(C.finishes, offer.id), ...offer }));
-  const getFinish = (part) => byId(getFinishes(), state[part].finishId);
-  const getBoards = (part) =>
-    getPkg()
-      .options.boards[part].filter((id) => getFinish(part).allowedCores.includes(id))
-      .map((id) => byId(C.coreMaterials, id));
-  const getBoard = (part) => byId(getBoards(part), state[part].boardId);
-  const getDesigns = () => getPkg().options.ceilings.map((id) => byId(C.ceilingDesigns, id));
+  const setupOf = (part) => PLAN.current.packages[state.packageId][part];
+  const offered = (part, kind) => PLAN.offered(PLAN.current, state.packageId, part, kind);
+  const getFinishes = (part) => offered(part, 'finishes');
+  const getFinish = (part) => byId(getFinishes(part), state[part].finishId);
+  const getBoards = (part) => PLAN.boardsFor(PLAN.current, state.packageId, part, getFinish(part));
+  const getBoard = (part) => getBoards(part).find((b) => b.id === state[part].boardId) || byId(getBoards(part), setupOf(part).boards.start);
+  const getDesigns = () => offered('ceiling', 'designs');
   const getDesign = () => byId(getDesigns(), state.ceiling.designId);
+  const getMaterial = () => byId(offered('ceiling', 'materials'), state.ceiling.materialId); // undefined when the package offers none
+  /* Is this question part of the flow? When it is not, the package's starting choice is used. */
+  const asks = (part, step) => PLAN.asks(PLAN.current, state.packageId, part, step, setupOf(part).finishes && getFinish(part));
 
   /* Individual rooms eligible for a false ceiling, using the chosen bedroom names */
   function getCeilingRoomList() {
@@ -276,14 +286,26 @@
   /* Start each flow from sensible choices whenever the home or package changes */
   function resetChoices() {
     syncBedroomTypes();
-    const first = getFinishes()[0].id;
-    Object.assign(state.kitchen, { finishId: first, look: '', boardId: '', hardware: {} });
-    Object.assign(state.wardrobe, { count: state.rooms.bedroom, widthId: '6ft', finishId: first, look: '', boardId: '' });
+    const start = (part, kind) => setupOf(part)[kind].start;
+    const included = (part) =>
+      Object.fromEntries(Object.entries(setupOf(part).hardware.qty).map(([id, qty]) => [id, Math.min(qty, PLAN.HARDWARE_MAX[part])]));
+    const finishAndBoard = (part) => ({ finishId: start(part, 'finishes'), look: '', boardId: start(part, 'boards'), hardware: included(part) });
+    const layoutId = start('kitchen', 'layouts');
+    state.kitchen = { layoutId, sides: [...byId(C.kitchen.layouts, layoutId).sides], ...finishAndBoard('kitchen') };
+    state.wardrobe = {
+      count: state.rooms.bedroom,
+      widthId: start('wardrobe', 'widths'),
+      heightId: start('wardrobe', 'heights'),
+      typeId: start('wardrobe', 'doors'),
+      ...finishAndBoard('wardrobe'),
+    };
     const list = getCeilingRoomList();
     const usual = list.filter((r) => r.type !== 'kitchen');
     const dims = Object.fromEntries(list.map((r) => [r.key, defaultRoomDims(r.type)]));
     state.ceiling = {
-      designId: getDesigns()[0].id,
+      designId: start('ceiling', 'designs'),
+      materialId: start('ceiling', 'materials'),
+      hardware: included('ceiling'),
       selectedRooms: (usual.length ? usual : list).map((r) => r.key),
       dims,
     };
@@ -294,26 +316,23 @@
     kitchen: {
       applies: () => state.rooms.kitchen > 0,
       quote() {
-        const { sides, look, hardware } = state.kitchen;
+        const { sides, look } = state.kitchen;
         const layout = getLayout();
         const finish = getFinish('kitchen');
         const board = getBoard('kitchen');
         const feet = sum(sides);
         const count = state.rooms.kitchen;
-        const picked = hardwareEntries(hardware);
-        const hwItems = picked.map(({ opt, qty }) => `${opt.label} × ${qty}`);
-        const hw = hwItems.join(', ');
-        const hwCost = sum(picked.map(({ opt, qty }) => Number(PRICING_RULES.kitchenHardware[opt.id] || 0) * qty));
+        const hw = hardwareText('kitchen');
         const size = sides.length > 1 ? `${sides.map((ft, i) => `${SIDE_NAMES[i]} ${ft} ft`).join(', ')} (${feet} ft in total)` : `${feet} ft`;
         return {
-          cost: quoteMath.kitchen(count, feet, C.kitchen.ratePerFt, getPkg().kitchenFactor, hwCost),
+          cost: quoteMath.kitchen(count, feet, C.kitchen.ratePerFt, getPkg().kitchenFactor, hardwareCost('kitchen')),
           rows: [
             ['Layout', layout.label],
             ['Measurements', size],
             ['Finish', finish.label],
             [finish.looksTitle, look],
             ['Board', board.label],
-            ['Hardware', hw || 'To decide later'],
+            ['Hardware', hw || (asks('kitchen', 'hardware') ? 'To decide later' : '')],
             ['Kitchens', count > 1 ? `${count} of this size` : ''],
           ].filter(([, value]) => value),
           text: `${count > 1 ? `${count} kitchens, each ` : ''}${layout.label}, ${size}. ${finish.label}${look ? ` (${look})` : ''} on ${board.label}.${hw ? ` Hardware: ${hw}.` : ''}`,
@@ -329,20 +348,24 @@
         const type = byId(C.wardrobeTypes, state.wardrobe.typeId);
         const finish = getFinish('wardrobe');
         const board = getBoard('wardrobe');
+        const hw = hardwareText('wardrobe');
+        const hwRow = ['Hardware', hw ? `${hw}${count > 1 ? ' in each' : ''}` : asks('wardrobe', 'hardware') ? 'To decide later' : ''];
         return {
-          cost: quoteMath.wardrobe(count, height.widthSqft, width.ft, finish.ratePerSqft, type.multiplier, board.multiplier, 0),
+          cost: quoteMath.wardrobe(count, height.widthSqft, width.ft, finish.ratePerSqft, type.multiplier, board.multiplier, hardwareCost('wardrobe')),
           rows: [
             ['Wardrobes', `${count}, each ${width.label} wide × ${height.label} tall`],
             ['Doors', type.label],
             ['Finish', finish.label],
             [finish.looksTitle, look],
             ['Board', board.label],
+            hwRow,
           ].filter(([, value]) => value),
-          text: `${plural(count, 'wardrobe')}, ${width.label} wide × ${height.label} tall, ${type.label.toLowerCase()} doors. ${finish.label}${look ? ` (${look})` : ''} on ${board.label}.`,
+          text: `${plural(count, 'wardrobe')}, ${width.label} wide × ${height.label} tall, ${inSentence(type.label)} doors. ${finish.label}${look ? ` (${look})` : ''} on ${board.label}.${hw ? ` Hardware: ${hwRow[1]}.` : ''}`,
           /* The other wardrobe choices have their own fields on the lead */
           specs: [
             ['Width', width.label],
             ...(look ? [[finish.looksTitle, look]] : []),
+            ...(hwRow[1] ? [hwRow] : []),
           ],
           lead: {
             wardrobeCount: count,
@@ -358,6 +381,8 @@
       applies: () => getCeilingRooms().length > 0,
       quote() {
         const design = getDesign();
+        const material = getMaterial();
+        const hw = hardwareText('ceiling');
         const selected = getSelectedCeilingRooms();
         const area = Math.round(getCeilingArea());
         const roomNames = selected.map((r) => r.label).join(', ');
@@ -368,21 +393,23 @@
           })
           .join('; ');
         return {
-          cost: quoteMath.ceiling(area, design.ratePerSqft),
+          cost: quoteMath.ceiling(area, design.ratePerSqft, material ? material.multiplier : 1, hardwareCost('ceiling')),
           rows: [
             ['Rooms', roomNames],
             ['Room sizes', sizeSummary],
             ['Design', design.label],
+            ['Material', material ? material.label : ''],
+            ['Fittings', hw || (asks('ceiling', 'hardware') ? 'To decide later' : '')],
             ['Ceiling area', `${area.toLocaleString('en-IN')} sq ft`],
-          ],
-          text: `${design.label} in ${sizeSummary}. Total: ${area.toLocaleString('en-IN')} sq ft.`,
+          ].filter(([, value]) => value),
+          text: `${design.label}${material ? ` (${material.label})` : ''} in ${sizeSummary}. Total: ${area.toLocaleString('en-IN')} sq ft.${hw ? ` Fittings: ${hw}.` : ''}`,
         };
       },
     },
   };
   const SIDE_NAMES = ['A', 'B', 'C'];
   const getPart = (id) => byId(C.parts, id);
-  const visibleParts = () => C.parts.filter((p) => PARTS[p.id].applies());
+  const visibleParts = () => C.parts.filter((p) => setupOf(p.id).on && PARTS[p.id].applies());
 
   /* ---- The lead: every answer the customer gave ---- */
   const answersKey = () => JSON.stringify([state.bhkId, state.sizeId, getSizeSqft(), state.rooms, state.bedroomTypes, state.packageId]);
@@ -464,7 +491,8 @@
 
   /* ---- The steps in order ----
      "flow" is empty for the main steps, or the id of one of the three quotes.
-     "label" is shown in the progress bar; "when" leaves out steps that don't apply. */
+     "label" is shown in the progress bar. The part of the id after the dash is the question in the
+     quotation plan: a question the admin turned off, or with only one answer, is left out. */
   const STEPS = [
     { id: 'home', label: 'Home', view: homeView },
     { id: 'rooms', label: 'Rooms', view: roomsView },
@@ -475,20 +503,23 @@
     { id: 'kitchen-layout', flow: 'kitchen', label: 'Layout', view: layoutView, wide: true },
     { id: 'kitchen-size', flow: 'kitchen', label: 'Measurements', view: measureView },
     { id: 'kitchen-finish', flow: 'kitchen', label: 'Finish', view: () => finishView('kitchen'), wide: true },
-    { id: 'kitchen-board', flow: 'kitchen', label: 'Board', view: () => boardView('kitchen'), wide: true, when: () => getBoards('kitchen').length > 1 },
-    { id: 'kitchen-hardware', flow: 'kitchen', label: 'Hardware', view: hardwareView, wide: true },
+    { id: 'kitchen-board', flow: 'kitchen', label: 'Board', view: () => boardView('kitchen'), wide: true },
+    { id: 'kitchen-hardware', flow: 'kitchen', label: 'Hardware', view: () => hardwareView('kitchen'), wide: true },
 
     { id: 'wardrobe-size', flow: 'wardrobe', label: 'Size', view: wardrobeSizeView },
     { id: 'wardrobe-doors', flow: 'wardrobe', label: 'Doors', view: doorsView, wide: true },
     { id: 'wardrobe-finish', flow: 'wardrobe', label: 'Finish', view: () => finishView('wardrobe'), wide: true },
-    { id: 'wardrobe-board', flow: 'wardrobe', label: 'Board', view: () => boardView('wardrobe'), wide: true, when: () => getBoards('wardrobe').length > 1 },
+    { id: 'wardrobe-board', flow: 'wardrobe', label: 'Board', view: () => boardView('wardrobe'), wide: true },
+    { id: 'wardrobe-hardware', flow: 'wardrobe', label: 'Hardware', view: () => hardwareView('wardrobe'), wide: true },
 
     { id: 'ceiling-rooms', flow: 'ceiling', label: 'Rooms', view: ceilingRoomsView },
     { id: 'ceiling-size', flow: 'ceiling', label: 'Measurements', view: ceilingSizeView, wide: true },
     { id: 'ceiling-design', flow: 'ceiling', label: 'Design', view: ceilingDesignView, wide: true },
+    { id: 'ceiling-material', flow: 'ceiling', label: 'Material', view: ceilingMaterialView, wide: true },
+    { id: 'ceiling-hardware', flow: 'ceiling', label: 'Fittings', view: () => hardwareView('ceiling'), wide: true },
   ];
   const getStep = () => STEPS.find((s) => s.id === state.step);
-  const stepsIn = (flow) => STEPS.filter((s) => s.flow === flow && (!s.when || s.when()));
+  const stepsIn = (flow) => STEPS.filter((s) => s.flow === flow && (!flow || asks(flow, s.id.slice(flow.length + 1))));
 
   /* Where we are: the steps of this flow, and our place in them */
   function getPlace() {
@@ -616,16 +647,21 @@
     <button type="button" class="cp-pick-card ${selected ? 'is-selected' : ''}" ${attr} aria-pressed="${selected}">
       <div class="cp-pick-head">
         <span class="cp-dot" aria-hidden="true"></span>
-        <span class="cp-pick-title">${title}</span>
-        ${tier ? `<span class="cp-pick-tier">${tier}</span>` : ''}
+        <span class="cp-pick-title">${escapeAttr(title)}</span>
+        ${tier ? `<span class="cp-pick-tier">${escapeAttr(tier)}</span>` : ''}
       </div>
       <div class="cp-pick-img">${picture}</div>
       <div class="cp-pick-body">
         ${body}
-        ${meta ? `<p class="cp-pick-meta">${meta}</p>` : ''}
+        ${meta ? `<p class="cp-pick-meta">${escapeAttr(meta)}</p>` : ''}
       </div>
     </button>`;
-  const photo = (item) => `<img src="${item.image}" alt="${item.alt}" />`;
+  /* An item the admin added without a photo shows its first letter */
+  const photo = (item) =>
+    item.image
+      ? `<img src="${escapeAttr(item.image)}" alt="${escapeAttr(item.alt || item.label)}" />`
+      : `<span class="cp-pick-blank" aria-hidden="true">${escapeAttr(item.label.slice(0, 1))}</span>`;
+  const line = (text) => (text ? `<p>${escapeAttr(text)}</p>` : '');
   const pickGrid = (cards) => {
     const columns = cards.length === 1 ? 1 : cards.length === 2 || cards.length === 4 ? 2 : 3;
     return `<div class="cp-grid-${columns}">${cards.join('')}</div>`;
@@ -851,7 +887,7 @@
             title: pkg.name,
             tier: pkg.priceMark,
             picture: photo(pkg),
-            body: `<p>${pkg.subtitle}</p><ul class="cp-check-list">${pkg.highlights.slice(0, 3).map((h) => `<li>${h}</li>`).join('')}</ul>`,
+            body: `<p>${pkg.subtitle}</p><ul class="cp-check-list">${pkg.highlights.slice(0, 3).map((h) => `<li>${escapeAttr(h)}</li>`).join('')}</ul>`,
             meta: pkg.warranty,
             selected: pkg.id === state.packageId,
           })
@@ -892,7 +928,7 @@
 
   function quotesView() {
     const rec = state.record;
-    const wardrobesMissing = wardrobesRequired() && !state.quotes.wardrobe;
+    const wardrobesMissing = wardrobesRequired() && visibleParts().some((p) => p.id === 'wardrobe') && !state.quotes.wardrobe;
     const card = (p) => {
       const quote = rec.parts.find((q) => q.id === p.id);
       return `
@@ -905,9 +941,9 @@
                 ? `
                   <p class="cp-quote-card__price">${quote.range}</p>
                   <dl class="cp-quote-card__rows">
-                    ${quote.rows.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('')}
+                    ${quote.rows.map(([label, value]) => `<div><dt>${escapeAttr(label)}</dt><dd>${escapeAttr(value)}</dd></div>`).join('')}
                   </dl>
-                  <button type="button" class="cp-btn-outline" data-open="${p.id}">Change<span class="cp-sr"> the ${p.title.toLowerCase()} quote</span></button>`
+                  ${stepsIn(p.id).length ? `<button type="button" class="cp-btn-outline" data-open="${p.id}">Change<span class="cp-sr"> the ${p.title.toLowerCase()} quote</span></button>` : ''}`
                 : `
                   <p>${p.text}</p>
                   ${p.id === 'wardrobe' && wardrobesMissing ? `<p class="cp-quote-card__need">Needed for a ${getBhk().label}</p>` : ''}
@@ -943,7 +979,9 @@
       <h1 class="cp-title" id="cpQuotesTitle" tabindex="-1">Know your quote</h1>
       <p class="cp-sub">
         ${
-          state.startedOver
+          !visibleParts().length
+            ? `We do not have an online price for these rooms in the ${getPkg().name} package. Our team will call you with one, or you can choose another package below.`
+            : state.startedOver
             ? 'You changed your home or package, so please get these quotes again.'
             : rec.parts.length === visibleParts().length
               ? 'Here are your prices. You can still change any of them.'
@@ -964,17 +1002,14 @@
 
   /* ---- Kitchen ---- */
   function layoutView() {
+    const cards = offered('kitchen', 'layouts').map((l) =>
+      pickCard({ attr: `data-layout="${l.id}"`, title: l.label, picture: planDrawing(l), body: line(l.note), selected: l.id === state.kitchen.layoutId })
+    );
     return `
       ${kicker()}
       <h1 class="cp-title">Select the layout of your kitchen</h1>
       <p class="cp-sub">The gold square is the fridge. We plan the exact places with you later.</p>
-      <div class="cp-grid-4">
-        ${C.kitchen.layouts
-          .map((l) =>
-            pickCard({ attr: `data-layout="${l.id}"`, title: l.label, picture: planDrawing(l), body: `<p>${l.note}</p>`, selected: l.id === state.kitchen.layoutId })
-          )
-          .join('')}
-      </div>`;
+      ${cards.length === 4 ? `<div class="cp-grid-4">${cards.join('')}</div>` : pickGrid(cards)}`;
   }
 
   function measureView() {
@@ -1030,39 +1065,44 @@
 
   /* ---- Finish and board, used by the kitchen and the wardrobe ---- */
   function finishView(part) {
-    const finishes = getFinishes();
+    const finishes = getFinishes(part);
     const finish = getFinish(part);
-    const boards = getBoards(part);
+    const board = getBoard(part);
     const isKitchen = part === 'kitchen';
     const place = isKitchen ? 'kitchen cabinets' : 'wardrobe doors';
     return `
       ${kicker()}
       <h1 class="cp-title">Choose the outside finish</h1>
       <p class="cp-sub">
-        This is the surface you see on the ${place}. ${finishes.length > 1 ? `These finishes come with your ${getPkg().name} package.` : `Your ${getPkg().name} package comes with ${finish.label.toLowerCase()}.`}
+        This is the surface you see on the ${place}. ${finishes.length > 1 ? `These finishes come with your ${getPkg().name} package.` : `Your ${getPkg().name} package comes with ${escapeAttr(inSentence(finish.label))}.`}
         ${isKitchen && finishes.length > 1 ? 'The estimate is the same for each of them.' : ''}
       </p>
       ${pickGrid(
         finishes.map((f) =>
-          pickCard({ attr: `data-finish="${f.id}"`, title: f.label, tier: isKitchen ? '' : f.tier, picture: photo(f), body: `<p>${f.proTip}</p>`, selected: f.id === finish.id })
+          pickCard({ attr: `data-finish="${f.id}"`, title: f.label, tier: isKitchen ? '' : f.tier, picture: photo(f), body: line(f.proTip), selected: f.id === finish.id })
         )
       )}
+      ${
+        finish.looks.length
+          ? `
       <fieldset class="cp-chips">
-        <legend>${finish.looksTitle} <span>(optional)</span></legend>
+        <legend>${escapeAttr(finish.looksTitle)} <span>(optional)</span></legend>
         ${['', ...finish.looks]
           .map(
             (look) => `
-            <button type="button" class="cp-chip ${look === state[part].look ? 'is-selected' : ''}" data-look="${look}" aria-pressed="${look === state[part].look}">${look || 'Help me decide'}</button>`
+            <button type="button" class="cp-chip ${look === state[part].look ? 'is-selected' : ''}" data-look="${escapeAttr(look)}" aria-pressed="${look === state[part].look}">${escapeAttr(look) || 'Help me decide'}</button>`
           )
           .join('')}
-      </fieldset>
-      ${boards.length === 1 ? `<p class="cp-note">Board inside: <strong>${boards[0].label}</strong>. ${boards[0].desc}</p>` : ''}`;
+      </fieldset>`
+          : ''
+      }
+      ${asks(part, 'board') ? '' : `<p class="cp-note">Board inside: <strong>${escapeAttr(board.label)}</strong>. ${escapeAttr(board.desc)}</p>`}`;
   }
 
   function boardView(part) {
     const boards = getBoards(part);
     const isKitchen = part === 'kitchen';
-    const credits = C.corePhotoCredits.filter(([label]) => boards.some((b) => b.label.split(' ')[0] === label.split(' ')[0]));
+    const credits = C.corePhotoCredits.filter(([id]) => boards.some((b) => b.id === id && b.image.startsWith('assets/')));
     return `
       ${kicker()}
       <h1 class="cp-title">Choose the board inside</h1>
@@ -1077,7 +1117,7 @@
             title: b.label,
             tier: isKitchen ? '' : b.tier,
             picture: photo(b),
-            body: `<p>${b.desc}</p>`,
+            body: line(b.desc),
             meta: (isKitchen && b.kitchenTip) || b.proTip,
             selected: b.id === getBoard(part).id,
           })
@@ -1087,26 +1127,31 @@
         Photos show the type of board. The exact sheet depends on the brand.
         ${
           credits.length
-            ? `Credits: ${credits.map(([label, by, url]) => `${label} by <a href="${url}" target="_blank" rel="noopener noreferrer">${by}</a>`).join(', ')}, cropped, from Wikimedia Commons under
+            ? `Credits: ${credits.map(([, label, by, url]) => `${label} by <a href="${url}" target="_blank" rel="noopener noreferrer">${by}</a>`).join(', ')}, cropped, from Wikimedia Commons under
                <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 3.0</a>.`
             : ''
         }
       </p>`;
   }
 
-  /* ---- Hardware details with quantities, for the kitchen quote ---- */
-  function hardwareView() {
-    const hwMap = state.kitchen.hardware || {};
-    const picked = hardwareEntries(hwMap);
-    const summaryText = picked.map(({ opt, qty }) => `${opt.label} × ${qty}`).join(', ');
+  /* ---- Hardware with quantities, used by all three quotes ---- */
+  const HARDWARE_WORDS = {
+    kitchen: ['Choose your kitchen hardware', 'you need per kitchen'],
+    wardrobe: ['Choose your wardrobe hardware', 'you need in each wardrobe'],
+    ceiling: ['Choose your ceiling fittings', 'you need in total'],
+  };
+  function hardwareView(part) {
+    const [title, amount] = HARDWARE_WORDS[part];
+    const summaryText = hardwareText(part);
     return `
       ${kicker()}
-      <h1 class="cp-title">Choose your kitchen hardware</h1>
-      <p class="cp-sub">Use − and + to set how many of each fitting you need per kitchen. Leave at 0 if you want to skip or decide later.</p>
+      <h1 class="cp-title">${title}</h1>
+      <p class="cp-sub">Use − and + to set how many of each fitting ${amount}. Leave at 0 if you want to skip or decide later.</p>
       <div class="cp-hw-grid">
-        ${C.hardwareOptions
-          .map((hw) => {
-            const qty = Math.max(0, Math.round(Number(hwMap[hw.id] || 0)));
+        ${offered(part, 'hardware')
+          .map((item) => {
+            const hw = { id: item.id, label: escapeAttr(item.label), note: escapeAttr(item.note) };
+            const qty = Math.max(0, Math.round(Number(state[part].hardware[hw.id] || 0)));
             return `
             <div class="cp-hw-card cp-hw-card--qty ${qty > 0 ? 'is-selected' : ''}">
               <div class="cp-hw-copy">
@@ -1116,7 +1161,7 @@
               <div class="cp-counter cp-hw-counter">
                 <button type="button" data-hwqty="${hw.id}" data-delta="-1" aria-label="Fewer ${hw.label}" ${qty <= 0 ? 'disabled' : ''}>−</button>
                 <output data-count="${hw.id}" aria-live="polite">${qty}</output>
-                <button type="button" data-hwqty="${hw.id}" data-delta="1" aria-label="More ${hw.label}" ${qty >= 20 ? 'disabled' : ''}>+</button>
+                <button type="button" data-hwqty="${hw.id}" data-delta="1" aria-label="More ${hw.label}" ${qty >= PLAN.HARDWARE_MAX[part] ? 'disabled' : ''}>+</button>
               </div>
             </div>`;
           })
@@ -1124,11 +1169,11 @@
       </div>
       <div class="cp-hw-foot">
         <p class="cp-hw-summary">${
-          picked.length
-            ? `Selected: <strong>${summaryText}</strong>`
+          summaryText
+            ? `Selected: <strong>${escapeAttr(summaryText)}</strong>`
             : 'No hardware selected yet — our team will guide you during the design visit.'
         }</p>
-        ${picked.length ? `<button type="button" class="cp-text-link" data-hardware-clear="1">Clear all</button>` : ''}
+        ${summaryText ? `<button type="button" class="cp-text-link" data-hardware-clear="1">Clear all</button>` : ''}
       </div>`;
   }
 
@@ -1136,41 +1181,46 @@
   function wardrobeSizeView() {
     const width = byId(C.wardrobeWidths, state.wardrobe.widthId);
     const height = byId(C.wardrobeHeights, state.wardrobe.heightId);
+    const widths = offered('wardrobe', 'widths');
+    const heights = offered('wardrobe', 'heights');
+    const usual = [widths, heights].map((list) => list.find((size) => size.standard));
+    const note = (size) => [escapeAttr(size.note), size.standard ? 'Standard' : ''].filter(Boolean).join(' · ');
     return `
       ${kicker()}
       <h1 class="cp-title">How many wardrobes, and what size?</h1>
-      <p class="cp-sub">Choose the number of wardrobes, width, and height. The standard bedroom wardrobe is 6 ft wide × 7 ft tall.</p>
+      <p class="cp-sub">Choose the number of wardrobes, width, and height. ${usual[0] && usual[1] ? `The standard bedroom wardrobe is ${escapeAttr(usual[0].label)} wide × ${escapeAttr(usual[1].label)} tall.` : ''}</p>
       <div class="cp-stack">
         ${counterRow({ key: 'wardrobes', value: 'count', label: 'Number of wardrobes', note: 'One for each bedroom', count: state.wardrobe.count, min: 1, max: state.rooms.bedroom })}
         <h2 class="cp-group-title">Width</h2>
         <div class="cp-width-grid">
-          ${C.wardrobeWidths
+          ${widths
             .map((w) => {
               const on = w.id === state.wardrobe.widthId;
               return `
               <button type="button" class="cp-size-tile ${on ? 'is-selected' : ''}" data-width="${w.id}" aria-pressed="${on}">
-                <strong>${w.label}</strong>
-                <span>${w.note}${w.standard ? ' · Standard' : ''}</span>
+                <strong>${escapeAttr(w.label)}</strong>
+                <span>${note(w)}</span>
               </button>`;
             })
             .join('')}
         </div>
         <h2 class="cp-group-title">Height</h2>
-        ${C.wardrobeHeights
-          .map((h) => radioRow({ attr: `data-height="${h.id}"`, label: h.label, meta: `${h.note}${h.standard ? ' · Standard' : ''}`, selected: h.id === state.wardrobe.heightId }))
+        ${heights
+          .map((h) => radioRow({ attr: `data-height="${h.id}"`, label: escapeAttr(h.label), meta: note(h), selected: h.id === state.wardrobe.heightId }))
           .join('')}
       </div>
-      <p class="cp-measure__total">Each wardrobe: <strong>${width.label} wide × ${height.label} tall</strong></p>`;
+      <p class="cp-measure__total">Each wardrobe: <strong>${escapeAttr(width.label)} wide × ${escapeAttr(height.label)} tall</strong></p>`;
   }
 
   function doorsView() {
+    const doors = offered('wardrobe', 'doors');
     return `
       ${kicker()}
-      <h1 class="cp-title">Sliding or swing doors?</h1>
+      <h1 class="cp-title">${doors.length === 2 ? `${escapeAttr(doors[0].label)} or ${escapeAttr(inSentence(doors[1].label))} doors?` : 'Which doors would you like?'}</h1>
       <p class="cp-sub">This applies to all of your wardrobes.</p>
       ${pickGrid(
-        C.wardrobeTypes.map((t) =>
-          pickCard({ attr: `data-doors="${t.id}"`, title: t.label, picture: photo(t), body: `<p>${t.desc}</p>`, meta: t.tip, selected: t.id === state.wardrobe.typeId })
+        doors.map((t) =>
+          pickCard({ attr: `data-doors="${t.id}"`, title: t.label, picture: photo(t), body: line(t.desc), meta: t.tip, selected: t.id === state.wardrobe.typeId })
         )
       )}`;
   }
@@ -1294,10 +1344,22 @@
       ${kicker()}
       <h1 class="cp-title">Choose the ceiling design</h1>
       <p class="cp-sub">
-        ${designs.length > 1 ? `These designs come with your ${getPkg().name} package. The price depends on the design.` : `Your ${getPkg().name} package comes with a ${designs[0].label.toLowerCase()} ceiling.`}
+        ${designs.length > 1 ? `These designs come with your ${getPkg().name} package. The price depends on the design.` : `Your ${getPkg().name} package comes with this design.`}
       </p>
       ${pickGrid(
-        designs.map((d) => pickCard({ attr: `data-design="${d.id}"`, title: d.label, picture: photo(d), body: `<p>${d.desc}</p>`, selected: d.id === getDesign().id }))
+        designs.map((d) => pickCard({ attr: `data-design="${d.id}"`, title: d.label, picture: photo(d), body: line(d.desc), selected: d.id === getDesign().id }))
+      )}`;
+  }
+
+  function ceilingMaterialView() {
+    return `
+      ${kicker()}
+      <h1 class="cp-title">Choose the ceiling material</h1>
+      <p class="cp-sub">These materials come with your ${getPkg().name} package. The price can depend on the material.</p>
+      ${pickGrid(
+        offered('ceiling', 'materials').map((m) =>
+          pickCard({ attr: `data-material="${m.id}"`, title: m.label, picture: photo(m), body: line(m.desc), selected: m.id === getMaterial().id })
+        )
       )}`;
   }
 
@@ -1337,11 +1399,12 @@
     look: (look) => (flowOf().look = look),
     board: (id) => (flowOf().boardId = id),
     hwqty(id, delta) {
-      const next = clamp(Math.round(Number(state.kitchen.hardware[id] || 0)) + delta, 0, 20);
-      if (next > 0) state.kitchen.hardware[id] = next;
-      else delete state.kitchen.hardware[id];
+      const { hardware } = flowOf();
+      const next = clamp(Math.round(Number(hardware[id] || 0)) + delta, 0, PLAN.HARDWARE_MAX[getStep().flow]);
+      if (next > 0) hardware[id] = next;
+      else delete hardware[id];
     },
-    hardwareClear: () => (state.kitchen.hardware = {}),
+    hardwareClear: () => (flowOf().hardware = {}),
     wardrobes: (_, delta) => (state.wardrobe.count = clamp(state.wardrobe.count + delta, 1, state.rooms.bedroom)),
     width: (id) => (state.wardrobe.widthId = id),
     height: (id) => (state.wardrobe.heightId = id),
@@ -1351,6 +1414,7 @@
       state.ceiling.selectedRooms = list.includes(key) ? list.filter((k) => k !== key) : [...list, key];
     },
     design: (id) => (state.ceiling.designId = id),
+    material: (id) => (state.ceiling.materialId = id),
   };
 
   const ACTIONS = {
@@ -1392,7 +1456,7 @@
     if (!btn || state.sending) return;
     const [key] = Object.keys(btn.dataset);
     if (key === 'do') ACTIONS[btn.dataset.do](btn);
-    else if (key === 'open') goTo(stepsIn(btn.dataset.open)[0].id, 1);
+    else if (key === 'open') openPart(btn.dataset.open);
     else if (CHOICES[key]) {
       CHOICES[key](btn.dataset[key], Number(btn.dataset.delta));
       renderInPlace();
@@ -1593,6 +1657,12 @@
       await goTo('quotes', 1);
       qs('#cpQuotesTitle').focus({ preventScroll: true });
     });
+  }
+
+  /* Starts a quote. When the plan asks nothing for it, the package's own choices give the price at once. */
+  function openPart(part) {
+    const [first] = stepsIn(part);
+    return first ? goTo(first.id, 1) : savePart(part, qs('#cpErr', viewport));
   }
 
   /* A finished flow: save it on the same lead, then show its price on "Know your quote" */

@@ -15,6 +15,7 @@ Environment variables (optional):
     DATABASE_URL    Supabase connection string (keep it in .env, never in Git)
 """
 
+import copy
 import csv
 import functools
 import hashlib
@@ -185,6 +186,16 @@ DEFAULT_PRICING: dict = {
             "profile": 240,
             "wood": 950,
         },
+        "materialMultipliers": {
+            "gypsum": 1.0,
+            "pop": 1.0,
+        },
+        "hardwarePrices": {
+            "tandem": 0,
+            "spice-rack": 0,
+            "wicker-basket": 0,
+            "bottle-shutter": 0,
+        },
     },
     "totals": {
         "cityMultipliers": {
@@ -215,11 +226,9 @@ def _num(val, fallback, min_val=0.0, max_val=10_000_000.0, integer=False):
     return int(round(n)) if integer else round(n, 4)
 
 
-def clean_pricing(raw) -> dict:
-    """Validate and merge incoming pricing JSON onto DEFAULT_PRICING safely."""
-    import copy
-
-    out = copy.deepcopy(DEFAULT_PRICING)
+def clean_pricing(raw, defaults: dict | None = None) -> dict:
+    """Validate and merge incoming pricing JSON onto the defaults safely (see pricing_defaults)."""
+    out = copy.deepcopy(defaults or DEFAULT_PRICING)
     if not isinstance(raw, dict):
         return out
 
@@ -271,6 +280,12 @@ def clean_pricing(raw) -> dict:
     dr = c.get("designRates") if isinstance(c.get("designRates"), dict) else {}
     for did, default_val in out["ceiling"]["designRates"].items():
         out["ceiling"]["designRates"][did] = _num(dr.get(did), default_val, 0, 50_000, integer=True)
+    cmat = c.get("materialMultipliers") if isinstance(c.get("materialMultipliers"), dict) else {}
+    for mid, default_val in out["ceiling"]["materialMultipliers"].items():
+        out["ceiling"]["materialMultipliers"][mid] = _num(cmat.get(mid), default_val, 0.1, 10.0)
+    chw = c.get("hardwarePrices") if isinstance(c.get("hardwarePrices"), dict) else {}
+    for hid, default_val in out["ceiling"]["hardwarePrices"].items():
+        out["ceiling"]["hardwarePrices"][hid] = _num(chw.get(hid), default_val, 0, 500_000, integer=True)
 
     # Totals & cost cuttings
     t = raw.get("totals") if isinstance(raw.get("totals"), dict) else {}
@@ -285,6 +300,195 @@ def clean_pricing(raw) -> dict:
     out["totals"]["roundStep"] = _num(t.get("roundStep"), out["totals"]["roundStep"], 1, 100_000, integer=True)
 
     return out
+
+
+# ---------------------------------------------------------------------------
+# Quotation plan (Admin -> Quotation Builder)
+#
+# Which quotes, questions, materials and hardware each package has. Only the admin's choices are stored,
+# as a second row of pricing_config. scripts/data.js holds the original plan and scripts/quote-plan.js
+# puts the two together, so with nothing saved the calculator works as written in data.js.
+# ---------------------------------------------------------------------------
+
+PLAN_ROW = "quote-plan"
+
+# kind of item -> where its prices are kept in DEFAULT_PRICING, whose ids are the built-in items
+PLAN_PRICES = {
+    "layouts": [("kitchen", "layoutSides")],
+    "finishes": [("wardrobe", "finishRates")],
+    "boards": [("wardrobe", "boardMultipliers")],
+    "hardware": [("kitchen", "hardwarePrices"), ("wardrobe", "hardwarePrices"), ("ceiling", "hardwarePrices")],
+    "widths": [("wardrobe", "widthFt")],
+    "heights": [("wardrobe", "heightSqft")],
+    "doors": [("wardrobe", "doorMultipliers")],
+    "designs": [("ceiling", "designRates")],
+    "materials": [("ceiling", "materialMultipliers")],
+}
+# The price of an added item until one is saved. Kinds left out here must be given a price.
+PLAN_NO_PRICE = {"boards": 1.0, "hardware": 0, "doors": 1.0, "materials": 1.0}
+
+PLAN_STEPS = {
+    "kitchen": ("layout", "size", "finish", "board", "hardware"),
+    "wardrobe": ("size", "doors", "finish", "board", "hardware"),
+    "ceiling": ("rooms", "size", "design", "material", "hardware"),
+}
+# The choices of each quote: True where a package must offer at least one
+PLAN_CHOICES = {
+    "kitchen": {"layouts": True, "finishes": True, "boards": True},
+    "wardrobe": {"widths": True, "heights": True, "doors": True, "finishes": True, "boards": True},
+    "ceiling": {"designs": True, "materials": False},
+}
+PLAN_WORDS = {
+    "layouts": "layout", "finishes": "finish", "boards": "board", "hardware": "hardware item", "widths": "width",
+    "heights": "height", "doors": "door type", "designs": "ceiling design", "materials": "ceiling material",
+}
+# Longest text for each field of an item
+PLAN_TEXT = {"label": 60, "tier": 8, "alt": 160, "desc": 300, "proTip": 200, "kitchenTip": 200, "tip": 200, "note": 200, "looksTitle": 40}
+PLAN_MAX_ADDED = 40  # added items of one kind
+PLAN_PHOTO = re.compile(r"assets/images/[\w./-]+\.(?:webp|jpe?g|png|avif)|uploads/hero/\d{8}-\d{6}-quote-[\w.-]+", re.IGNORECASE)
+
+
+def plain_text(value, longest: int) -> str:
+    """One line of plain text from the admin: no tags, no control characters, not too long."""
+    text = re.sub(r"[<>\x00-\x1f\x7f]", " ", str(value if value is not None else ""))
+    return re.sub(r"\s+", " ", text).strip()[:longest].strip()
+
+
+def text_list(value, most: int, longest: int) -> list[str]:
+    """A list of different, non-empty lines of text."""
+    lines = [plain_text(v, longest) for v in (value if isinstance(value, list) else [])]
+    return list(dict.fromkeys(line for line in lines if line))[:most]
+
+
+def _dict(value) -> dict:
+    return value if isinstance(value, dict) else {}
+
+
+def builtin_ids(kind: str) -> set[str]:
+    part, key = PLAN_PRICES[kind][0]
+    return set(DEFAULT_PRICING[part][key])
+
+
+def added_items(plan: dict | None) -> dict[str, list[dict]]:
+    """The items the admin added, by kind."""
+    items = _dict(_dict(plan).get("items"))
+    return {kind: [i for i in items.get(kind, []) if i["id"] not in builtin_ids(kind)] for kind in PLAN_PRICES}
+
+
+def plan_photos(plan: dict | None) -> set[str]:
+    """Photos uploaded in the Quotation Builder that this plan uses."""
+    items = _dict(_dict(plan).get("items"))
+    return {i["image"] for group in items.values() for i in group if str(i.get("image") or "").startswith("uploads/")}
+
+
+def clean_quote_plan(raw) -> dict:
+    """Check a plan sent by the Quotation Builder. Raises ValueError with a message for the admin."""
+    raw = _dict(raw)
+    raw_items = _dict(raw.get("items"))
+    items: dict[str, list[dict]] = {}
+    known: dict[str, set[str]] = {}
+
+    for kind in PLAN_PRICES:
+        builtin = builtin_ids(kind)
+        known[kind] = set(builtin)
+        items[kind] = []
+        # The drawings of the kitchen layouts are part of the calculator, so layouts can only be switched on or off
+        for item in (raw_items.get(kind) if kind != "layouts" and isinstance(raw_items.get(kind), list) else []):
+            item = _dict(item)
+            item_id = str(item.get("id") or "")
+            if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,47}", item_id) or any(i["id"] == item_id for i in items[kind]):
+                continue
+            out = {"id": item_id}
+            for key, longest in PLAN_TEXT.items():
+                if key in item:
+                    out[key] = plain_text(item[key], longest)
+            if "image" in item:
+                image = str(item["image"] or "")
+                out["image"] = image if PLAN_PHOTO.fullmatch(image) and ".." not in image else ""
+            if isinstance(item.get("looks"), list):
+                out["looks"] = text_list(item["looks"], 30, 40)
+            if isinstance(item.get("allowedCores"), list):
+                out["allowedCores"] = [str(b)[:48] for b in item["allowedCores"]]
+            if isinstance(item.get("parts"), list):
+                out["parts"] = [part for part in PLAN_CHOICES if part in item["parts"]]
+            if item_id in builtin:
+                if out.get("label") == "":
+                    del out["label"]
+            elif not out.get("label") and kind != "widths":  # a width is named after its size
+                raise ValueError(f"Every added {PLAN_WORDS[kind]} needs a name.")
+            known[kind].add(item_id)
+            items[kind].append(out)
+        if len(known[kind]) - len(builtin) > PLAN_MAX_ADDED:
+            raise ValueError(f"There are too many added items of one kind. Keep up to {PLAN_MAX_ADDED}.")
+    for finish in items["finishes"]:
+        if "allowedCores" in finish:
+            finish["allowedCores"] = [b for b in dict.fromkeys(finish["allowedCores"]) if b in known["boards"]]
+
+    packages = {}
+    raw_packages = _dict(raw.get("packages"))
+    for pkg_id in DEFAULT_PRICING["kitchen"]["packageFactors"]:
+        raw_pkg = _dict(raw_packages.get(pkg_id))
+        name = pkg_id.upper()
+        setup: dict = {"highlights": text_list(raw_pkg.get("highlights"), 6, 160)}
+        for part, choices in PLAN_CHOICES.items():
+            raw_part = _dict(raw_pkg.get(part))
+            on = raw_part.get("on") is not False
+            asked = _dict(raw_part.get("ask"))
+            out = {"on": on, "ask": {step: asked.get(step) is not False for step in PLAN_STEPS[part]}}
+
+            def ids_in(choice, kind):
+                listed = choice.get("list")
+                listed = [str(i) for i in listed] if isinstance(listed, list) else []
+                return [i for i in dict.fromkeys(listed) if i in known[kind]]
+
+            for kind, needed in choices.items():
+                choice = _dict(raw_part.get(kind))
+                offered = ids_in(choice, kind)
+                if needed and on and not offered:
+                    raise ValueError(f"{name}: tick at least one {PLAN_WORDS[kind]} for the {QUOTE_PARTS[part].lower()} quote.")
+                start = str(choice.get("start") or "")
+                out[kind] = {"list": offered, "start": start if start in offered else (offered[0] if offered else "")}
+                if kind == "finishes":
+                    own = {}
+                    for item_id, words in _dict(choice.get("own")).items():
+                        if item_id not in offered:
+                            continue
+                        words = _dict(words)
+                        kept = {key: plain_text(words[key], PLAN_TEXT[key]) for key in ("label", "proTip") if words.get(key)}
+                        kept = {key: text for key, text in kept.items() if text}
+                        if isinstance(words.get("looks"), list):
+                            kept["looks"] = text_list(words["looks"], 30, 40)
+                        if kept:
+                            own[item_id] = kept
+                    out[kind]["own"] = own
+            choice = _dict(raw_part.get("hardware"))
+            offered = ids_in(choice, "hardware")
+            counts = _dict(choice.get("qty"))
+            counts = {i: _num(counts.get(i), 0, 0, 100, integer=True) for i in offered}
+            out["hardware"] = {"list": offered, "qty": {i: n for i, n in counts.items() if n}}
+            setup[part] = out
+        if not any(setup[part]["on"] for part in PLAN_CHOICES):
+            raise ValueError(f"{name}: turn on at least one quote (kitchen, wardrobe or false ceiling).")
+        packages[pkg_id] = setup
+
+    rules = _dict(raw.get("rules"))
+    return {
+        "rules": {"wardrobesRequiredFrom": _num(rules.get("wardrobesRequiredFrom"), 3, 0, 9, integer=True)},
+        "items": items,
+        "packages": packages,
+    }
+
+
+def pricing_defaults(plan: dict | None, saved: dict | None = None) -> dict:
+    """DEFAULT_PRICING plus the items the admin added, which keep their saved price."""
+    out = copy.deepcopy(DEFAULT_PRICING)
+    for kind, items in added_items(plan).items():
+        for part, key in PLAN_PRICES[kind]:
+            for item in items:
+                price = _dict(_dict(_dict(saved).get(part)).get(key)).get(item["id"])
+                out[part][key][item["id"]] = _num(price, PLAN_NO_PRICE.get(kind, 1))
+    return out
+
 
 # The first release shipped with these slides. If they are still exactly as shipped,
 # they are replaced by the slides above; anything the owner uploaded or edited stays.
@@ -834,6 +1038,8 @@ class AayrekHandler(SimpleHTTPRequestHandler):
             return self.handle_admin_list_slides()
         if path == "/api/admin/pricing":
             return self.handle_admin_get_pricing()
+        if path == "/api/admin/quote-plan":
+            return self.handle_admin_get_quote_plan()
 
         # Admin SPA route
         if path in ("/admin", "/admin/"):
@@ -878,6 +1084,8 @@ class AayrekHandler(SimpleHTTPRequestHandler):
             return self.handle_admin_save_pricing()
         if path == "/api/admin/pricing/reset":
             return self.handle_admin_reset_pricing()
+        if path == "/api/admin/quote-plan/photo":
+            return self.handle_admin_upload_plan_photo()
 
         self.send_json({"error": "Not found"}, status=404)
 
@@ -888,6 +1096,8 @@ class AayrekHandler(SimpleHTTPRequestHandler):
 
         if path == "/api/admin/pricing":
             return self.handle_admin_save_pricing()
+        if path == "/api/admin/quote-plan":
+            return self.handle_admin_save_quote_plan()
 
         self.send_json({"error": "Not found"}, status=404)
 
@@ -941,6 +1151,10 @@ class AayrekHandler(SimpleHTTPRequestHandler):
             s["image"] = s["image_url"]
             s["alt"] = s["alt_text"] or s["title"]
         payload = {"slides": slides}
+        # The points on each package card, once the admin has saved a quotation plan
+        plan = self._load_quote_settings()["plan"]
+        if plan:
+            payload["packages"] = {pkg_id: setup["highlights"] for pkg_id, setup in plan["packages"].items() if setup["highlights"]}
         _HERO_SLIDES_CACHE["payload"] = payload
         _HERO_SLIDES_CACHE["expires"] = now_ts + _HERO_SLIDES_TTL_SEC
         self.send_json(payload, extra_headers={"Cache-Control": "public, max-age=60, stale-while-revalidate=300"})
@@ -1705,30 +1919,54 @@ class AayrekHandler(SimpleHTTPRequestHandler):
     # Public & Admin Pricing Configuration
     # -----------------------------------------------------------------------
 
-    def _load_pricing_row(self) -> tuple[dict, str, str]:
-        with get_db() as conn:
-            row = conn.execute("SELECT config_json, updated_by, updated_at FROM pricing_config WHERE id = ?", ("default",)).fetchone()
-        if not row:
-            return clean_pricing(DEFAULT_PRICING), "default", ""
-        parsed = db.as_json_value(row["config_json"], DEFAULT_PRICING)
-        return clean_pricing(parsed), str(row["updated_by"] or "admin"), db.as_iso_str(row["updated_at"])
+    def _load_quote_settings(self, conn=None) -> dict:
+        """The saved prices and quotation plan. "plan" is None until the admin saves one."""
+        if conn is None:
+            with get_db() as conn:
+                return self._load_quote_settings(conn)
+        found = conn.execute(
+            "SELECT id, config_json, updated_by, updated_at FROM pricing_config WHERE id IN (?, ?)", ("default", PLAN_ROW)
+        ).fetchall()
+        rows = {r["id"]: r for r in found}
+        prices, plan_row = rows.get("default"), rows.get(PLAN_ROW)
+        plan = db.as_json_value(plan_row["config_json"], None) if plan_row else None
+        saved = db.as_json_value(prices["config_json"], {}) if prices else {}
+        defaults = pricing_defaults(plan, saved)
+        return {
+            "plan": plan,
+            "plan_by": str(plan_row["updated_by"] or "admin") if plan_row else "",
+            "plan_at": db.as_iso_str(plan_row["updated_at"]) if plan_row else "",
+            "pricing": clean_pricing(saved, defaults),
+            "defaults": defaults,
+            "updated_by": str(prices["updated_by"] or "admin") if prices else "default",
+            "updated_at": db.as_iso_str(prices["updated_at"]) if prices else "",
+        }
+
+    @staticmethod
+    def _save_config(conn, row_id: str, config: dict, updated_by: str, now: str) -> None:
+        conn.execute(
+            """
+            INSERT INTO pricing_config (id, config_json, updated_by, updated_at)
+            VALUES (?, ?, ?, ?)
+            ON CONFLICT(id) DO UPDATE SET
+                config_json = excluded.config_json,
+                updated_by = excluded.updated_by,
+                updated_at = excluded.updated_at
+            """,
+            (row_id, json.dumps(config), updated_by, now),
+        )
 
     def handle_public_pricing(self) -> None:
         # Every worker must see committed edits when a new calculator opens.
-        pricing, _, updated_at = self._load_pricing_row()
-        self.send_json({"pricing": pricing, "updated_at": updated_at},
+        found = self._load_quote_settings()
+        self.send_json({"pricing": found["pricing"], "plan": found["plan"], "updated_at": found["updated_at"]},
                        extra_headers={"Cache-Control": "no-store"})
 
     def handle_admin_get_pricing(self) -> None:
         if not self.require_admin():
             return
-        pricing, updated_by, updated_at = self._load_pricing_row()
-        self.send_json({
-            "pricing": pricing,
-            "defaults": DEFAULT_PRICING,
-            "updated_by": updated_by,
-            "updated_at": updated_at,
-        })
+        found = self._load_quote_settings()
+        self.send_json({key: found[key] for key in ("pricing", "defaults", "plan", "updated_by", "updated_at")})
 
     def handle_admin_save_pricing(self) -> None:
         admin = self.require_admin()
@@ -1739,26 +1977,17 @@ class AayrekHandler(SimpleHTTPRequestHandler):
         except Exception:
             return self.send_json({"error": "Invalid JSON"}, status=400)
         raw_cfg = body.get("pricing") if isinstance(body.get("pricing"), dict) else body
-        pricing = clean_pricing(raw_cfg)
         now = utc_now_iso()
         updated_by = str(admin.get("username") or "admin")
-        payload_json = json.dumps(pricing)
         with get_db() as conn:
-            conn.execute(
-                """
-                INSERT INTO pricing_config (id, config_json, updated_by, updated_at)
-                VALUES (?, ?, ?, ?)
-                ON CONFLICT(id) DO UPDATE SET
-                    config_json = excluded.config_json,
-                    updated_by = excluded.updated_by,
-                    updated_at = excluded.updated_at
-                """,
-                ("default", payload_json, updated_by, now),
-            )
+            found = self._load_quote_settings(conn)
+            pricing = clean_pricing(raw_cfg, found["defaults"])
+            self._save_config(conn, "default", pricing, updated_by, now)
         self.send_json({
             "ok": True,
             "pricing": pricing,
-            "defaults": DEFAULT_PRICING,
+            "defaults": found["defaults"],
+            "plan": found["plan"],
             "updated_by": updated_by,
             "updated_at": now,
         })
@@ -1767,28 +1996,101 @@ class AayrekHandler(SimpleHTTPRequestHandler):
         admin = self.require_admin()
         if not admin:
             return
-        pricing = clean_pricing(DEFAULT_PRICING)
         now = utc_now_iso()
         updated_by = str(admin.get("username") or "admin")
         with get_db() as conn:
-            conn.execute(
-                """
-                INSERT INTO pricing_config (id, config_json, updated_by, updated_at)
-                VALUES (?, ?, ?, ?)
-                ON CONFLICT(id) DO UPDATE SET
-                    config_json = excluded.config_json,
-                    updated_by = excluded.updated_by,
-                    updated_at = excluded.updated_at
-                """,
-                ("default", json.dumps(pricing), updated_by, now),
-            )
+            found = self._load_quote_settings(conn)
+            pricing = clean_pricing(found["defaults"], found["defaults"])
+            self._save_config(conn, "default", pricing, updated_by, now)
         self.send_json({
             "ok": True,
             "pricing": pricing,
-            "defaults": DEFAULT_PRICING,
+            "defaults": found["defaults"],
+            "plan": found["plan"],
             "updated_by": updated_by,
             "updated_at": now,
         })
+
+    # -----------------------------------------------------------------------
+    # Quotation Builder
+    # -----------------------------------------------------------------------
+
+    def handle_admin_get_quote_plan(self) -> None:
+        if not self.require_admin():
+            return
+        found = self._load_quote_settings()
+        self.send_json({key: found[key] for key in ("plan", "plan_by", "plan_at", "pricing")})
+
+    def handle_admin_save_quote_plan(self) -> None:
+        """Save the plan, and the prices changed with it, in one go."""
+        admin = self.require_admin()
+        if not admin:
+            return
+        try:
+            body = self.read_json()
+        except Exception:
+            return self.send_json({"error": "Invalid JSON"}, status=400)
+        try:
+            plan = clean_quote_plan(body.get("plan"))
+        except ValueError as exc:
+            return self.send_json({"error": str(exc)}, status=400)
+        prices = _dict(body.get("prices"))  # {"ceiling.designRates.plain": 150}
+        updated_by = str(admin.get("username") or "admin")
+        now = utc_now_iso()
+
+        with get_db() as conn:
+            before = self._load_quote_settings(conn)
+            if str(body.get("rev") or "") != str(_dict(before["plan"]).get("rev") or ""):
+                return self.send_json(
+                    {"error": "These settings were changed in another window. Discard your changes to load the latest, then try again."},
+                    status=409,
+                )
+            pricing = copy.deepcopy(before["pricing"])
+            for kind, items in added_items(plan).items():
+                part, key = PLAN_PRICES[kind][0]
+                for item in items:
+                    known = item["id"] in pricing[part][key]
+                    if kind not in PLAN_NO_PRICE and not known and _num(prices.get(f"{part}.{key}.{item['id']}"), 0) <= 0:
+                        name = item.get("label") or PLAN_WORDS[kind]
+                        return self.send_json({"error": f"Enter a price or size for {name}."}, status=400)
+            changed = False
+            for path, value in prices.items():
+                part, key, item_id = (str(path).split(".") + ["", "", ""])[:3]
+                if any((part, key) in places for kind, places in PLAN_PRICES.items() if kind != "layouts"):
+                    pricing[part][key][item_id] = value
+                    changed = True
+            plan["rev"] = secrets.token_hex(6)
+            pricing = clean_pricing(pricing, pricing_defaults(plan, pricing))
+            self._save_config(conn, PLAN_ROW, plan, updated_by, now)
+            if changed:
+                self._save_config(conn, "default", pricing, updated_by, now)
+
+        for photo in plan_photos(before["plan"]) - plan_photos(plan):
+            self._delete_uploaded_photo(photo)
+        invalidate_hero_cache()
+        self.send_json({
+            "ok": True,
+            "plan": plan,
+            "plan_by": updated_by,
+            "plan_at": now,
+            "pricing": pricing,
+            "defaults": pricing_defaults(plan, pricing),
+        })
+
+    def handle_admin_upload_plan_photo(self) -> None:
+        if not self.require_admin():
+            return
+        try:
+            fields, files = parse_multipart(self.headers.get("Content-Type") or "", self.read_body(MAX_UPLOAD_BYTES))
+        except Exception as exc:
+            return self.send_json({"error": f"Upload failed: {exc}"}, status=400)
+        if not files.get("image", {}).get("data"):
+            return self.send_json({"error": "Please choose a photo."}, status=400)
+        try:
+            image = self._save_uploaded_image(files["image"], f"quote-{fields.get('title') or 'item'}")
+        except ValueError as exc:
+            return self.send_json({"error": str(exc)}, status=400)
+        self.send_json({"ok": True, "image": image}, status=201)
 
     def handle_admin_delete_slide(self, slide_id: int) -> None:
         if not self.require_admin():

@@ -16,7 +16,7 @@
     const { pkgId = 'aarav', city = 'Hyderabad', kitchenCount = 1, wardrobeCount = 2,
       kitchenFeet = k.layoutSides.l.reduce((a,b) => a + b, 0), ceilingArea = 500,
       wardrobeHeightId = '7ft', wardrobeWidthId = '6ft', wardrobeDoorId = 'sliding',
-      wardrobeFinishId = 'laminate', wardrobeBoardId = 'hdhmr', ceilingDesignId = 'cove' } = spec;
+      wardrobeFinishId = 'laminate', wardrobeBoardId = 'hdhmr', ceilingDesignId = 'cove', ceilingMaterialId } = spec;
     const extras = (rates, hw = {}) => {
       if (Array.isArray(hw)) return hw.reduce((sum, id) => sum + Number(rates[id] || 0), 0);
       return Object.entries(hw).reduce((sum, [id, qty]) => sum + Number(rates[id] || 0) * Math.max(0, Number(qty || 0)), 0);
@@ -27,8 +27,9 @@
     if (wardrobeCount) items.push({ id: 'wardrobe', cost: math.wardrobe(wardrobeCount,
       w.heightSqft[wardrobeHeightId], w.widthFt[wardrobeWidthId], w.finishRates[wardrobeFinishId],
       w.doorMultipliers[wardrobeDoorId], w.boardMultipliers[wardrobeBoardId],
-      extras(w.hardwarePrices, spec.wardrobeHwIds)) });
-    if (ceilingArea) items.push({ id: 'ceiling', cost: math.ceiling(ceilingArea, p.ceiling.designRates[ceilingDesignId]) });
+      extras(w.hardwarePrices, spec.wardrobeHw || spec.wardrobeHwIds)) });
+    if (ceilingArea) items.push({ id: 'ceiling', cost: math.ceiling(ceilingArea, p.ceiling.designRates[ceilingDesignId],
+      ceilingMaterialId ? p.ceiling.materialMultipliers[ceilingMaterialId] : 1, extras(p.ceiling.hardwarePrices, spec.ceilingHw)) });
     const result = math.calculate(items, totals, totals.cityMultipliers[city]);
     const lines = Object.fromEntries(result.parts.map(part => [part.id, part]));
     const empty = {cost: 0, base: 0, rangeLow: 0, rangeHigh: 0};
@@ -37,10 +38,26 @@
 
   function createStudio(container, { apiFetch, onToast, standalone }) {
     const { calculator: c, packages } = window.AAYREK_DATA;
+    const plans = window.AAYREK_PLAN; // what each package offers (Admin -> Quotation Builder)
     const tabs = { totals: 'Quote rules', kitchen: 'Kitchen', wardrobe: 'Wardrobe', ceiling: 'False ceiling' };
     const sample = { pkgId: 'aarav', city: 'Hyderabad', layout: 'l', kitchenCount: 1, wardrobeCount: 2,
       wardrobeHeightId: '7ft', wardrobeWidthId: '6ft', wardrobeDoorId: 'sliding', ceilingArea: 500,
-      ceilingDesignId: 'cove', kitchenHw: {} };
+      ceilingDesignId: 'cove', ceilingMaterialId: '', kitchenHw: {}, wardrobeHw: {}, ceilingHw: {} };
+    const offered = (part, kind) => plans.offered(plans.current, sample.pkgId, part, kind);
+    const isOffered = part => plans.current.packages[sample.pkgId][part].on;
+    const anyPackage = (part, kind, id) => packages.some(({id: pkgId}) => {
+      const setup = plans.current.packages[pkgId][part];
+      return setup.on && (id ? setup[kind].list.includes(id) : setup[kind].list.length > 0);
+    });
+    /* The sample as this package can quote it: parts and items it does not offer are left out */
+    function project() {
+      const hw = part => Object.fromEntries(offered(part, 'hardware').map(h => [h.id, sample[part + 'Hw'][h.id] || 0]).filter(([, qty]) => qty));
+      return { ...sample,
+        kitchenCount: isOffered('kitchen') ? sample.kitchenCount : 0,
+        wardrobeCount: isOffered('wardrobe') ? sample.wardrobeCount : 0,
+        ceilingArea: isOffered('ceiling') ? sample.ceilingArea : 0,
+        kitchenHw: hw('kitchen'), wardrobeHw: hw('wardrobe'), ceilingHw: hw('ceiling') };
+    }
     const find = selector => container.querySelector(selector);
     const byId = (list, id) => list.find(item => item.id === id);
     const labels = list => Object.fromEntries(list.map(item => [item.id, item.label || item.name]));
@@ -73,8 +90,10 @@
     function rates(path, names, unit, min, max, step) {
       return Object.keys(get(p, path)).map(id => field(path + '.' + id, names[id] || id, unit, min, max, step)).join('');
     }
-    const hardware = part => group('Kitchen hardware (per unit)', 'Multiplied by the quantity each customer picks per kitchen. Enter 0 for no extra charge.',
-      rates(part + '.hardwarePrices', labels(c.hardwareOptions), '₹', 0, 500000));
+    const perPart = { kitchen: ['Kitchen hardware', 'per kitchen'], wardrobe: ['Wardrobe hardware', 'per wardrobe'], ceiling: ['Ceiling fittings', 'for the home'] };
+    const hardware = part => part !== 'kitchen' && !anyPackage(part, 'hardware') ? '' :
+      group(perPart[part][0] + ' (per unit)', `Multiplied by the quantity each customer picks ${perPart[part][1]}. Enter 0 for no extra charge.`,
+        c.hardwareOptions.filter(h => h.parts.includes(part)).map(h => field(`${part}.hardwarePrices.${h.id}`, h.label, '₹', 0, 500000)).join(''));
     const limits = (part, max) => field(part + '.minFt', 'Minimum side', 'ft', 1, 40) + field(part + '.maxFt', 'Maximum side', 'ft', 1, max);
     function editor() {
       if (tab === 'totals') return group('Discount, GST &amp; handling fee',
@@ -104,41 +123,51 @@
         group('Area by height', 'Billable area for a 6 ft wide wardrobe. Other widths scale this area proportionally.',
           rates('wardrobe.heightSqft', labels(c.wardrobeHeights), 'ft²', 1, 500, .0001)) +
         group('Width options', 'Customers see these widths in the calculator.',
-          rates('wardrobe.widthFt', Object.fromEntries(c.wardrobeWidths.map(w => [w.id, w.note])), 'ft', 1, 30, .0001));
+          rates('wardrobe.widthFt', Object.fromEntries(c.wardrobeWidths.map(w => [w.id, w.note || 'Added width'])), 'ft', 1, 30, .0001)) +
+        hardware(tab);
       return group('Ceiling design rates', 'Multiply the combined area of the selected rooms by the design rate.',
         c.ceilingDesigns.map(d => field('ceiling.designRates.' + d.id, d.label, '₹/ft²', 0, 50000)).join('')) +
+        (anyPackage('ceiling', 'materials') ? group('Material adjustments', 'Percentage added to the design rate. Use 0 for no change.',
+          c.ceilingMaterials.map(m => field('ceiling.materialMultipliers.' + m.id, m.label, '×', .1, 10, .0001)).join('')) : '') +
+        hardware(tab) +
         group('Room dimensions', 'Limits for each room’s length and width.', limits(tab, 80));
     }
 
 
     function select(key, title, choices) {
-      if (!(sample[key] in choices)) sample[key] = Object.keys(choices)[0];
+      if (!(sample[key] in choices)) sample[key] = Object.keys(choices)[0] || '';
       return `<label>${title}<select data-sample="${key}">${Object.entries(choices).map(([id, name]) =>
         `<option value="${esc(id)}" ${sample[key] === id ? 'selected' : ''}>${esc(name)}</option>`).join('')}</select></label>`;
     }
     function options() {
-      const pkg = byId(packages, sample.pkgId).options;
       const count = (key, title, max) => `<label>${title}<input type="number" min="0" max="${max}" required data-sample="${key}" value="${sample[key]}"></label>`;
-      const finish = select('wardrobeFinishId', 'Finish', labels(pkg.finishes.map(f => byId(c.finishes, f.id))));
-      const boards = pkg.boards.wardrobe.filter(id => byId(c.finishes, sample.wardrobeFinishId).allowedCores.includes(id));
-      const extras = c.hardwareOptions.map(h =>
-        `<label>${esc(h.label)}<input type="number" min="0" max="20" required step="1" data-hw-qty="${h.id}" value="${sample.kitchenHw[h.id] || 0}"></label>`).join('');
-      return `<fieldset><legend>Kitchen</legend><div class="pr-options">
-        ${count('kitchenCount', 'Kitchens', 20)}${select('layout', 'Layout', labels(c.kitchen.layouts))}
-        </div><details><summary>Hardware per kitchen</summary><div class="pr-options">${extras}</div></details></fieldset>
-        <fieldset><legend>Wardrobes</legend><div class="pr-options">
-        ${count('wardrobeCount', 'Wardrobes', 100)}${select('wardrobeDoorId', 'Doors', labels(c.wardrobeTypes))}
-        ${select('wardrobeHeightId', 'Height', labels(c.wardrobeHeights))}
-        ${select('wardrobeWidthId', 'Width', Object.fromEntries(Object.entries(p.wardrobe.widthFt).map(([id,n]) => [id,n + ' ft'])))}
-        ${finish}${select('wardrobeBoardId', 'Board', labels(boards.map(id => byId(c.coreMaterials, id))))}</div></fieldset>
-        <fieldset><legend>False ceiling</legend><div class="pr-options">
-        ${count('ceilingArea', 'Combined area (ft²)', 100000)}${select('ceilingDesignId', 'Design', labels(pkg.ceilings.map(id => byId(c.ceilingDesigns, id))))}
-        </div></fieldset>`;
+      const finish = select('wardrobeFinishId', 'Finish', labels(offered('wardrobe', 'finishes').map(f => byId(c.finishes, f.id))));
+      const boards = plans.boardsFor(plans.current, sample.pkgId, 'wardrobe', byId(c.finishes, sample.wardrobeFinishId));
+      const extras = (part, title) => {
+        const items = offered(part, 'hardware');
+        return items.length ? `<details><summary>${title}</summary><div class="pr-options">${items.map(h =>
+          `<label>${esc(h.label)}<input type="number" min="0" max="${plans.HARDWARE_MAX[part]}" required step="1" data-hw-part="${part}" data-hw-qty="${h.id}" value="${sample[part + 'Hw'][h.id] || 0}"></label>`).join('')}</div></details>` : '';
+      };
+      const section = (part, title, fields) => isOffered(part) ? `<fieldset><legend>${title}</legend>${fields()}</fieldset>`
+        : `<fieldset><legend>${title}</legend><p>This package does not offer this quote.</p></fieldset>`;
+      return section('kitchen', 'Kitchen', () => `<div class="pr-options">
+        ${count('kitchenCount', 'Kitchens', 20)}${select('layout', 'Layout', labels(offered('kitchen', 'layouts')))}
+        </div>${extras('kitchen', 'Hardware per kitchen')}`) +
+        section('wardrobe', 'Wardrobes', () => `<div class="pr-options">
+        ${count('wardrobeCount', 'Wardrobes', 100)}${select('wardrobeDoorId', 'Doors', labels(offered('wardrobe', 'doors')))}
+        ${select('wardrobeHeightId', 'Height', labels(offered('wardrobe', 'heights')))}
+        ${select('wardrobeWidthId', 'Width', Object.fromEntries(offered('wardrobe', 'widths').map(({id}) => [id, p.wardrobe.widthFt[id] + ' ft'])))}
+        ${finish}${select('wardrobeBoardId', 'Board', labels(boards))}</div>${extras('wardrobe', 'Hardware per wardrobe')}`) +
+        section('ceiling', 'False ceiling', () => `<div class="pr-options">
+        ${count('ceilingArea', 'Combined area (ft²)', 100000)}${select('ceilingDesignId', 'Design', labels(offered('ceiling', 'designs')))}
+        ${offered('ceiling', 'materials').length ? select('ceilingMaterialId', 'Material', labels(offered('ceiling', 'materials'))) : ((sample.ceilingMaterialId = ''), '')}
+        </div>${extras('ceiling', 'Fittings for the home')}`);
     }
 
     function sampleQuote(prices) {
-      const kitchenFeet = prices.kitchen.layoutSides[sample.layout].reduce((a,b) => a + b, 0);
-      return computeQuoteBreakdown(prices, { ...sample, kitchenFeet });
+      const spec = project();
+      const sides = prices.kitchen.layoutSides[spec.layout] || [];
+      return computeQuoteBreakdown(prices, { ...spec, kitchenFeet: sides.reduce((a,b) => a + b, 0) });
     }
 
     function preview() {
@@ -172,26 +201,30 @@
         return {};
       }
       const w = p.wardrobe;
-      const feet = p.kitchen.layoutSides[sample.layout].reduce((a,b) => a + b, 0);
+      const spec = project();
+      const name = (list, id) => (byId(list, id) || {label: ''}).label;
+      const feet = (p.kitchen.layoutSides[sample.layout] || []).reduce((a,b) => a + b, 0);
       const width = w.widthFt[sample.wardrobeWidthId];
       const area = w.heightSqft[sample.wardrobeHeightId] * width / 6;
-      const hardware = c.hardwareOptions.filter(h => sample.kitchenHw[h.id]).map(h =>
-        `${h.label} × ${sample.kitchenHw[h.id]} (${money(p.kitchen.hardwarePrices[h.id] * sample.kitchenHw[h.id])})`);
+      const fittings = part => Object.entries(spec[part + 'Hw']).map(([id, qty]) =>
+        `${name(c.hardwareOptions, id)} × ${qty} (${money(p[part].hardwarePrices[id] * qty)})`);
+      const [hardware, wardrobeFittings, ceilingFittings] = ['kitchen', 'wardrobe', 'ceiling'].map(fittings);
+      const material = sample.ceilingMaterialId && name(c.ceilingMaterials, sample.ceilingMaterialId);
       const dimensions = {
-        kitchen: `${sample.kitchenCount} × ${feet} ft · ${byId(c.kitchen.layouts, sample.layout).label}${hardware.length ? ' + hardware' : ''}`,
-        wardrobe: `${sample.wardrobeCount} × ${width} ft wide · ${byId(c.finishes, sample.wardrobeFinishId).label}`,
-        ceiling: `${sample.ceilingArea} ft² · ${byId(c.ceilingDesigns, sample.ceilingDesignId).label}`,
+        kitchen: `${sample.kitchenCount} × ${feet} ft · ${name(c.kitchen.layouts, sample.layout)}${hardware.length ? ' + hardware' : ''}`,
+        wardrobe: `${sample.wardrobeCount} × ${width} ft wide · ${name(c.finishes, sample.wardrobeFinishId)}${wardrobeFittings.length ? ' + hardware' : ''}`,
+        ceiling: `${sample.ceilingArea} ft² · ${name(c.ceilingDesigns, sample.ceilingDesignId)}${material ? ` · ${material}` : ''}${ceilingFittings.length ? ' + fittings' : ''}`,
       };
       const descriptions = {
         kitchen: [dimensions.kitchen, ...hardware].join(', '),
-        wardrobe: [dimensions.wardrobe, byId(c.wardrobeHeights, sample.wardrobeHeightId).label + ' tall',
-          byId(c.wardrobeTypes, sample.wardrobeDoorId).label, byId(c.coreMaterials, sample.wardrobeBoardId).label].join(', '),
-        ceiling: dimensions.ceiling,
+        wardrobe: [dimensions.wardrobe, name(c.wardrobeHeights, sample.wardrobeHeightId) + ' tall',
+          name(c.wardrobeTypes, sample.wardrobeDoorId), name(c.coreMaterials, sample.wardrobeBoardId), ...wardrobeFittings].join(', '),
+        ceiling: [dimensions.ceiling, ...ceilingFittings].join(', '),
       };
       const calculations = {
         kitchen: `${sample.kitchenCount} × ${feet} ft at ${money(p.kitchen.ratePerFt * p.kitchen.packageFactors[sample.pkgId])}/ft${hardware.length ? ' plus hardware per kitchen' : ''}`,
-        wardrobe: `${sample.wardrobeCount} × ${Number(area.toFixed(2))} ft² at ${money(w.finishRates[sample.wardrobeFinishId])}/ft² · doors ${factor(w.doorMultipliers[sample.wardrobeDoorId])} · board ${factor(w.boardMultipliers[sample.wardrobeBoardId])}`,
-        ceiling: `${sample.ceilingArea} ft² at ${money(p.ceiling.designRates[sample.ceilingDesignId])}/ft²`,
+        wardrobe: `${sample.wardrobeCount} × ${Number(area.toFixed(2))} ft² at ${money(w.finishRates[sample.wardrobeFinishId])}/ft² · doors ${factor(w.doorMultipliers[sample.wardrobeDoorId])} · board ${factor(w.boardMultipliers[sample.wardrobeBoardId])}${wardrobeFittings.length ? ' plus hardware per wardrobe' : ''}`,
+        ceiling: `${sample.ceilingArea} ft² at ${money(p.ceiling.designRates[sample.ceilingDesignId])}/ft²${material ? ` · material ${factor(p.ceiling.materialMultipliers[sample.ceilingMaterialId])}` : ''}${ceilingFittings.length ? ' plus fittings' : ''}`,
       };
       const estimate = math.estimate(b, t, cityFactor);
       previewRecord = {
@@ -248,11 +281,13 @@
         : updated ? 'Saved ' + new Date(updated).toLocaleString('en-IN', {day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}) : 'Default rates';
       find('#prStatus').classList.toggle('pending', !!changes.size || !!invalid);
       const examples = preview();
+      const used = project();
       const selected = new Set([
         'totals.cityMultipliers.' + sample.city,
-        sample.kitchenCount && 'kitchen.packageFactors.' + sample.pkgId,
-        sample.ceilingArea && 'ceiling.designRates.' + sample.ceilingDesignId,
-        ...(sample.wardrobeCount ? [
+        used.kitchenCount && 'kitchen.packageFactors.' + sample.pkgId,
+        used.ceilingArea && 'ceiling.designRates.' + sample.ceilingDesignId,
+        used.ceilingArea && sample.ceilingMaterialId && 'ceiling.materialMultipliers.' + sample.ceilingMaterialId,
+        ...(used.wardrobeCount ? [
           'wardrobe.finishRates.' + sample.wardrobeFinishId,
           'wardrobe.doorMultipliers.' + sample.wardrobeDoorId,
           'wardrobe.boardMultipliers.' + sample.wardrobeBoardId,
@@ -268,21 +303,22 @@
         const hints = [];
         if (selected.has(path)) hints.push('In sample');
         if (examples[path]) hints.push(examples[path]);
-        if (path.startsWith('wardrobe.finishRates.')) {
+        if (path.startsWith('wardrobe.finishRates.') && isOffered('wardrobe')) {
           const area = p.wardrobe.heightSqft[sample.wardrobeHeightId] * p.wardrobe.widthFt[sample.wardrobeWidthId] / 6;
           hints.push(money(value * area) + ' for ' + Number(area.toFixed(2)) + ' ft² before adjustments');
         }
         if (path.startsWith('totals.cityMultipliers')) hints.push(money(100000 * value) + ' per ₹1,00,000 of work');
         if (path.startsWith('ceiling.designRates')) hints.push(money(value * sample.ceilingArea) + ' for ' + sample.ceilingArea + ' ft²');
-        if (path.startsWith('kitchen.hardwarePrices')) {
-          const qty = sample.kitchenCount && sample.kitchenHw[path.split('.').pop()];
-          hints.push(qty ? 'In sample · ' + qty + ' per kitchen · ' + money(qty * value) : 'Not selected in sample');
+        const [part, list, id] = path.split('.');
+        if (list === 'hardwarePrices') {
+          const qty = { kitchen: used.kitchenCount, wardrobe: used.wardrobeCount, ceiling: used.ceilingArea }[part] && used[part + 'Hw'][id];
+          hints.push(!anyPackage(part, 'hardware', id) ? 'Unavailable in current packages'
+            : qty ? `In sample · ${qty} ${perPart[part][1]} · ${money(qty * value)}` : 'Not selected in sample');
         }
         if (path.startsWith('kitchen.packageFactors')) hints.push(money(p.kitchen.ratePerFt * value) + '/ft');
-        if (path.startsWith('wardrobe.boardMultipliers.') &&
-            !packages.some(pkg => pkg.options.boards.wardrobe.includes(path.split('.').pop()))) {
-          hints.push('Unavailable in current packages');
-        }
+        const kind = { boardMultipliers: 'boards', finishRates: 'finishes', doorMultipliers: 'doors', heightSqft: 'heights', widthFt: 'widths',
+          designRates: 'designs', materialMultipliers: 'materials' }[list];
+        if (kind && !anyPackage(part, kind, id)) hints.push('Unavailable in current packages');
         if (changes.has(path)) hints.push('Saved ' + display(input.dataset.mode, get(saved, path)) + ' ' + row.querySelector('.pr-value span').textContent);
         row.querySelector('[data-note]').textContent = input.validity.valid ? hints.join(' · ') : input.validationMessage;
         row.querySelector('button').disabled = value === base && input.validity.valid;
@@ -364,6 +400,7 @@
         const data = await apiFetch('/api/admin/pricing', action === 'load' ? {} : {
             method: 'PUT', headers: {'Content-Type':'application/json'}, body: JSON.stringify({pricing:p}),
           });
+        plans.apply(data.plan);
         saved = data.pricing;
         p = JSON.parse(JSON.stringify(saved));
         defaults = data.defaults;
@@ -387,14 +424,15 @@
       if (Number.isFinite(input.valueAsNumber) && get(saved, path) === get(p, path)) changes.delete(path);
       else changes.add(path);
       if (path.startsWith('wardrobe.widthFt.') && input.validity.valid) {
-        find('[data-sample="wardrobeWidthId"] option[value="' + path.split('.').pop() + '"]').textContent = input.value + ' ft';
+        const option = find('[data-sample="wardrobeWidthId"] option[value="' + path.split('.').pop() + '"]');
+        if (option) option.textContent = input.value + ' ft';
       }
       refresh();
     }
     container.addEventListener('input', ({target}) => {
       if (target.dataset.prPath) edit(target);
       if (target.dataset.hwQty) {
-        if (target.validity.valid) sample.kitchenHw[target.dataset.hwQty] = Math.max(0, Math.round(target.valueAsNumber || 0));
+        if (target.validity.valid) sample[target.dataset.hwPart + 'Hw'][target.dataset.hwQty] = Math.max(0, Math.round(target.valueAsNumber || 0));
         preview();
       }
       if (target.type === 'number' && target.dataset.sample) {
@@ -412,9 +450,9 @@
         }
         sample[target.dataset.sample] = target.value;
         if (['pkgId', 'wardrobeFinishId'].includes(target.dataset.sample)) {
-          const hwOpen = find('#prChoices details').open;
+          const open = [...container.querySelectorAll('#prChoices details[open] summary')].map(s => s.textContent);
           find('#prChoices').innerHTML = options();
-          find('#prChoices details').open = hwOpen;
+          container.querySelectorAll('#prChoices details').forEach(d => (d.open = open.includes(d.querySelector('summary').textContent)));
           find('[data-sample="' + target.dataset.sample + '"]').focus({preventScroll:true});
         }
         refresh();
@@ -463,6 +501,21 @@
     });
     return {
       load: () => request('load'),
+      /* Prices or choices were saved in the Quotation Builder: take them over and keep the unsaved edits here */
+      follow(data) {
+        if (!p) return;
+        const has = path => typeof path.split('.').reduce((o, k) => (o ? o[k] : undefined), data.pricing) === 'number';
+        const mine = [...changes].filter(has).map(path => [path, get(p, path)]);
+        plans.apply(data.plan);
+        ({ pricing: saved, defaults } = data);
+        p = JSON.parse(JSON.stringify(saved));
+        changes.clear();
+        mine.forEach(([path, value]) => {
+          set(p, path, value);
+          if (get(saved, path) !== value) changes.add(path);
+        });
+        render();
+      },
       discard() {
         changes.clear();
         p = null;

@@ -75,7 +75,7 @@ def main():
         assert page.is_disabled("#prSaveBtn")
         fill("totals.discountPct", 10)
         fill("totals.gstPct", 18)
-        fill("totals.designFee", 12345)
+        fill("totals.handlingFeePct", 5)
         fill("totals.cityMultipliers.Hyderabad", -4)
         fill("totals.rangeLowFactor", 7.5)
         fill("totals.rangeHighFactor", 12)
@@ -148,11 +148,11 @@ def main():
                 page.click("#cpNext")
             print(part, requests[-1]["estimateRange"])
         record = requests[-1]
-        assert record["designFee"] == 14567
+        assert record["handlingFeePct"] == 5
         assert len(record["parts"]) == 3
         assert record["estimateRange"] == expected, (record["estimateRange"], expected)
         # A rate edit after submission must not reprice an issued estimate on export.
-        rates["totals"]["designFee"] = 99999
+        rates["totals"]["handlingFeePct"] = 50
         assert page.request.put(url + "/api/admin/pricing", data={"pricing": rates}).ok
         customer = download("[data-do=pdf]", "aycustomerpdf")
         assert "DRAFT" not in customer and "Test User" in customer
@@ -162,7 +162,7 @@ def main():
                     amount,
                     text,
                 )
-            assert "Rs. 14,567" in text and "10% discount" in text and "18% GST" in text
+            assert "(5%" in text and "10% discount" in text and "18% GST" in text
             assert "City adjustment -4%" in text and "Tandem drawers × 2" in text
         page.goto(url + "/admin/")
         page.click("[data-view=leads]")

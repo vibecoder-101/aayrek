@@ -22,8 +22,9 @@ window.AAYREK_DATA = {
   ],
 
   /* The three packages. kitchenFactor scales the kitchen rate in calculator.kitchen.
-     "options" is what the quote shows for that package; the ids are in calculator.finishes,
-     coreMaterials and ceilingDesigns. Anything written next to an id replaces the usual text. */
+     "options" is what the quote shows for that package until the admin saves a plan in
+     Admin -> Quotation Builder; the ids are in calculator.finishes, coreMaterials and ceilingDesigns.
+     Anything written next to an id replaces the usual text. */
   packages: [
     {
       id: 'aadi',
@@ -244,13 +245,14 @@ window.AAYREK_DATA = {
     /* Bedroom types the customer can assign when choosing rooms */
     bedroomTypes: ['Master bedroom', "Children's bedroom", 'Guest bedroom', "Parents' bedroom"],
 
-    /* Kitchen hardware options (quantities chosen in the Kitchen quote flow).
+    /* Hardware options. "parts" says in which quotes the admin can offer an item; to start with only the
+       kitchen quote has hardware, with quantities chosen by the customer.
        Note: 'bottle-shutter' key is kept for backward compatibility with saved pricing_config rows. */
     hardwareOptions: [
-      { id: 'tandem', label: 'Tandem drawers', note: 'Smooth soft-close pull-out drawers for everyday storage' },
-      { id: 'spice-rack', label: 'Spice rack', note: 'Slim pull-out rack to keep jars and spices organised' },
-      { id: 'wicker-basket', label: 'Wicker basket', note: 'Ventilated woven basket for produce, linen or folded items' },
-      { id: 'bottle-shutter', label: 'Rolling shutter', note: 'Smooth roll-up shutter unit for appliances and countertop storage' },
+      { id: 'tandem', label: 'Tandem drawers', note: 'Smooth soft-close pull-out drawers for everyday storage', parts: ['kitchen', 'wardrobe'] },
+      { id: 'spice-rack', label: 'Spice rack', note: 'Slim pull-out rack to keep jars and spices organised', parts: ['kitchen', 'wardrobe'] },
+      { id: 'wicker-basket', label: 'Wicker basket', note: 'Ventilated woven basket for produce, linen or folded items', parts: ['kitchen', 'wardrobe'] },
+      { id: 'bottle-shutter', label: 'Rolling shutter', note: 'Smooth roll-up shutter unit for appliances and countertop storage', parts: ['kitchen', 'wardrobe'] },
     ],
 
     /* Kitchen price = running feet of counter x ratePerFt x the package's kitchenFactor.
@@ -302,6 +304,13 @@ window.AAYREK_DATA = {
         alt: 'Raised, softly lit ceiling panel above a wardrobe',
         desc: 'A raised centre with light around it makes the room feel taller.',
       },
+    ],
+
+    /* No package offers a choice of ceiling material yet. The admin can switch these on, add more and set
+       what each adds to the price in Admin -> Quotation Builder. "image" may stay empty. */
+    ceilingMaterials: [
+      { id: 'gypsum', label: 'Gypsum board', image: '', alt: '', desc: 'Factory-made boards on a metal frame, with an even, smooth finish.', multiplier: 1.0, rateToConfirm: true },
+      { id: 'pop', label: 'POP', image: '', alt: '', desc: 'Plaster shaped by hand on site, good for curves and detailed edges.', multiplier: 1.0, rateToConfirm: true },
     ],
 
     wardrobeWidths: [
@@ -397,10 +406,10 @@ window.AAYREK_DATA = {
     /* Photo sources and licences: assets/images/materials/CREDITS.md. The CC BY-SA photos must stay
        credited on the page. Swap in the studio's own board photos when they are available. */
     corePhotoCredits: [
-      ['HDHMR', 'Elke Wetzig', 'https://commons.wikimedia.org/wiki/File:Formline_DHF_2009.jpg'],
-      ['MR plywood', 'Bystander', 'https://commons.wikimedia.org/wiki/File:Spruce_plywood.JPG'],
-      ['BWR plywood', 'Bystander', 'https://commons.wikimedia.org/wiki/File:Birch_plywood.jpg'],
-      ['BWP plywood', 'Lutzeputz', 'https://commons.wikimedia.org/wiki/File:Birke_Multiplex.JPG'],
+      ['hdhmr', 'HDHMR', 'Elke Wetzig', 'https://commons.wikimedia.org/wiki/File:Formline_DHF_2009.jpg'],
+      ['mr', 'MR plywood', 'Bystander', 'https://commons.wikimedia.org/wiki/File:Spruce_plywood.JPG'],
+      ['bwr', 'BWR plywood', 'Bystander', 'https://commons.wikimedia.org/wiki/File:Birch_plywood.jpg'],
+      ['bwp', 'BWP plywood', 'Lutzeputz', 'https://commons.wikimedia.org/wiki/File:Birke_Multiplex.JPG'],
     ],
 
     coreMaterials: [

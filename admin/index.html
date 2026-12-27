@@ -12,7 +12,7 @@
     href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="/admin/admin.css?v=7" />
+  <link rel="stylesheet" href="/admin/admin.css?v=8" />
 </head>
 <body>
   <!-- LOGIN VIEW -->
@@ -79,6 +79,11 @@
         <button type="button" class="nav-item" data-view="pricing">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
           <span>Pricing &amp; quotes</span>
+        </button>
+
+        <button type="button" class="nav-item" data-view="builder">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h9"/><path d="M19 6h1"/><circle cx="16" cy="6" r="2.4"/><path d="M4 12h1"/><path d="M11 12h9"/><circle cx="8" cy="12" r="2.4"/><path d="M4 18h9"/><path d="M19 18h1"/><circle cx="16" cy="18" r="2.4"/></svg>
+          <span>Quotation Builder</span>
         </button>
 
         <p class="nav-label" style="margin-top:1.25rem;">System</p>
@@ -365,6 +370,11 @@
           <div id="adminPricingRoot"></div>
         </section>
 
+        <!-- ==================== VIEW 3.6: QUOTATION BUILDER ==================== -->
+        <section class="view" id="view-builder">
+          <div id="quoteBuilderRoot"></div>
+        </section>
+
         <!-- ==================== VIEW 4: SETTINGS ==================== -->
         <section class="view" id="view-settings">
           <div class="dash-grid dash-grid--even">
@@ -540,10 +550,12 @@
   <!-- TOAST -->
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="/scripts/data.js?v=24"></script>
-  <script src="/scripts/quote-math.js?v=3"></script>
+  <script src="/scripts/data.js?v=26"></script>
+  <script src="/scripts/quote-plan.js?v=1"></script>
+  <script src="/scripts/quote-math.js?v=4"></script>
   <script src="/scripts/quote-pdf.js?v=23"></script>
-  <script src="/admin/pricing.js?v=6"></script>
-  <script src="/admin/admin.js?v=5"></script>
+  <script src="/admin/pricing.js?v=7"></script>
+  <script src="/admin/quote-builder.js?v=1"></script>
+  <script src="/admin/admin.js?v=6"></script>
 </body>
 </html>

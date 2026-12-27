@@ -60,7 +60,7 @@
     kitchen: (count, feet, rate, factor, hardware) => count * (feet * rate * factor + hardware),
     wardrobe: (count, area, width, rate, door, board, hardware) =>
       count * (area * (width / 6) * rate * door * board + hardware),
-    ceiling: (area, rate) => area * rate,
+    ceiling: (area, rate, material = 1, hardware = 0) => area * rate * material + hardware,
     money, estimate, range,
   };
 })();

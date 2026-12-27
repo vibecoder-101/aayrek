@@ -68,9 +68,9 @@
       const beyond = Math.max(away - 1, 0);
       const hero = 1 - ease(step);
 
-      const x = side * (step * 96 + beyond * 84) * (0.35 + 0.65 * open);
+      const x = side * (step * 117 + beyond * 134) * (0.35 + 0.65 * open);
       const z = -(step * 0.62 + beyond * 0.2);
-      const turn = -side * (step * 36 + Math.min(beyond, 1) * 4) * open + tilt.x * 7 * hero;
+      const turn = -side * (step * 32 + Math.min(beyond, 1) * 6) * open + tilt.x * 7 * hero;
 
       card.style.transform =
         `translate3d(calc(-50% + ${x.toFixed(2)}%), calc(var(--h) * var(--drop) * ${(1 - hero).toFixed(4)}), calc(var(--w) * ${z.toFixed(4)})) ` +

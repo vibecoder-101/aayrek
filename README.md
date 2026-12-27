@@ -16,11 +16,11 @@ Editorial interior design and turnkey execution website built for **AAYREK Inter
 - **Materials (`materials.html`):** boards, laminates, premium finishes, hardware, glass, and furnishing, from the client's reference document. Edit `materialGuide` and `brandsWeWorkWith` in `scripts/data.js`.
 - **Custom furniture (`furniture.html`):** all six items, or one item with `?item=sofa` (`bed`, `curtain`, `blinds`, `invisible-grill`, `wallpaper`). Each item page has a photo, the materials used and a short contact form. Edit `furniture` in `scripts/data.js`.
 - **Get a quote (`calculator.html`):** home, rooms, package, then contact details, which must be sent before **Know your quote** opens. That page has three short flows:
-  - **Kitchen:** layout, measurements, finish, board.
-  - **Wardrobe:** number and height, doors, finish, board.
-  - **False ceiling:** rooms, design.
+  - **Kitchen:** layout, measurements, finish, board, hardware.
+  - **Wardrobe:** number and size, doors, finish, board, and hardware if the package offers any.
+  - **False ceiling:** rooms, measurements, design, and material or lights if the package offers any.
 
-  Each package shows only its own finishes, boards and ceilings; edit `options` under `packages` in `scripts/data.js`. A step with only one choice is left out. From 3 BHK upwards the total appears only once the wardrobe quote is made (`wardrobesRequiredFrom`). The quote can be downloaded as a PDF (`scripts/quote-pdf.js`).
+  Which questions, finishes, boards, hardware and ceilings each package shows is set in **Admin → Quotation Builder**. A step with only one choice is left out. From 3 BHK upwards the total appears only once the wardrobe quote is made; the builder can change this too. The quote can be downloaded as a PDF (`scripts/quote-pdf.js`).
 - **About (`about.html`)**
 - **Modular kitchen & wardrobe (`kitchen-wardrobe.html`):** layouts, materials and a contact form. Edit `scripts/kitchen-wardrobe.js`.
 
@@ -32,6 +32,18 @@ Page changes and calculator steps are animated by the browser itself (`styles/tr
 
 On the home page, the custom furniture line moves with the scroll (`scripts/furniture-stage.js`). In the six steps, a drawn designer walks in and explains each one (`scripts/journey-guide.js`); what she says is `says` in `journeySteps` in `scripts/data.js`. Visitors who prefer reduced motion see the plain furniture grid and a still figure.
 
+### Changing the quotation flow
+
+Open **Admin → Quotation Builder**, choose a package, then Kitchen, Wardrobe, False ceiling or Package card. There the admin can:
+- switch a whole quote or a single question on or off (the starting choice is used when a question is off);
+- tick what the package offers, choose the starting choice and starting hardware quantities;
+- add, edit or delete finishes, boards, doors, sizes, ceiling designs, materials and hardware, with a photo and price;
+- write the points on the package card and choose from which home size the wardrobe quote is needed.
+
+**Save & publish** applies to new quotes; quotes already made keep their details. The order of the questions and the kitchen shapes are part of the calculator and are not editable. Gypsum board and POP are ready as ceiling materials but no package offers them until they are ticked.
+
+The original setup is in `scripts/data.js`. Saved choices are one row (`quote-plan`) in the `pricing_config` table, checked by `clean_quote_plan` in `server.py`; `scripts/quote-plan.js` joins the two for the calculator and the admin. Until the first save the original setup is used. Test with `python tests/verify_quote_plan.py` (needs Node).
+
 ### Managing quotation prices
 
 Open **Admin → Pricing & quotes** or `/admin/pricing.html`. Save publishes rates for new calculator sessions. Existing sessions retain a single price list while the customer adds categories. The calculator requires the pricing API and offers a retry if it cannot load rates.
@@ -42,9 +54,9 @@ Enter adjustments as percentages. For example, a kitchen package adjustment of 2
 
 Run `python tests/verify_pricing_e2e.py` for rate calculations and API coverage. The optional `python tests/verify_quote_pdf.py` test requires Playwright with Chromium and PyMuPDF. It uses a temporary SQLite database, downloads a draft and customer PDF and checks their amounts against the calculator and lead. The browser loads the bundled jsPDF library only when exporting.
 
-The public calculator and admin preview use `scripts/quote-math.js`. Each category gets the city adjustment, discount and GST, then rounds to rupees. The lead value adds those amounts and the design fee including GST. The customer range uses the low and high factors and rounds each category separately before adding the same fee once. New calculator submissions store the quoted ranges in the lead details. Earlier records keep their original data.
+The public calculator and admin preview use `scripts/quote-math.js`. Each category gets the city adjustment, discount and GST, then rounds to rupees. The lead value adds those amounts and the handling fee, a percentage of the total including GST. The customer range uses the low and high factors and rounds each category separately before adding the fee. New calculator submissions store the quoted ranges in the lead details. Earlier records keep their original data.
 
-Prices and factors are database settings. Packages, allowed boards, available cities and measurement options are defined in `scripts/data.js`. Adding catalogue entries may also require changes to the server pricing schema. The calculator submits the computed amounts to the server, which stores them without independently repricing the project.
+Prices and factors are database settings. What each package offers is set in the Quotation Builder, which also stores the price of items added there. Cities and the original items are defined in `scripts/data.js`; adding items to that file also needs a price in `DEFAULT_PRICING` in `server.py`. The calculator submits the computed amounts to the server, which stores them without independently repricing the project.
 
 ### Rates to confirm
 The client's document lists no prices. In `scripts/data.js`, items marked `rateToConfirm` are:

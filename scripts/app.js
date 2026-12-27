@@ -140,6 +140,7 @@
       if (data && Array.isArray(data.slides) && data.slides.length > 0) {
         renderHeroSlides(data.slides);
       }
+      if (data && data.packages) showPackagePoints(data.packages);
     })
     .catch(() => {
       /* Static fallback already rendered */
@@ -223,6 +224,15 @@
         </article>`
       )
       .join('');
+  }
+
+  /* The points the admin wrote in Admin -> Quotation Builder, e.g. { aadi: ['…', '…'] } */
+  function showPackagePoints(points) {
+    D.packages.forEach((pkg, i) => {
+      const list = pkgGrid && pkgGrid.children[i] && qs('.pkg-card__list', pkgGrid.children[i]);
+      if (!list || !Array.isArray(points[pkg.id]) || !points[pkg.id].length) return;
+      list.replaceChildren(...points[pkg.id].map((text) => Object.assign(document.createElement('li'), { textContent: text })));
+    });
   }
 
   /* 9C. Render 6-Step Illustrated & Animated Design Journey */
