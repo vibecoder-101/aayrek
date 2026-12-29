@@ -469,19 +469,35 @@
         ? `<div class="rooms-chips">${roomsEntries.map(([k, v]) => `<span class="room-chip">${esc(k)}: ${v}</span>`).join('')}</div>`
         : '';
 
-      /* Calculator choices are saved as "Kitchen: Layout", "Wardrobe: Laminate look", "False ceiling: Rooms";
-         older leads have no such heading, and their choices belong to the wardrobe (or to the home) */
+      /* Calculator choices are saved as "Kitchen: Layout", "Wardrobe: Laminate look", "False ceiling: Rooms",
+         or "<Category Title>: <Label>" for dynamic categories; older leads without a prefix belong to wardrobe or home. */
+      const specsList = Array.isArray(l.specs) ? l.specs : [];
       const PART = /^(Quote|Home|Kitchen|Wardrobe|False ceiling): /;
-      const specsOf = (part) => l.specs.filter(([label]) => label.startsWith(`${part}: `)).map(([label, value]) => [label.replace(PART, ''), value]);
-      const otherSpecs = l.specs.filter(([label]) => !PART.test(label));
+      const specsOf = (part) => specsList.filter(([label]) => String(label).startsWith(`${part}: `)).map(([label, value]) => [String(label).replace(PART, ''), value]);
+      const dynamicGroups = new Map();
+      const otherSpecs = [];
+      specsList.forEach(([label, value]) => {
+        const s = String(label ?? '');
+        if (PART.test(s)) return;
+        const m = s.match(/^([^:]{2,60}): (.+)$/);
+        if (m) {
+          const title = m[1].trim();
+          if (!dynamicGroups.has(title)) dynamicGroups.set(title, []);
+          dynamicGroups.get(title).push([m[2], value]);
+        } else {
+          otherSpecs.push([label, value]);
+        }
+      });
+      const spec = (label, value) => `<div class="d-spec"><span>${esc(label)}</span><strong>${esc(value)}</strong></div>`;
       const specRows = (specs) => specs.map(([label, value]) => spec(label, value)).join('');
       const quoteSpecs = specsOf('Quote');
       const homeSpecs = specsOf('Home');
       const kitchenSpecs = specsOf('Kitchen');
       const ceilingSpecs = specsOf('False ceiling');
-      const section = (title, rows) => `<div class="d-section"><h3>${title}</h3><div class="d-spec-grid">${rows}</div></div>`;
-
-      const spec = (label, value) => `<div class="d-spec"><span>${esc(label)}</span><strong>${esc(value)}</strong></div>`;
+      const section = (title, rows) => `<div class="d-section"><h3>${esc(title)}</h3><div class="d-spec-grid">${rows}</div></div>`;
+      const dynamicSectionsHtml = Array.from(dynamicGroups.entries())
+        .map(([title, rows]) => section(title, specRows(rows)))
+        .join('');
 
       qs('#drawerBody').innerHTML = `
         <div class="d-contact-bar">
@@ -565,6 +581,7 @@
             : ''
         }
         ${ceilingSpecs.length ? section('False ceiling', specRows(ceilingSpecs)) : ''}
+        ${dynamicSectionsHtml}
 
         <div class="d-section" ${l.notes ? '' : 'hidden'}>
           ${l.notes ? `<div class="d-spec" style="margin-top:0.7rem;"><span>Client Notes</span><strong style="font-weight:500;">${esc(l.notes)}</strong></div>` : ''}

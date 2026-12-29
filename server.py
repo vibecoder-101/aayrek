@@ -226,7 +226,7 @@ def _num(val, fallback, min_val=0.0, max_val=10_000_000.0, integer=False):
     return int(round(n)) if integer else round(n, 4)
 
 
-def clean_pricing(raw, defaults: dict | None = None) -> dict:
+def clean_pricing(raw, defaults: dict | None = None, plan: dict | None = None) -> dict:
     """Validate and merge incoming pricing JSON onto the defaults safely (see pricing_defaults)."""
     out = copy.deepcopy(defaults or DEFAULT_PRICING)
     if not isinstance(raw, dict):
@@ -299,6 +299,33 @@ def clean_pricing(raw, defaults: dict | None = None) -> dict:
     out["totals"]["rangeHighFactor"] = _num(t.get("rangeHighFactor"), out["totals"]["rangeHighFactor"], 1.0, 2.0)
     out["totals"]["roundStep"] = _num(t.get("roundStep"), out["totals"]["roundStep"], 1, 100_000, integer=True)
 
+    # Dynamic extra categories (only kept when present in defaults)
+    if isinstance(out.get("extras"), dict) and out["extras"]:
+        extra_modes = {
+            cat["id"]: {
+                str(step.get("id") or ""): str(step.get("pricingMode") or "none")
+                for step in (cat.get("steps") if isinstance(cat.get("steps"), list) else [])
+                if isinstance(step, dict)
+            }
+            for cat in _extra_categories(plan)
+        }
+        raw_extras = raw.get("extras") if isinstance(raw.get("extras"), dict) else {}
+        for cat_id, def_ex in out["extras"].items():
+            r_ex = raw_extras.get(cat_id) if isinstance(raw_extras.get(cat_id), dict) else {}
+            def_ex["baseRate"] = _num(r_ex.get("baseRate"), def_ex["baseRate"], 0, 10_000_000)
+            def_ex["minVal"] = _num(r_ex.get("minVal"), def_ex["minVal"], 1, 10_000)
+            def_ex["maxVal"] = _num(r_ex.get("maxVal"), max(def_ex["minVal"], def_ex["maxVal"]), def_ex["minVal"], 50_000)
+            r_pf = r_ex.get("packageFactors") if isinstance(r_ex.get("packageFactors"), dict) else {}
+            for pid, def_pf in def_ex["packageFactors"].items():
+                def_ex["packageFactors"][pid] = _num(r_pf.get(pid), def_pf, 0.1, 10.0)
+            r_sp = r_ex.get("stepPrices") if isinstance(r_ex.get("stepPrices"), dict) else {}
+            modes = extra_modes.get(cat_id, {})
+            for sid, def_items in def_ex["stepPrices"].items():
+                lo, hi = (0.01, 10.0) if modes.get(sid) == "multiplier" else (0.0, 10_000_000.0)
+                r_items = r_sp.get(sid) if isinstance(r_sp.get(sid), dict) else {}
+                for iid, def_price in def_items.items():
+                    def_items[iid] = _num(r_items.get(iid), def_price, lo, hi)
+
     return out
 
 
@@ -345,6 +372,13 @@ PLAN_WORDS = {
 # Longest text for each field of an item
 PLAN_TEXT = {"label": 60, "tier": 8, "alt": 160, "desc": 300, "proTip": 200, "kitchenTip": 200, "tip": 200, "note": 200, "looksTitle": 40}
 PLAN_MAX_ADDED = 40  # added items of one kind
+PLAN_RESERVED_IDS = {"kitchen", "wardrobe", "ceiling", "totals", "card"}
+PLAN_MAX_EXTRAS = 30
+PLAN_MAX_STEPS = 8
+PLAN_MAX_STEP_ITEMS = 60
+PLAN_MEASURE_MODELS = {"area_sqft", "linear_ft", "unit_count", "style_only"}
+PLAN_STEP_TYPES = {"size", "pick", "finish", "material", "stone", "multi"}
+PLAN_PRICING_MODES = {"none", "rate", "multiplier", "addon_flat", "addon_per_unit"}
 PLAN_PHOTO = re.compile(r"assets/images/[\w./-]+\.(?:webp|jpe?g|png|avif)|uploads/hero/\d{8}-\d{6}-quote-[\w.-]+", re.IGNORECASE)
 
 
@@ -375,10 +409,251 @@ def added_items(plan: dict | None) -> dict[str, list[dict]]:
     return {kind: [i for i in items.get(kind, []) if i["id"] not in builtin_ids(kind)] for kind in PLAN_PRICES}
 
 
+def _extra_categories(plan: dict | None) -> list[dict]:
+    cats = _dict(plan).get("extraCategories")
+    return [c for c in cats if isinstance(c, dict) and isinstance(c.get("id"), str) and c["id"]] if isinstance(cats, list) else []
+
+
+def _clean_extra_pricing(cat: dict, raw_dp: dict | None, fallback: dict | None = None) -> dict:
+    """Validate and clamp pricing for one dynamic extra category."""
+    dp = _dict(raw_dp)
+    fb = _dict(fallback)
+    measure = _dict(cat.get("measure"))
+    m_min = _num(measure.get("min"), 1, 1, 10_000)
+    m_max = _num(measure.get("max"), max(m_min, 100), m_min, 50_000)
+
+    fb_base = _num(fb.get("baseRate"), 0, 0, 10_000_000)
+    fb_min = _num(fb.get("minVal"), m_min, 1, 10_000)
+    fb_max = _num(fb.get("maxVal"), max(fb_min, m_max), fb_min, 50_000)
+    min_val = _num(dp.get("minVal"), fb_min, 1, 10_000)
+    max_val = _num(dp.get("maxVal"), max(min_val, fb_max), min_val, 50_000)
+
+    dp_pf = _dict(dp.get("packageFactors"))
+    fb_pf = _dict(fb.get("packageFactors"))
+    pkg_factors = {
+        pkg_id: _num(dp_pf.get(pkg_id), _num(fb_pf.get(pkg_id), 1.0, 0.1, 10.0), 0.1, 10.0)
+        for pkg_id in DEFAULT_PRICING["kitchen"]["packageFactors"]
+    }
+
+    dp_sp = _dict(dp.get("stepPrices"))
+    fb_sp = _dict(fb.get("stepPrices"))
+    step_prices: dict[str, dict[str, float]] = {}
+    for step in (cat.get("steps") if isinstance(cat.get("steps"), list) else []):
+        if not isinstance(step, dict):
+            continue
+        sid = str(step.get("id") or "")
+        mode = str(step.get("pricingMode") or "none")
+        if not sid or mode == "none":
+            continue
+        lo, hi, default_num = (0.01, 10.0, 1.0) if mode == "multiplier" else (0.0, 10_000_000.0, 0.0)
+        s_map = _dict(dp_sp.get(sid))
+        f_map = _dict(fb_sp.get(sid))
+        prices_for_step: dict[str, float] = {}
+        for item in (step.get("items") if isinstance(step.get("items"), list) else []):
+            if not isinstance(item, dict) or not item.get("id"):
+                continue
+            iid = str(item["id"])
+            item_fb = default_num if mode == "multiplier" else _num(item.get("defaultRate"), default_num, lo, hi)
+            prices_for_step[iid] = _num(s_map.get(iid), _num(f_map.get(iid), item_fb, lo, hi), lo, hi)
+        step_prices[sid] = prices_for_step
+
+    return {
+        "baseRate": _num(dp.get("baseRate"), fb_base, 0, 10_000_000),
+        "minVal": min_val,
+        "maxVal": max_val,
+        "packageFactors": pkg_factors,
+        "stepPrices": step_prices,
+    }
+
+
+def clean_extra_categories(raw) -> list[dict]:
+    """Strictly validate dynamic extra categories in the quotation plan."""
+    if raw is None:
+        return []
+    if not isinstance(raw, list):
+        raise ValueError("Extra categories must be a list.")
+    if len(raw) > PLAN_MAX_EXTRAS:
+        raise ValueError(f"Keep up to {PLAN_MAX_EXTRAS} extra categories.")
+
+    pkg_ids = set(DEFAULT_PRICING["kitchen"]["packageFactors"])
+    seen_ids: set[str] = set()
+    cleaned: list[dict] = []
+
+    for entry in raw:
+        cat = _dict(entry)
+        cat_id = str(cat.get("id") or "")
+        if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,47}", cat_id):
+            raise ValueError("Each extra category needs a valid lowercase id.")
+        if cat_id in PLAN_RESERVED_IDS:
+            raise ValueError(f"Category id '{cat_id}' is reserved.")
+        if cat_id in seen_ids:
+            raise ValueError(f"Duplicate category id '{cat_id}'.")
+        seen_ids.add(cat_id)
+
+        title = plain_text(cat.get("title"), 60)
+        if not title:
+            raise ValueError(f"Category '{cat_id}' needs a title.")
+
+        preset_id = str(cat.get("presetId") or "")
+        preset_id = preset_id if re.fullmatch(r"[a-z0-9][a-z0-9-]{0,47}", preset_id) else ""
+        image = str(cat.get("image") or "")
+        image = image if PLAN_PHOTO.fullmatch(image) and ".." not in image else ""
+
+        raw_m = _dict(cat.get("measure"))
+        model = str(raw_m.get("model") or "area_sqft")
+        if model not in PLAN_MEASURE_MODELS:
+            raise ValueError(f"{title}: invalid measurement model.")
+        m_min = _num(raw_m.get("min"), 0 if model == "style_only" else 1, 0, 10_000)
+        m_max = _num(raw_m.get("max"), max(m_min, 100), m_min, 50_000)
+        count_min = _num(raw_m.get("countMin"), 1, 0, 100, integer=True)
+        count_max = _num(raw_m.get("countMax"), max(count_min, 10), count_min, 100, integer=True)
+        measure: dict = {
+            "model": model,
+            "unitLabel": plain_text(raw_m.get("unitLabel"), 24),
+            "min": m_min,
+            "max": m_max,
+            "defaultA": _num(raw_m.get("defaultA"), m_min, 0, 50_000),
+            "defaultB": _num(raw_m.get("defaultB"), m_min, 0, 50_000),
+            "defaultQty": _num(raw_m.get("defaultQty"), m_min, 0, 50_000),
+            "allowCount": bool(raw_m.get("allowCount")),
+            "countMin": count_min,
+            "countMax": count_max,
+            "defaultCount": _num(raw_m.get("defaultCount"), min(max(1, count_min), count_max), count_min, count_max, integer=True),
+            "qtyLabel": plain_text(raw_m.get("qtyLabel"), 30),
+        }
+        if "allowRooms" in raw_m:
+            measure["allowRooms"] = bool(raw_m.get("allowRooms"))
+
+        raw_steps = cat.get("steps")
+        if raw_steps is None:
+            raw_steps = []
+        if not isinstance(raw_steps, list):
+            raise ValueError(f"{title}: steps must be a list.")
+        if len(raw_steps) > PLAN_MAX_STEPS:
+            raise ValueError(f"{title}: keep up to {PLAN_MAX_STEPS} steps.")
+
+        seen_steps: set[str] = set()
+        steps: list[dict] = []
+        for raw_step in raw_steps:
+            step = _dict(raw_step)
+            sid = str(step.get("id") or "")
+            if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,39}", sid) or sid in seen_steps:
+                raise ValueError(f"{title}: each step needs a unique valid lowercase id.")
+            seen_steps.add(sid)
+
+            step_type = str(step.get("type") or "")
+            if step_type not in PLAN_STEP_TYPES:
+                raise ValueError(f"{title}: invalid step type '{step_type}'.")
+            step_label = plain_text(step.get("label"), 60)
+            if not step_label:
+                raise ValueError(f"{title}: step '{sid}' needs a label.")
+            pricing_mode = str(step.get("pricingMode") or "none")
+            if pricing_mode not in PLAN_PRICING_MODES:
+                raise ValueError(f"{title}: invalid pricing mode '{pricing_mode}'.")
+
+            raw_step_items = step.get("items")
+            if raw_step_items is None:
+                raw_step_items = []
+            if not isinstance(raw_step_items, list):
+                raise ValueError(f"{title} — {step_label}: items must be a list.")
+            if len(raw_step_items) > PLAN_MAX_STEP_ITEMS:
+                raise ValueError(f"{title} — {step_label}: keep up to {PLAN_MAX_STEP_ITEMS} items.")
+
+            seen_item_ids: set[str] = set()
+            step_items: list[dict] = []
+            for raw_it in raw_step_items:
+                it = _dict(raw_it)
+                iid = str(it.get("id") or "")
+                if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,47}", iid) or iid in seen_item_ids:
+                    continue
+                item_label = plain_text(it.get("label"), 60)
+                if not item_label:
+                    raise ValueError(f"{title} — {step_label}: every item needs a name.")
+                seen_item_ids.add(iid)
+                out_it: dict = {"id": iid, "label": item_label}
+                if "desc" in it:
+                    out_it["desc"] = plain_text(it.get("desc"), PLAN_TEXT["desc"])
+                if "tier" in it:
+                    out_it["tier"] = plain_text(it.get("tier"), 24)
+                if "image" in it:
+                    it_img = str(it.get("image") or "")
+                    out_it["image"] = it_img if PLAN_PHOTO.fullmatch(it_img) and ".." not in it_img else ""
+                if "alt" in it:
+                    out_it["alt"] = plain_text(it.get("alt"), 160)
+                if "family" in it:
+                    out_it["family"] = plain_text(it.get("family"), 40)
+                if "origin" in it:
+                    out_it["origin"] = plain_text(it.get("origin"), 60)
+                if "bestFor" in it:
+                    raw_bf = it.get("bestFor")
+                    out_it["bestFor"] = (
+                        plain_text(", ".join(text_list(raw_bf, 12, 40)), 120)
+                        if isinstance(raw_bf, list)
+                        else plain_text(raw_bf, 120)
+                    )
+                if isinstance(it.get("finishes"), list):
+                    out_it["finishes"] = text_list(it.get("finishes"), 12, 32)
+                if "looksTitle" in it:
+                    out_it["looksTitle"] = plain_text(it.get("looksTitle"), 40)
+                if isinstance(it.get("looks"), list):
+                    out_it["looks"] = text_list(it.get("looks"), 30, 40)
+                if isinstance(it.get("pkgTiers"), list):
+                    out_it["pkgTiers"] = [
+                        p for p in dict.fromkeys(str(x) for x in it["pkgTiers"]) if p in pkg_ids
+                    ]
+                if "defaultRate" in it and it.get("defaultRate") is not None:
+                    out_it["defaultRate"] = _num(it.get("defaultRate"), 0, 0, 10_000_000)
+                step_items.append(out_it)
+
+            steps.append({
+                "id": sid,
+                "type": step_type,
+                "label": step_label,
+                "help": plain_text(step.get("help"), 240),
+                "pricingMode": pricing_mode,
+                "required": bool(step.get("required")),
+                "maxQty": _num(step.get("maxQty"), 10 if step_type == "multi" else 1, 1, 100, integer=True),
+                "items": step_items,
+            })
+
+        cat_out: dict = {
+            "id": cat_id,
+            "presetId": preset_id,
+            "title": title,
+            "text": plain_text(cat.get("text"), 200),
+            "group": plain_text(cat.get("group"), 40),
+            "image": image,
+            "alt": plain_text(cat.get("alt"), 160),
+            "roomHint": plain_text(cat.get("roomHint"), 40),
+            "measure": measure,
+            "steps": steps,
+        }
+        cat_out["defaultPricing"] = _clean_extra_pricing(cat_out, cat.get("defaultPricing"))
+        cleaned.append(cat_out)
+
+    return cleaned
+
+
 def plan_photos(plan: dict | None) -> set[str]:
     """Photos uploaded in the Quotation Builder that this plan uses."""
-    items = _dict(_dict(plan).get("items"))
-    return {i["image"] for group in items.values() for i in group if str(i.get("image") or "").startswith("uploads/")}
+    plan = _dict(plan)
+    items = _dict(plan.get("items"))
+    photos = {
+        i["image"]
+        for group in items.values()
+        for i in (group if isinstance(group, list) else [])
+        if isinstance(i, dict) and str(i.get("image") or "").startswith("uploads/")
+    }
+    for cat in _extra_categories(plan):
+        if str(cat.get("image") or "").startswith("uploads/"):
+            photos.add(cat["image"])
+        for step in (cat.get("steps") if isinstance(cat.get("steps"), list) else []):
+            if not isinstance(step, dict):
+                continue
+            for item in (step.get("items") if isinstance(step.get("items"), list) else []):
+                if isinstance(item, dict) and str(item.get("image") or "").startswith("uploads/"):
+                    photos.add(item["image"])
+    return photos
 
 
 def clean_quote_plan(raw) -> dict:
@@ -424,6 +699,9 @@ def clean_quote_plan(raw) -> dict:
         if "allowedCores" in finish:
             finish["allowedCores"] = [b for b in dict.fromkeys(finish["allowedCores"]) if b in known["boards"]]
 
+    extra_categories = clean_extra_categories(raw.get("extraCategories"))
+    extra_map = {cat["id"]: cat for cat in extra_categories}
+
     packages = {}
     raw_packages = _dict(raw.get("packages"))
     for pkg_id in DEFAULT_PRICING["kitchen"]["packageFactors"]:
@@ -467,16 +745,55 @@ def clean_quote_plan(raw) -> dict:
             counts = {i: _num(counts.get(i), 0, 0, 100, integer=True) for i in offered}
             out["hardware"] = {"list": offered, "qty": {i: n for i, n in counts.items() if n}}
             setup[part] = out
-        if not any(setup[part]["on"] for part in PLAN_CHOICES):
-            raise ValueError(f"{name}: turn on at least one quote (kitchen, wardrobe or false ceiling).")
+        if extra_map:
+            raw_extras = _dict(raw_pkg.get("extras"))
+            extras_setup: dict[str, dict] = {}
+            for cat_id, cat in extra_map.items():
+                if cat_id not in raw_extras:
+                    continue
+                raw_ex = _dict(raw_extras.get(cat_id))
+                on = raw_ex.get("on") is not False
+                raw_ask = _dict(raw_ex.get("ask"))
+                raw_choices = _dict(raw_ex.get("choices"))
+                ask: dict[str, bool] = {}
+                choices: dict[str, dict] = {}
+                for step in cat["steps"]:
+                    sid = step["id"]
+                    ask[sid] = raw_ask.get(sid) is not False
+                    if step["type"] == "size":
+                        continue
+                    valid_ids = {it["id"] for it in step["items"]}
+                    ch = _dict(raw_choices.get(sid))
+                    listed = ch.get("list")
+                    listed = [str(x) for x in listed] if isinstance(listed, list) else []
+                    offered = [x for x in dict.fromkeys(listed) if x in valid_ids]
+                    if on and step["required"] and not offered:
+                        raise ValueError(f"{name}: tick at least one option for {cat['title']} — {step['label']}.")
+                    ch_out: dict = {"list": offered}
+                    if step["type"] == "multi":
+                        raw_qty = _dict(ch.get("qty"))
+                        counts = {i: _num(raw_qty.get(i), 0, 0, step["maxQty"] or 100, integer=True) for i in offered}
+                        ch_out["qty"] = {i: n for i, n in counts.items() if n}
+                    else:
+                        start = str(ch.get("start") or "")
+                        ch_out["start"] = start if start in offered else (offered[0] if offered else "")
+                    choices[sid] = ch_out
+                extras_setup[cat_id] = {"on": on, "ask": ask, "choices": choices}
+            setup["extras"] = extras_setup
+        has_extra_on = any(ex["on"] for ex in setup.get("extras", {}).values())
+        if not any(setup[part]["on"] for part in PLAN_CHOICES) and not has_extra_on:
+            raise ValueError(f"{name}: turn on at least one quote (kitchen, wardrobe, false ceiling or another category).")
         packages[pkg_id] = setup
 
     rules = _dict(raw.get("rules"))
-    return {
+    result = {
         "rules": {"wardrobesRequiredFrom": _num(rules.get("wardrobesRequiredFrom"), 3, 0, 9, integer=True)},
         "items": items,
         "packages": packages,
     }
+    if extra_categories:
+        result["extraCategories"] = extra_categories
+    return result
 
 
 def pricing_defaults(plan: dict | None, saved: dict | None = None) -> dict:
@@ -487,6 +804,13 @@ def pricing_defaults(plan: dict | None, saved: dict | None = None) -> dict:
             for item in items:
                 price = _dict(_dict(_dict(saved).get(part)).get(key)).get(item["id"])
                 out[part][key][item["id"]] = _num(price, PLAN_NO_PRICE.get(kind, 1))
+    extra_cats = _extra_categories(plan)
+    if extra_cats:
+        saved_extras = _dict(_dict(saved).get("extras"))
+        out["extras"] = {
+            cat["id"]: _clean_extra_pricing(cat, saved_extras.get(cat["id"]), fallback=cat.get("defaultPricing"))
+            for cat in extra_cats
+        }
     return out
 
 
@@ -549,7 +873,17 @@ def parse_estimated_value(record: dict) -> float:
     wardrobe = float(record.get("wardrobeCost") or record.get("wardrobe_cost") or 0)
     ceiling = float(record.get("ceilingCost") or record.get("ceiling_cost") or 0)
     handling_fee = float(record.get("handlingFee") or record.get("handling_fee") or record.get("designFee") or record.get("design_fee") or 0)
-    total = home_rooms + kitchen + wardrobe + ceiling + handling_fee
+    extra_total = 0.0
+    category_costs = record.get("categoryCosts")
+    if isinstance(category_costs, dict):
+        for cat_key, cat_val in category_costs.items():
+            if str(cat_key) in QUOTE_PARTS:
+                continue
+            try:
+                extra_total += number_in(cat_val, 10_000_000_000)
+            except (TypeError, ValueError):
+                continue
+    total = home_rooms + kitchen + wardrobe + ceiling + extra_total + handling_fee
     if total > 0:
         return round(total, 2)
 
@@ -601,7 +935,7 @@ def clean_specs(raw) -> list[list[str]]:
             label, value = (str(x or "").strip() for x in item)
             if label and value:
                 specs.append([label[:60], value[:300]])
-    return specs[:40]
+    return specs[:200]
 
 
 # Sequential lead reference helper: AAY-<CITY3>-<0001>
@@ -1192,6 +1526,14 @@ class AayrekHandler(SimpleHTTPRequestHandler):
             kitchen_cost = number_in(body.get("kitchenCost"), 10_000_000_000)
             wardrobe_cost = number_in(body.get("wardrobeCost"), 10_000_000_000)
             number_in(body.get("ceilingCost"), 10_000_000_000)  # part of the estimated value; shown to the admin in specs
+            category_costs = body.get("categoryCosts")
+            if category_costs is not None:
+                if not isinstance(category_costs, dict):
+                    raise ValueError("invalid categoryCosts")
+                for cat_key, cat_val in category_costs.items():
+                    if not isinstance(cat_key, str) or len(cat_key) > 60:
+                        raise ValueError("invalid categoryCosts key")
+                    number_in(cat_val, 10_000_000_000)
             number_in(body.get("handlingFee"), 100_000_000)
             number_in(body.get("designFee"), 100_000_000)  # legacy field kept accepted
             wardrobe_count = int(number_in(body.get("wardrobeCount"), 1_000))
@@ -1206,7 +1548,8 @@ class AayrekHandler(SimpleHTTPRequestHandler):
         core_label = str(body.get("coreLabel") or "").strip()
         specs_json = json.dumps(clean_specs(body.get("specs")), ensure_ascii=False)
         submitted = body.get("submitted") is True
-        quoted_part = QUOTE_PARTS.get(str(body.get("part") or ""))
+        part_title = plain_text(body.get("partTitle"), 60)
+        quoted_part = QUOTE_PARTS.get(str(body.get("part") or "")) or part_title
         notes = str(body.get("notes") or body.get("note") or "").strip()
         if source == "commission_brief":
             timeline = str(body.get("timeline") or "").strip()
@@ -1936,7 +2279,7 @@ class AayrekHandler(SimpleHTTPRequestHandler):
             "plan": plan,
             "plan_by": str(plan_row["updated_by"] or "admin") if plan_row else "",
             "plan_at": db.as_iso_str(plan_row["updated_at"]) if plan_row else "",
-            "pricing": clean_pricing(saved, defaults),
+            "pricing": clean_pricing(saved, defaults, plan=plan),
             "defaults": defaults,
             "updated_by": str(prices["updated_by"] or "admin") if prices else "default",
             "updated_at": db.as_iso_str(prices["updated_at"]) if prices else "",
@@ -1981,7 +2324,7 @@ class AayrekHandler(SimpleHTTPRequestHandler):
         updated_by = str(admin.get("username") or "admin")
         with get_db() as conn:
             found = self._load_quote_settings(conn)
-            pricing = clean_pricing(raw_cfg, found["defaults"])
+            pricing = clean_pricing(raw_cfg, found["defaults"], plan=found["plan"])
             self._save_config(conn, "default", pricing, updated_by, now)
         self.send_json({
             "ok": True,
@@ -2000,7 +2343,7 @@ class AayrekHandler(SimpleHTTPRequestHandler):
         updated_by = str(admin.get("username") or "admin")
         with get_db() as conn:
             found = self._load_quote_settings(conn)
-            pricing = clean_pricing(found["defaults"], found["defaults"])
+            pricing = clean_pricing(found["defaults"], found["defaults"], plan=found["plan"])
             self._save_config(conn, "default", pricing, updated_by, now)
         self.send_json({
             "ok": True,
@@ -2053,16 +2396,35 @@ class AayrekHandler(SimpleHTTPRequestHandler):
                     if kind not in PLAN_NO_PRICE and not known and _num(prices.get(f"{part}.{key}.{item['id']}"), 0) <= 0:
                         name = item.get("label") or PLAN_WORDS[kind]
                         return self.send_json({"error": f"Enter a price or size for {name}."}, status=400)
+            extra_map = {cat["id"]: cat for cat in _extra_categories(plan)}
+            if extra_map:
+                pricing = clean_pricing(pricing, pricing_defaults(plan, pricing), plan=plan)
             changed = False
             for path, value in prices.items():
-                part, key, item_id = (str(path).split(".") + ["", "", ""])[:3]
-                if any((part, key) in places for kind, places in PLAN_PRICES.items() if kind != "layouts"):
+                parts = str(path).split(".")
+                if parts[0] == "extras" and len(parts) >= 3 and parts[1] in extra_map:
+                    cat_id = parts[1]
+                    ex_prices = pricing["extras"][cat_id]
+                    if len(parts) == 3 and parts[2] in ("baseRate", "minVal", "maxVal"):
+                        ex_prices[parts[2]] = value
+                        changed = True
+                    elif len(parts) == 4 and parts[2] == "packageFactors" and parts[3] in ex_prices["packageFactors"]:
+                        ex_prices["packageFactors"][parts[3]] = value
+                        changed = True
+                    elif len(parts) == 5 and parts[2] == "stepPrices" and parts[3] in ex_prices["stepPrices"]:
+                        if parts[4] in ex_prices["stepPrices"][parts[3]]:
+                            ex_prices["stepPrices"][parts[3]][parts[4]] = value
+                            changed = True
+                    continue
+                part, key, item_id = (parts + ["", "", ""])[:3]
+                if len(parts) == 3 and any((part, key) in places for kind, places in PLAN_PRICES.items() if kind != "layouts"):
                     pricing[part][key][item_id] = value
                     changed = True
             plan["rev"] = secrets.token_hex(6)
-            pricing = clean_pricing(pricing, pricing_defaults(plan, pricing))
+            pricing = clean_pricing(pricing, pricing_defaults(plan, pricing), plan=plan)
+            extras_changed = before["pricing"].get("extras") != pricing.get("extras")
             self._save_config(conn, PLAN_ROW, plan, updated_by, now)
-            if changed:
+            if changed or extras_changed:
                 self._save_config(conn, "default", pricing, updated_by, now)
 
         for photo in plan_photos(before["plan"]) - plan_photos(plan):

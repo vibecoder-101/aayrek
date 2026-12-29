@@ -50,12 +50,147 @@
   };
   const OPTIONAL = ['materials', 'hardware']; // a package may offer none of these
   const HARDWARE_MAX = { kitchen: 20, wardrobe: 20, ceiling: 100 }; // the most of one item a customer can add
+  const RESERVED_IDS = ['kitchen', 'wardrobe', 'ceiling', 'totals', 'card'];
+  const SLUG_RE = /^[a-z0-9][a-z0-9-]{0,47}$/;
 
   const copy = (value) => JSON.parse(JSON.stringify(value));
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   const kindsOf = (part) => STEPS[part].flatMap((step) => step.kinds);
   const original = Object.fromEntries(Object.entries(KINDS).map(([kind, [home, key]]) => [kind, copy(home[key])]));
   const originalRules = { wardrobesRequiredFrom: C.wardrobesRequiredFrom };
+
+  /* Dynamic category helpers */
+  const extrasList = (plan) => (plan && Array.isArray(plan.extraCategories) ? plan.extraCategories : []);
+  const allParts = (plan) => [...Object.keys(STEPS), ...extrasList(plan).map((c) => c.id)];
+  const extraOf = (plan, catId) => extrasList(plan).find((c) => c.id === catId) || null;
+  const isExtra = (plan, partId) => Boolean(extraOf(plan, partId));
+
+  function extraSetup(cat, pkgId) {
+    const ask = {};
+    const choices = {};
+    ((cat && cat.steps) || []).forEach((step) => {
+      if (!step || !step.id) return;
+      ask[step.id] = true;
+      if (step.type === 'size') return;
+      const items = Array.isArray(step.items) ? step.items : [];
+      let allowed = items.filter((item) => !Array.isArray(item.pkgTiers) || !item.pkgTiers.length || item.pkgTiers.includes(pkgId));
+      const mustFill = step.required === true || (step.required === undefined && step.type !== 'multi');
+      if (!allowed.length && mustFill) allowed = items;
+      const list = allowed.map((item) => item.id);
+      if (step.type === 'multi') choices[step.id] = { list, qty: {} };
+      else choices[step.id] = { list, start: list[0] || '' };
+    });
+    return { on: true, ask, choices };
+  }
+
+  function normalizeExtraSetup(cat, rawSetup, pkgId) {
+    const base = extraSetup(cat, pkgId);
+    if (!rawSetup || typeof rawSetup !== 'object') return base;
+    const on = rawSetup.on !== undefined ? Boolean(rawSetup.on) : base.on;
+    const ask = { ...base.ask, ...(rawSetup.ask && typeof rawSetup.ask === 'object' ? rawSetup.ask : {}) };
+    const choices = {};
+    const rawChoices = rawSetup.choices && typeof rawSetup.choices === 'object' ? rawSetup.choices : {};
+    ((cat && cat.steps) || []).forEach((step) => {
+      if (!step || !step.id || step.type === 'size') return;
+      const validIds = new Set((Array.isArray(step.items) ? step.items : []).map((i) => i.id));
+      const rawChoice = rawChoices[step.id] || base.choices[step.id] || {};
+      const seen = new Set();
+      const list = (Array.isArray(rawChoice.list) ? rawChoice.list : []).filter((id) => {
+        if (!validIds.has(id) || seen.has(id)) return false;
+        seen.add(id);
+        return true;
+      });
+      if (step.type === 'multi') {
+        const qty = {};
+        const maxQty = Math.max(1, Number(step.maxQty) || 100);
+        Object.entries((rawChoice.qty && typeof rawChoice.qty === 'object' && rawChoice.qty) || {}).forEach(([id, v]) => {
+          if (!seen.has(id)) return;
+          const n = Math.min(maxQty, Math.max(0, Math.floor(Number(v) || 0)));
+          if (n > 0) qty[id] = n;
+        });
+        choices[step.id] = { list, qty };
+      } else {
+        const start = list.includes(rawChoice.start) ? rawChoice.start : list[0] || '';
+        choices[step.id] = { list, start };
+      }
+    });
+    return { on, ask, choices };
+  }
+
+  function addExtra(plan, cat, targetPkgId) {
+    if (!cat || typeof cat !== 'object') throw new Error('Category definition is required.');
+    const id = String(cat.id || '').trim().toLowerCase();
+    if (!SLUG_RE.test(id)) throw new Error(`Invalid category id "${cat.id}". Use lowercase letters, numbers and hyphens.`);
+    if (RESERVED_IDS.includes(id)) throw new Error(`Category id "${id}" is reserved.`);
+    if (!Array.isArray(plan.extraCategories)) plan.extraCategories = [];
+    if (plan.extraCategories.some((c) => c.id === id)) throw new Error(`Category "${id}" already exists.`);
+
+    const onFor = targetPkgId && typeof targetPkgId === 'object' ? (targetPkgId.onFor || 'all') : (targetPkgId || 'all');
+    const isOn = (pkgId) => onFor === 'all' || onFor === pkgId || (Array.isArray(onFor) && onFor.includes(pkgId));
+
+    const cloned = copy({ ...cat, id });
+    cloned.steps = Array.isArray(cloned.steps) ? cloned.steps : [];
+    cloned.measure = cloned.measure || { model: 'area_sqft' };
+    plan.extraCategories.push(cloned);
+
+    D.packages.forEach((pkg) => {
+      if (!plan.packages[pkg.id]) plan.packages[pkg.id] = {};
+      if (!plan.packages[pkg.id].extras || typeof plan.packages[pkg.id].extras !== 'object') {
+        plan.packages[pkg.id].extras = {};
+      }
+      const setup = extraSetup(cloned, pkg.id);
+      setup.on = isOn(pkg.id);
+      plan.packages[pkg.id].extras[id] = setup;
+    });
+
+    const rawDef = cloned.defaultPricing || {};
+    const defaultPricing = {
+      baseRate: Number(rawDef.baseRate) || 0,
+      minVal: Number(rawDef.minVal) || 1,
+      maxVal: Number(rawDef.maxVal) || 5000,
+      packageFactors: Object.fromEntries(D.packages.map((p) => [p.id, Number((rawDef.packageFactors && rawDef.packageFactors[p.id]) ?? 1) || 1])),
+      stepPrices: copy(rawDef.stepPrices || {}),
+    };
+    return { cat: cloned, defaultPricing };
+  }
+
+  function removeExtra(plan, catId) {
+    if (!plan || !Array.isArray(plan.extraCategories)) return false;
+    const before = plan.extraCategories.length;
+    plan.extraCategories = plan.extraCategories.filter((c) => c.id !== catId);
+    D.packages.forEach((pkg) => {
+      if (plan.packages[pkg.id] && plan.packages[pkg.id].extras) {
+        delete plan.packages[pkg.id].extras[catId];
+      }
+    });
+    return plan.extraCategories.length < before;
+  }
+
+  function offeredExtra(plan, pkgId, catId, stepId) {
+    const cat = extraOf(plan, catId);
+    if (!cat) return [];
+    const step = (cat.steps || []).find((s) => s.id === stepId);
+    if (!step || !Array.isArray(step.items)) return [];
+    const setup = plan.packages[pkgId] && plan.packages[pkgId].extras && plan.packages[pkgId].extras[catId];
+    const list = setup && setup.choices && setup.choices[stepId] && Array.isArray(setup.choices[stepId].list) ? setup.choices[stepId].list : [];
+    return list.map((id) => step.items.find((item) => item.id === id)).filter(Boolean);
+  }
+
+  function asksExtra(plan, pkgId, catId, stepId) {
+    const cat = extraOf(plan, catId);
+    if (!cat) return false;
+    const setup = plan.packages[pkgId] && plan.packages[pkgId].extras && plan.packages[pkgId].extras[catId];
+    if (!setup || !setup.on) return false;
+    if (setup.ask && setup.ask[stepId] === false) return false;
+    const step = (cat.steps || []).find((s) => s.id === stepId);
+    if (!step) return false;
+    if (step.type === 'size') return true;
+    const items = Array.isArray(step.items) ? step.items : [];
+    const list = (setup.choices && setup.choices[stepId] && Array.isArray(setup.choices[stepId].list) ? setup.choices[stepId].list : []);
+    const validCount = list.filter((id) => items.some((item) => item.id === id)).length;
+    if (step.type === 'multi') return validCount > 0;
+    return validCount > 1;
+  }
 
   /* What a package offers before the admin changes anything ("options" in data.js) */
   function originalSetup(pkg) {
@@ -122,6 +257,23 @@
       const added = edits.filter((e) => !known.some((item) => item.id === e.id)).map((e) => ({ ...copy(BLANK[kind]), ...copy(e), added: true }));
       plan.items[kind] = [...known, ...added];
     });
+    const rawExtrasList = Array.isArray(changes.extraCategories) ? changes.extraCategories : [];
+    const seenCat = new Set();
+    plan.extraCategories = rawExtrasList
+      .filter((cat) => {
+        if (!cat || typeof cat !== 'object' || typeof cat.id !== 'string') return false;
+        const id = cat.id.trim().toLowerCase();
+        if (!SLUG_RE.test(id) || RESERVED_IDS.includes(id) || seenCat.has(id)) return false;
+        seenCat.add(id);
+        return true;
+      })
+      .map((cat) => {
+        const cloned = copy(cat);
+        cloned.id = cloned.id.trim().toLowerCase();
+        cloned.steps = Array.isArray(cloned.steps) ? cloned.steps : [];
+        cloned.measure = cloned.measure || { model: 'area_sqft' };
+        return cloned;
+      });
     D.packages.forEach((pkg) => {
       const base = originalSetup(pkg);
       const mine = (changes.packages && changes.packages[pkg.id]) || {};
@@ -136,6 +288,11 @@
           else if (!choice.list.includes(choice.start)) choice.start = choice.list[0] || '';
           if (kind === 'finishes') choice.own = choice.own || {};
         });
+      });
+      const rawPkgExtras = mine.extras && typeof mine.extras === 'object' ? mine.extras : {};
+      setup.extras = {};
+      plan.extraCategories.forEach((cat) => {
+        setup.extras[cat.id] = normalizeExtraSetup(cat, rawPkgExtras[cat.id], pkg.id);
       });
       plan.packages[pkg.id] = setup;
     });
@@ -178,11 +335,25 @@
   };
   function problems(plan) {
     const found = [];
+    const extras = extrasList(plan);
+    const seenIds = new Set();
+    extras.forEach((cat) => {
+      if (!cat || typeof cat.id !== 'string' || !SLUG_RE.test(cat.id) || RESERVED_IDS.includes(cat.id)) {
+        found.push({ pkgId: '', part: (cat && cat.id) || '', text: `Invalid or reserved category id "${(cat && cat.id) || ''}".` });
+      } else if (seenIds.has(cat.id)) {
+        found.push({ pkgId: '', part: cat.id, text: `Duplicate category id "${cat.id}".` });
+      } else {
+        seenIds.add(cat.id);
+      }
+    });
     D.packages.forEach((pkg) => {
       const setup = plan.packages[pkg.id];
       const add = (part, text) => found.push({ pkgId: pkg.id, part, text: `${pkg.name}: ${text}` });
       const parts = Object.keys(STEPS).filter((part) => setup[part].on);
-      if (!parts.length) add('kitchen', 'turn on at least one quote (kitchen, wardrobe or false ceiling).');
+      const activeExtras = extras.filter((cat) => setup.extras && setup.extras[cat.id] && setup.extras[cat.id].on);
+      if (!parts.length && !activeExtras.length) {
+        add('kitchen', 'turn on at least one quote (kitchen, wardrobe, false ceiling or an added category).');
+      }
       parts.forEach((part) => {
         const title = C.parts.find((p) => p.id === part).title;
         kindsOf(part)
@@ -193,6 +364,20 @@
           const finish = find(plan, 'finishes', id);
           if (!finish.allowedCores.some((board) => setup[part].boards.list.includes(board))) {
             add(part, `none of the ticked ${title.toLowerCase()} boards can be used with ${finish.label}. Tick another board, or untick ${finish.label}.`);
+          }
+        });
+      });
+      activeExtras.forEach((cat) => {
+        const catSetup = setup.extras[cat.id];
+        (cat.steps || []).forEach((step) => {
+          if (!step || step.type === 'size') return;
+          const isRequired = step.required === true || (step.required === undefined && step.type !== 'multi' && step.type !== 'material');
+          if (!isRequired) return;
+          const choice = (catSetup.choices && catSetup.choices[step.id]) || {};
+          const items = Array.isArray(step.items) ? step.items : [];
+          const valid = (Array.isArray(choice.list) ? choice.list : []).filter((id) => items.some((item) => item.id === id));
+          if (!valid.length) {
+            add(cat.id, `${cat.title || cat.id} needs at least one ${(step.label || step.id).toLowerCase()} option. Tick at least one.`);
           }
         });
       });
@@ -212,7 +397,25 @@
         })
         .filter((item) => Object.keys(item).length > 1);
     });
-    return copy({ rules: plan.rules, items, packages: plan.packages });
+    const extras = extrasList(plan);
+    const packages = {};
+    Object.keys(plan.packages).forEach((pkgId) => {
+      const { extras: pkgExtras, ...builtinPkg } = plan.packages[pkgId];
+      if (extras.length) {
+        const packedExtras = {};
+        extras.forEach((cat) => {
+          packedExtras[cat.id] = pkgExtras && pkgExtras[cat.id]
+            ? normalizeExtraSetup(cat, pkgExtras[cat.id], pkgId)
+            : extraSetup(cat, pkgId);
+        });
+        packages[pkgId] = { ...builtinPkg, extras: packedExtras };
+      } else {
+        packages[pkgId] = builtinPkg;
+      }
+    });
+    const out = { rules: plan.rules, items, packages };
+    if (extras.length) out.extraCategories = extras;
+    return copy(out);
   }
 
   const api = {
@@ -220,8 +423,10 @@
     STEPS,
     OPTIONAL,
     HARDWARE_MAX,
+    RESERVED_IDS,
     blank: (kind) => copy(BLANK[kind]),
     merge, find, offered, boardsFor, asks, problems, pack,
+    allParts, isExtra, extraOf, extraSetup, addExtra, removeExtra, offeredExtra, asksExtra,
     current: null,
     /* Use a saved plan (or null for the original one) everywhere on this page */
     apply(saved) {

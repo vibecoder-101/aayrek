@@ -24,6 +24,7 @@
     kitchenHardware: {},
     wardrobeHardware: {},
     ceilingHardware: {},
+    extras: {},
     discountPct: 0,
     handlingFeePct: 0,
     gstPct: 0,
@@ -85,6 +86,9 @@
       if (t.rangeHighFactor != null) PRICING_RULES.rangeHighFactor = Number(t.rangeHighFactor);
       if (t.roundStep > 0) PRICING_RULES.roundStep = Number(t.roundStep);
     }
+    PRICING_RULES.extras = pricing.extras && typeof pricing.extras === 'object'
+      ? JSON.parse(JSON.stringify(pricing.extras))
+      : {};
   }
 
   async function loadLivePricing() {
@@ -136,12 +140,14 @@
     whatsappOptIn: true,
     city: 'Hyderabad',
 
-    /* Choices in the three flows. They count only once the flow is finished (see "quotes"). */
+    /* Choices in the built-in and dynamic flows. They count only once the flow is finished (see "quotes"). */
     kitchen: { layoutId: 'l', sides: [...C.kitchen.layouts[0].sides], finishId: '', look: '', boardId: '', hardware: {} },
     wardrobe: { count: 2, widthId: '6ft', heightId: '7ft', typeId: 'sliding', finishId: '', look: '', boardId: '', hardware: {} },
     ceiling: { selectedRooms: [], dims: {}, designId: '', materialId: '', hardware: {} },
+    extras: {}, // { [catId]: { a, b, len, qty, count, picks: {}, looks: {}, multi: {} } }
+    stoneFilters: {}, // { [`${catId}:${stepId}`]: 'All' | familyName }
 
-    quotes: {}, // finished flows: { kitchen: { cost, rows, text, ... } }
+    quotes: {}, // finished flows: { kitchen: { cost, rows, text, ... }, [catId]: { ... } }
     quotedFor: '', // the home and package those quotes were made for
     startedOver: false, // the home or package changed, so the quotes were cleared
     quoteId: null, // kept while the customer changes answers, so they stay one lead
@@ -193,8 +199,11 @@
 
   /* ---- Home ---- */
 
-  /* Wardrobes are part of the quote for larger homes (3 BHK and above) */
-  const wardrobesRequired = () => C.wardrobesRequiredFrom > 0 && getBhk().rooms.bedroom >= C.wardrobesRequiredFrom;
+  /* Wardrobes are part of the quote for larger homes (3 BHK and above) when enabled in the package */
+  const wardrobesRequired = () => {
+    const wardrobeSetup = PLAN.current.packages[state.packageId] && PLAN.current.packages[state.packageId].wardrobe;
+    return Boolean(wardrobeSetup && wardrobeSetup.on) && C.wardrobesRequiredFrom > 0 && getBhk().rooms.bedroom >= C.wardrobesRequiredFrom;
+  };
   const getRoomMin = (roomId) => (roomId === 'bedroom' && wardrobesRequired() ? 1 : 0);
 
   function getRoomMax(roomId) {
@@ -283,6 +292,98 @@
       })
     );
 
+  /* ---- Dynamic extra categories helpers ---- */
+  const extraCategories = () => (PLAN.current && Array.isArray(PLAN.current.extraCategories) ? PLAN.current.extraCategories : []);
+  const extraOf = (id) => PLAN.extraOf(PLAN.current, id);
+  const isExtra = (id) => Boolean(extraOf(id));
+  const extraSetupOf = (catId) =>
+    (PLAN.current.packages[state.packageId] &&
+      PLAN.current.packages[state.packageId].extras &&
+      PLAN.current.packages[state.packageId].extras[catId]) ||
+    null;
+  const extraPricingOf = (catId) => (PRICING_RULES.extras && PRICING_RULES.extras[catId]) || {};
+  const extraPkgFactor = (catId) => {
+    const ps = extraPricingOf(catId);
+    const cat = extraOf(catId);
+    const dp = (cat && cat.defaultPricing) || {};
+    const raw = ps.packageFactors && ps.packageFactors[state.packageId] != null
+      ? ps.packageFactors[state.packageId]
+      : dp.packageFactors && dp.packageFactors[state.packageId] != null
+        ? dp.packageFactors[state.packageId]
+        : 1;
+    const n = Number(raw);
+    return Number.isFinite(n) && n > 0 ? n : 1;
+  };
+  const noPriceStr = (str) => String(str || '').replace(/₹\s?\d[\d,.]*/g, '').replace(/\s{2,}/g, ' ').trim();
+  const prettyTag = (tag) => {
+    const clean = String(tag || '').replace(/[-_]+/g, ' ').trim();
+    if (!clean) return '';
+    return clean.replace(/\b(tv|wfh|led|cnc|pvc|wpc|hpl|mdf|pu)\b/gi, (m) => m.toUpperCase()).replace(/^./, (c) => c.toUpperCase());
+  };
+  const unitWord = (unit, qty) => {
+    const u = String(unit || 'unit').trim();
+    if (!u || qty === 1 || /\b(sq\s?ft|rft|ft|m|cm|mm)\b/i.test(u) || /s$/i.test(u)) return u;
+    return u.endsWith('y') && !/[aeiou]y$/i.test(u) ? `${u.slice(0, -1)}ies` : `${u}s`;
+  };
+  function extraMeasureBounds(cat) {
+    const m = (cat && cat.measure) || {};
+    const ps = extraPricingOf(cat.id);
+    const minVal = clamp(Math.round(Number(ps.minVal ?? m.min ?? 1) || 1), 1, 10000);
+    const maxVal = Math.max(minVal, clamp(Math.round(Number(ps.maxVal ?? m.max ?? 100) || minVal), minVal, 50000));
+    const countMin = clamp(Math.round(Number(m.countMin ?? 1) || 1), 1, 50);
+    const countMax = Math.max(countMin, clamp(Math.round(Number(m.countMax ?? 10) || countMin), countMin, 100));
+    return { minVal, maxVal, countMin, countMax };
+  }
+  function seedExtra(cat) {
+    const m = (cat && cat.measure) || {};
+    const setup = extraSetupOf(cat.id);
+    const { minVal, maxVal, countMin, countMax } = extraMeasureBounds(cat);
+    const defA = Math.max(1, Math.round(Number(m.defaultA) || 8));
+    const defB = Math.max(1, Math.round(Number(m.defaultB) || 6));
+    const rawLen = Number(m.defaultA) > 1 ? Number(m.defaultA) : (Number(m.defaultQty) || minVal);
+    const len = clamp(Math.round(rawLen), minVal, maxVal);
+    const qty = clamp(Math.round(Number(m.defaultQty) || minVal), minVal, maxVal);
+    const count = clamp(Math.round(Number(m.defaultCount) || countMin), countMin, countMax);
+    const picks = {};
+    const looks = {};
+    const multi = {};
+    if (setup && setup.choices) {
+      (cat.steps || []).forEach((step) => {
+        if (!step || step.type === 'size') return;
+        const ch = setup.choices[step.id];
+        if (!ch) return;
+        if (step.type === 'multi') {
+          const maxQ = Math.max(1, Math.round(Number(step.maxQty) || 20));
+          multi[step.id] = Object.fromEntries(
+            Object.entries(ch.qty || {})
+              .map(([k, v]) => [k, clamp(Math.round(Number(v) || 0), 0, maxQ)])
+              .filter(([, v]) => v > 0)
+          );
+        } else if (ch.start) {
+          picks[step.id] = ch.start;
+        }
+      });
+    }
+    return { a: defA, b: defB, len, qty, count, picks, looks, multi };
+  }
+  function ensureExtraAnswer(cat) {
+    if (!state.extras[cat.id]) state.extras[cat.id] = seedExtra(cat);
+    return state.extras[cat.id];
+  }
+  function dynStepPick(cat, step, offeredItems) {
+    const ans = ensureExtraAnswer(cat);
+    const setup = extraSetupOf(cat.id);
+    const startId = setup && setup.choices && setup.choices[step.id] ? setup.choices[step.id].start : '';
+    const currentId = ans.picks[step.id];
+    const match =
+      offeredItems.find((i) => i.id === currentId) ||
+      offeredItems.find((i) => i.id === startId) ||
+      offeredItems[0] ||
+      null;
+    if (match && ans.picks[step.id] !== match.id) ans.picks[step.id] = match.id;
+    return match;
+  }
+
   /* Start each flow from sensible choices whenever the home or package changes */
   function resetChoices() {
     syncBedroomTypes();
@@ -309,6 +410,11 @@
       selectedRooms: (usual.length ? usual : list).map((r) => r.key),
       dims,
     };
+    state.extras = {};
+    state.stoneFilters = {};
+    extraCategories().forEach((cat) => {
+      state.extras[cat.id] = seedExtra(cat);
+    });
   }
 
   /* ---- The three quotes ---- */
@@ -408,20 +514,35 @@
     },
   };
   const SIDE_NAMES = ['A', 'B', 'C'];
-  const getPart = (id) => byId(C.parts, id);
-  const visibleParts = () => C.parts.filter((p) => setupOf(p.id).on && PARTS[p.id].applies());
+  const getPart = (id) => C.parts.find((p) => p.id === id) || extraOf(id) || C.parts[0];
+  const visibleParts = () => {
+    const builtIns = C.parts.filter((p) => setupOf(p.id).on && PARTS[p.id].applies());
+    const extras = extraCategories().filter((cat) => {
+      const setup = extraSetupOf(cat.id);
+      return Boolean(setup && setup.on);
+    });
+    return [...builtIns, ...extras];
+  };
+  function quotePart(partId) {
+    if (PARTS[partId]) return PARTS[partId].quote();
+    const cat = extraOf(partId);
+    if (!cat) return { cost: 0, rows: [], text: '' };
+    return quoteMath.computeExtraPart(cat, extraSetupOf(partId), extraPricingOf(partId), ensureExtraAnswer(cat), extraPkgFactor(partId));
+  }
 
   /* ---- The lead: every answer the customer gave ---- */
   const answersKey = () => JSON.stringify([state.bhkId, state.sizeId, getSizeSqft(), state.rooms, state.bedroomTypes, state.packageId]);
 
   function buildRecord(quotes) {
     const cityMul = Number(C.cityMultiplier[state.city] || 1);
-    const items = C.parts.filter(p => quotes[p.id]).map(p => ({ ...quotes[p.id], id: p.id, title: p.title }));
+    const allKnown = [...C.parts, ...extraCategories()];
+    const items = allKnown.filter((p) => quotes[p.id]).map((p) => ({ ...quotes[p.id], id: p.id, title: p.title }));
     const result = quoteMath.calculate(items, PRICING_RULES, cityMul);
     const estimate = quoteMath.estimate(result, PRICING_RULES, cityMul);
     const { parts, handlingFee: fee, handlingFeeLow: feeLow, handlingFeeHigh: feeHigh, handlingFeePct, discountPct, gstPct } = estimate;
     const feeRange = feeLow === feeHigh ? formatINR(feeLow) : `${formatINR(feeLow)} – ${formatINR(feeHigh)}`;
     const cost = (id) => (parts.find((p) => p.id === id) || { cost: 0 }).cost;
+    const categoryCosts = Object.fromEntries(parts.map((p) => [p.id, p.cost]));
     const pkg = getPkg();
     const bedSpec = state.rooms.bedroom > 0 ? [['Home: Bedrooms', bedroomSummary()]] : [];
     return {
@@ -444,11 +565,12 @@
       kitchenCost: cost('kitchen'),
       wardrobeCost: cost('wardrobe'),
       ceilingCost: cost('ceiling'),
+      categoryCosts,
       ...estimate,
       /* Shown in the admin panel under the heading before the colon */
       specs: [
         ...bedSpec,
-        ...parts.map(p => [`Quote: ${p.title}`, p.range]),
+        ...parts.map((p) => [`Quote: ${p.title}`, p.range]),
         ...(fee > 0 ? [[`Quote: Handling fee (${handlingFeePct}%)`, feeRange]] : []),
         ...parts.flatMap((p) =>
           [...(p.specs || p.rows), ...(p.id === 'ceiling' ? [['Adjusted cost', formatINR(p.cost)]] : [])].map(([label, value]) => [`${p.title}: ${label}`, value])
@@ -518,14 +640,39 @@
     { id: 'ceiling-material', flow: 'ceiling', label: 'Material', view: ceilingMaterialView, wide: true },
     { id: 'ceiling-hardware', flow: 'ceiling', label: 'Fittings', view: () => hardwareView('ceiling'), wide: true },
   ];
-  const getStep = () => STEPS.find((s) => s.id === state.step);
-  const stepsIn = (flow) => STEPS.filter((s) => s.flow === flow && (!flow || asks(flow, s.id.slice(flow.length + 1))));
+  function extraStepsFor(cat) {
+    const setup = extraSetupOf(cat.id);
+    if (!setup || !setup.on) return [];
+    return (cat.steps || [])
+      .filter((step) => step && step.id && PLAN.asksExtra(PLAN.current, state.packageId, cat.id, step.id))
+      .map((step) => ({
+        id: `extra--${cat.id}--${step.id}`,
+        flow: cat.id,
+        extraStep: step,
+        label: step.label || step.id,
+        wide: step.type !== 'size' || (cat.measure && cat.measure.model === 'area_sqft'),
+        view: () =>
+          step.type === 'size'
+            ? dynSizeView(cat, step)
+            : step.type === 'multi'
+              ? dynMultiView(cat, step)
+              : dynPickView(cat, step),
+      }));
+  }
+  const getAllSteps = () => [...STEPS, ...extraCategories().flatMap(extraStepsFor)];
+  const getStep = () => getAllSteps().find((s) => s.id === state.step) || STEPS[0];
+  const stepsIn = (flow) => {
+    if (!flow) return STEPS.filter((s) => !s.flow);
+    if (PARTS[flow]) return STEPS.filter((s) => s.flow === flow && asks(flow, s.id.slice(flow.length + 1)));
+    const cat = extraOf(flow);
+    return cat ? extraStepsFor(cat) : [];
+  };
 
   /* Where we are: the steps of this flow, and our place in them */
   function getPlace() {
     const step = getStep();
     const steps = stepsIn(step.flow);
-    return { flow: step.flow, steps, index: steps.indexOf(step) };
+    return { flow: step.flow, steps, index: steps.findIndex((s) => s.id === step.id) };
   }
   const isLastOfPart = ({ flow, steps, index }) => Boolean(flow) && index === steps.length - 1;
 
@@ -896,10 +1043,17 @@
   }
 
   function detailsView() {
+    const names = visibleParts().map((p) => (p.id === 'wardrobe' ? 'wardrobes' : p.title.toLowerCase()));
+    const scopeText =
+      names.length > 3
+        ? `${names.slice(0, 2).join(', ')} and more`
+        : names.length > 1
+          ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
+          : names[0] || 'home interiors';
     return `
       ${kicker()}
       <h1 class="cp-title">Where can we reach you?</h1>
-      <p class="cp-sub">Send your details to our team, then see the price of your kitchen, wardrobes and false ceiling.</p>
+      <p class="cp-sub">Send your details to our team, then see the price of your ${escapeAttr(scopeText)}.</p>
       <form class="cp-form" id="cpLeadForm" novalidate>
         <div class="cp-field">
           <label for="cpName">Your name *</label>
@@ -928,14 +1082,17 @@
 
   function quotesView() {
     const rec = state.record;
-    const wardrobesMissing = wardrobesRequired() && visibleParts().some((p) => p.id === 'wardrobe') && !state.quotes.wardrobe;
+    const partsVisible = visibleParts();
+    const quotedCount = partsVisible.filter((p) => rec.parts.some((q) => q.id === p.id)).length;
+    const wardrobesMissing = wardrobesRequired() && partsVisible.some((p) => p.id === 'wardrobe') && !state.quotes.wardrobe;
     const card = (p) => {
       const quote = rec.parts.find((q) => q.id === p.id);
+      const safeTitle = escapeAttr(p.title);
       return `
-        <article class="cp-quote-card ${quote ? 'is-done' : ''}" id="cpPart-${p.id}" tabindex="-1">
+        <article class="cp-quote-card ${quote ? 'is-done' : ''}" id="cpPart-${escapeAttr(p.id)}" tabindex="-1">
           <div class="cp-pick-img">${photo(p)}</div>
           <div class="cp-quote-card__body">
-            <h2 class="cp-pick-title">${p.title}</h2>
+            <h2 class="cp-pick-title">${safeTitle}</h2>
             ${
               quote
                 ? `
@@ -943,11 +1100,11 @@
                   <dl class="cp-quote-card__rows">
                     ${quote.rows.map(([label, value]) => `<div><dt>${escapeAttr(label)}</dt><dd>${escapeAttr(value)}</dd></div>`).join('')}
                   </dl>
-                  ${stepsIn(p.id).length ? `<button type="button" class="cp-btn-outline" data-open="${p.id}">Change<span class="cp-sr"> the ${p.title.toLowerCase()} quote</span></button>` : ''}`
+                  ${stepsIn(p.id).length ? `<button type="button" class="cp-btn-outline" data-open="${escapeAttr(p.id)}">Change<span class="cp-sr"> the ${escapeAttr(p.title.toLowerCase())} quote</span></button>` : ''}`
                 : `
-                  <p>${p.text}</p>
+                  <p>${escapeAttr(p.text)}</p>
                   ${p.id === 'wardrobe' && wardrobesMissing ? `<p class="cp-quote-card__need">Needed for a ${getBhk().label}</p>` : ''}
-                  <button type="button" class="cp-btn-primary" data-open="${p.id}">Get ${p.title.toLowerCase()} quote</button>`
+                  <button type="button" class="cp-btn-primary" data-open="${escapeAttr(p.id)}">Get ${escapeAttr(p.title.toLowerCase())} quote</button>`
             }
           </div>
         </article>`;
@@ -962,7 +1119,7 @@
             <p class="cp-result-kicker">Your estimated total</p>
             <p class="cp-result-range">${rec.estimateRange}</p>
             <p class="cp-result-note">
-              ${rec.parts.map((p) => p.title).join(' + ')}${rec.handlingFee > 0 ? ` + Handling fee ${rec.handlingFeePct}% (${rec.handlingFeeLow === rec.handlingFeeHigh ? formatINR(rec.handlingFeeLow) : `${formatINR(rec.handlingFeeLow)} – ${formatINR(rec.handlingFeeHigh)}`})` : ''} for your <strong>${rec.bhkLabel}</strong> in <strong>${rec.city}</strong>,
+              ${rec.parts.map((p) => escapeAttr(p.title)).join(' + ')}${rec.handlingFee > 0 ? ` + Handling fee ${rec.handlingFeePct}% (${rec.handlingFeeLow === rec.handlingFeeHigh ? formatINR(rec.handlingFeeLow) : `${formatINR(rec.handlingFeeLow)} – ${formatINR(rec.handlingFeeHigh)}`})` : ''} for your <strong>${rec.bhkLabel}</strong> in <strong>${rec.city}</strong>,
               <strong>${rec.packageName}</strong> package.
               ${rec.discountPct > 0 ? `Includes <strong>${rec.discountPct}% discount</strong>. ` : ''}
               ${rec.gstPct > 0 ? `Includes <strong>${rec.gstPct}% GST</strong>. ` : ''}
@@ -974,21 +1131,26 @@
             </div>
           </div>`;
 
+    const progressBadge = partsVisible.length
+      ? `<p class="cp-quote-progress-wrap"><span class="cp-quote-progress ${quotedCount === partsVisible.length ? 'is-complete' : ''}">${quotedCount} of ${partsVisible.length} quoted</span></p>`
+      : '';
+
     return `
       <p class="cp-kicker"><span class="cp-send__tick" aria-hidden="true">✓</span> Thank you, ${escapeAttr(rec.name)}. Your details are with our team.</p>
       <h1 class="cp-title" id="cpQuotesTitle" tabindex="-1">Know your quote</h1>
       <p class="cp-sub">
         ${
-          !visibleParts().length
+          !partsVisible.length
             ? `We do not have an online price for these rooms in the ${getPkg().name} package. Our team will call you with one, or you can choose another package below.`
             : state.startedOver
             ? 'You changed your home or package, so please get these quotes again.'
-            : rec.parts.length === visibleParts().length
+            : quotedCount === partsVisible.length
               ? 'Here are your prices. You can still change any of them.'
-              : 'Choose a part of your home to see its price. You can do one or all of them.'
+              : 'Choose a part of your home to see its price. You can do one, several, or all of them.'
         }
       </p>
-      <div class="cp-quote-grid">${visibleParts().map(card).join('')}</div>
+      ${progressBadge}
+      <div class="cp-quote-grid ${partsVisible.length >= 4 ? 'cp-quote-grid--many' : ''}">${partsVisible.map(card).join('')}</div>
       ${summary}
       <div class="cp-result-actions">
         <p class="cp-send__ref">Your reference: ${rec.quoteId}. We will contact you on ${escapeAttr(rec.phone)}.</p>
@@ -1363,6 +1525,363 @@
       )}`;
   }
 
+  /* ---- Reusable dynamic category views ---- */
+  function dynAreaSvg(title, a, b, unitLabel) {
+    const area = a * b;
+    const maxW = 132;
+    const maxH = 82;
+    const ratio = clamp(a / Math.max(1, b), 0.6, 1.75);
+    let w = maxW;
+    let h = w / ratio;
+    if (h > maxH) {
+      h = maxH;
+      w = h * ratio;
+    }
+    const x = Math.round((240 - w - 34) / 2);
+    const y = Math.round((148 - h - 22) / 2);
+    const rx = Math.round(x + w);
+    const ry = Math.round(y + h);
+    const dimAY = ry + 14;
+    const dimBX = rx + 14;
+    const shortTitle = title.length > 22 ? `${title.slice(0, 20)}…` : title;
+    const aria = `${title}: Length (A) ${a} ft, Width (B) ${b} ft, area ${area} ${unitLabel}`;
+    return `
+      <svg viewBox="0 0 240 148" class="cp-plan cp-plan--ceiling" role="img" aria-label="${escapeAttr(aria)}">
+        <rect x="${x}" y="${y}" width="${Math.round(w)}" height="${Math.round(h)}" class="cp-plan__counter cp-plan__ceiling-rect"/>
+        <text x="${Math.round(x + w / 2)}" y="${Math.round(y + h / 2 - 6)}" class="cp-plan__room-name">${escapeAttr(shortTitle)}</text>
+        <text x="${Math.round(x + w / 2)}" y="${Math.round(y + h / 2 + 10)}" class="cp-plan__room-area">${area.toLocaleString('en-IN')} ${escapeAttr(unitLabel)}</text>
+        <g class="cp-plan__dim" data-ceil-dim="a">
+          <line x1="${x}" y1="${dimAY}" x2="${rx}" y2="${dimAY}"/>
+          <line x1="${x}" y1="${dimAY - 4}" x2="${x}" y2="${dimAY + 4}"/>
+          <line x1="${rx}" y1="${dimAY - 4}" x2="${rx}" y2="${dimAY + 4}"/>
+          <text x="${Math.round(x + w / 2)}" y="${dimAY + 12}" class="cp-plan__dim-inline">A · ${a} ft</text>
+        </g>
+        <g class="cp-plan__dim" data-ceil-dim="b">
+          <line x1="${dimBX}" y1="${y}" x2="${dimBX}" y2="${ry}"/>
+          <line x1="${dimBX - 4}" y1="${y}" x2="${dimBX + 4}" y2="${y}"/>
+          <line x1="${dimBX - 4}" y1="${ry}" x2="${dimBX + 4}" y2="${ry}"/>
+          <text x="${dimBX + 24}" y="${Math.round(y + h / 2 - 6)}" class="cp-plan__dim-name">B</text>
+          <text x="${dimBX + 24}" y="${Math.round(y + h / 2 + 7)}" class="cp-plan__dim-val">${b} ft</text>
+        </g>
+      </svg>`;
+  }
+
+  function dynLinearSvg(title, len, minVal, maxVal, unitLabel) {
+    const span = Math.max(1, maxVal - minVal);
+    const frac = clamp((len - minVal) / span, 0, 1);
+    const barW = Math.round(74 + frac * 126);
+    const x = Math.round((260 - barW) / 2);
+    const rx = x + barW;
+    const aria = `${title}: length ${len} ${unitLabel}`;
+    return `
+      <svg viewBox="0 0 260 96" class="cp-plan cp-plan--linear" role="img" aria-label="${escapeAttr(aria)}">
+        <line x1="${x - 10}" y1="30" x2="${rx + 10}" y2="30" class="cp-linear-bar__wall"/>
+        <rect x="${x}" y="30" width="${barW}" height="24" class="cp-linear-bar"/>
+        <text x="130" y="42" class="cp-plan__room-name">${len.toLocaleString('en-IN')} ${escapeAttr(unitLabel)}</text>
+        <g class="cp-plan__dim">
+          <line x1="${x}" y1="70" x2="${rx}" y2="70"/>
+          <line x1="${x}" y1="65" x2="${x}" y2="75"/>
+          <line x1="${rx}" y1="65" x2="${rx}" y2="75"/>
+          <text x="130" y="84" class="cp-plan__dim-inline">Length · ${len.toLocaleString('en-IN')} ${escapeAttr(unitLabel)}</text>
+        </g>
+      </svg>`;
+  }
+
+  function dynSizeView(cat, step) {
+    const ans = ensureExtraAnswer(cat);
+    const m = cat.measure || {};
+    const model = m.model || 'area_sqft';
+    const unitLabel = m.unitLabel || (model === 'area_sqft' ? 'sq ft' : model === 'linear_ft' ? 'ft' : 'unit');
+    const qtyLabel = m.qtyLabel || prettyTag(unitLabel) || 'Units';
+    const { minVal, maxVal, countMin, countMax } = extraMeasureBounds(cat);
+    const countRow = m.allowCount
+      ? counterRow({
+          key: 'dyn-count',
+          value: 'count',
+          label: `Number of ${escapeAttr(qtyLabel.toLowerCase())}`,
+          note: escapeAttr(cat.roomHint || 'Count how many of this size you need'),
+          count: clamp(ans.count, countMin, countMax),
+          min: countMin,
+          max: countMax,
+        })
+      : '';
+    const subtitle = noPriceStr((step && step.help) || cat.roomHint || 'Adjust the measurements below to match your space.');
+    const heading = escapeAttr((step && step.label) || 'Measurements');
+
+    if (model === 'area_sqft') {
+      const defA = Math.max(1, Math.round(Number(m.defaultA) || 8));
+      const defB = Math.max(1, Math.round(Number(m.defaultB) || 6));
+      const axisMax = Math.max(ans.a, ans.b, defA, defB, Math.min(120, Math.max(24, Math.ceil(Math.sqrt(maxVal) * 1.6))));
+      const axisOpts = (val) => {
+        let html = '';
+        for (let ft = 1; ft <= axisMax; ft += 1) {
+          html += `<option value="${ft}" ${ft === val ? 'selected' : ''}>${ft} ft</option>`;
+        }
+        return html;
+      };
+      const eachArea = ans.a * ans.b;
+      const totalArea = m.allowCount ? eachArea * ans.count : eachArea;
+      return `
+        ${kicker()}
+        <h1 class="cp-title">${heading}</h1>
+        <p class="cp-sub">${escapeAttr(subtitle)}</p>
+        <div class="cp-dyn-size-wrap">
+          <div class="cp-ceil-card" data-dyn-size-card="${escapeAttr(cat.id)}">
+            <div class="cp-ceil-card__visual">${dynAreaSvg(cat.title, ans.a, ans.b, unitLabel)}</div>
+            <div class="cp-ceil-card__fields">
+              <h2 class="cp-ceil-card__title">${escapeAttr(cat.title)}</h2>
+              <div class="cp-field">
+                <label class="cp-side-label" for="cpDynA-${escapeAttr(cat.id)}">
+                  <span class="cp-side-badge" aria-hidden="true">A</span>
+                  <span>Length (Side A)</span>
+                </label>
+                <select id="cpDynA-${escapeAttr(cat.id)}" data-dyn-axis="a">${axisOpts(ans.a)}</select>
+              </div>
+              <div class="cp-field">
+                <label class="cp-side-label" for="cpDynB-${escapeAttr(cat.id)}">
+                  <span class="cp-side-badge" aria-hidden="true">B</span>
+                  <span>Width (Side B)</span>
+                </label>
+                <select id="cpDynB-${escapeAttr(cat.id)}" data-dyn-axis="b">${axisOpts(ans.b)}</select>
+              </div>
+              <p class="cp-ceil-card__area">Area: <strong>${eachArea.toLocaleString('en-IN')} ${escapeAttr(unitLabel)}</strong></p>
+            </div>
+          </div>
+          ${countRow}
+        </div>
+        <p class="cp-measure__total cp-ceil-total">
+          ${m.allowCount && ans.count > 1 ? `Total area (${ans.count} × ${eachArea.toLocaleString('en-IN')} ${escapeAttr(unitLabel)}): ` : 'Total area: '}
+          <strong>${totalArea.toLocaleString('en-IN')} ${escapeAttr(unitLabel)}</strong>
+        </p>`;
+    }
+
+    if (model === 'linear_ft') {
+      const lenOpts = () => {
+        const vals = new Set();
+        for (let ft = minVal; ft <= maxVal; ft += 1) vals.add(ft);
+        vals.add(ans.len);
+        return Array.from(vals)
+          .sort((x, y) => x - y)
+          .map((ft) => `<option value="${ft}" ${ft === ans.len ? 'selected' : ''}>${ft} ${escapeAttr(unitLabel)}</option>`)
+          .join('');
+      };
+      const totalLen = m.allowCount ? ans.len * ans.count : ans.len;
+      return `
+        ${kicker()}
+        <h1 class="cp-title">${heading}</h1>
+        <p class="cp-sub">${escapeAttr(subtitle)}</p>
+        <div class="cp-dyn-size-wrap">
+          <div class="cp-ceil-card" data-dyn-size-card="${escapeAttr(cat.id)}">
+            <div class="cp-ceil-card__visual">${dynLinearSvg(cat.title, ans.len, minVal, maxVal, unitLabel)}</div>
+            <div class="cp-ceil-card__fields">
+              <h2 class="cp-ceil-card__title">${escapeAttr(cat.title)}</h2>
+              <div class="cp-field">
+                <label class="cp-side-label" for="cpDynLen-${escapeAttr(cat.id)}">
+                  <span class="cp-side-badge" aria-hidden="true">L</span>
+                  <span>Running length</span>
+                </label>
+                <select id="cpDynLen-${escapeAttr(cat.id)}" data-dyn-len="1">${lenOpts()}</select>
+              </div>
+              <p class="cp-ceil-card__area">Selected length: <strong>${ans.len.toLocaleString('en-IN')} ${escapeAttr(unitLabel)}</strong></p>
+            </div>
+          </div>
+          ${countRow}
+        </div>
+        <p class="cp-measure__total cp-ceil-total">
+          ${m.allowCount && ans.count > 1 ? `Total length (${ans.count} × ${ans.len.toLocaleString('en-IN')} ${escapeAttr(unitLabel)}): ` : 'Total length: '}
+          <strong>${totalLen.toLocaleString('en-IN')} ${escapeAttr(unitLabel)}</strong>
+        </p>`;
+    }
+
+    if (model === 'unit_count') {
+      const clampedQty = clamp(ans.qty, minVal, maxVal);
+      return `
+        ${kicker()}
+        <h1 class="cp-title">${heading}</h1>
+        <p class="cp-sub">${escapeAttr(subtitle)}</p>
+        <div class="cp-dyn-size-wrap">
+          ${counterRow({
+            key: 'dyn-qty',
+            value: 'qty',
+            label: escapeAttr(qtyLabel),
+            note: escapeAttr(cat.roomHint || `Between ${minVal} and ${maxVal} ${unitWord(unitLabel, maxVal)}`),
+            count: clampedQty,
+            min: minVal,
+            max: maxVal,
+          })}
+        </div>
+        <p class="cp-measure__total cp-ceil-total">Selected: <strong>${clampedQty.toLocaleString('en-IN')} ${escapeAttr(unitWord(unitLabel, clampedQty))}</strong></p>`;
+    }
+
+    return `
+      ${kicker()}
+      <h1 class="cp-title">${heading}</h1>
+      <p class="cp-sub">${escapeAttr(subtitle)}</p>
+      <div class="cp-dyn-size-wrap">
+        <p class="cp-note">Your <strong>${escapeAttr(cat.title)}</strong> estimate is shaped by the style, materials and add-ons you choose next.${cat.roomHint ? ` Typical space: ${escapeAttr(cat.roomHint)}.` : ''}</p>
+        ${countRow}
+      </div>`;
+  }
+
+  function dynPickView(cat, step) {
+    const ans = ensureExtraAnswer(cat);
+    const offeredItems = PLAN.offeredExtra(PLAN.current, state.packageId, cat.id, step.id);
+    const selectedItem = dynStepPick(cat, step, offeredItems);
+    const isStone = step.type === 'stone';
+    const filterKey = `${cat.id}:${step.id}`;
+
+    let familyBar = '';
+    let hiddenSelectedNote = '';
+    let displayed = offeredItems;
+
+    if (isStone) {
+      const catalogOrder = (window.AAYREK_CATALOG && Array.isArray(window.AAYREK_CATALOG.stoneFamilies))
+        ? window.AAYREK_CATALOG.stoneFamilies.map((f) => f.label)
+        : [];
+      const rawFamilies = Array.from(new Set(offeredItems.map((i) => i.family).filter(Boolean)));
+      rawFamilies.sort((a, b) => {
+        if (a === 'None') return 1;
+        if (b === 'None') return -1;
+        const ia = catalogOrder.indexOf(a);
+        const ib = catalogOrder.indexOf(b);
+        if (ia === -1 && ib === -1) return a.localeCompare(b);
+        if (ia === -1) return 1;
+        if (ib === -1) return -1;
+        return ia - ib;
+      });
+      const validFilters = ['All', ...rawFamilies];
+      let activeFilter = state.stoneFilters[filterKey] || 'All';
+      if (!validFilters.includes(activeFilter)) {
+        activeFilter = 'All';
+        state.stoneFilters[filterKey] = 'All';
+      }
+      if (rawFamilies.length > 1) {
+        familyBar = `
+          <div class="cp-stone-filters" role="group" aria-label="Filter stones by family">
+            ${validFilters
+              .map(
+                (fam) => `
+                <button type="button" class="cp-chip cp-chip--sm ${fam === activeFilter ? 'is-selected' : ''}" data-stone-filter="${escapeAttr(fam)}" aria-pressed="${fam === activeFilter}">${escapeAttr(fam)}</button>`
+              )
+              .join('')}
+          </div>`;
+      }
+      if (activeFilter !== 'All') {
+        displayed = offeredItems.filter((i) => i.family === activeFilter);
+        if (!displayed.length) {
+          activeFilter = 'All';
+          state.stoneFilters[filterKey] = 'All';
+          displayed = offeredItems;
+        } else if (selectedItem && !displayed.some((i) => i.id === selectedItem.id)) {
+          hiddenSelectedNote = `
+            <p class="cp-note">Current selection: <strong>${escapeAttr(selectedItem.label)}</strong>${selectedItem.family ? ` (${escapeAttr(selectedItem.family)})` : ''}. <button type="button" class="cp-text-link" data-stone-filter="All">Show all stones</button></p>`;
+        }
+      }
+    }
+
+    const cards = displayed.map((item) => {
+      const safeTier = item.tier && !/\d/.test(String(item.tier)) ? String(item.tier) : '';
+      const descLine = line(noPriceStr(item.desc || item.proTip || item.note || ''));
+      let metaHtml = '';
+      if (isStone && item.family !== 'None') {
+        const lines = [];
+        if (item.origin) lines.push(`<p><strong>Origin:</strong> ${escapeAttr(noPriceStr(item.origin))}</p>`);
+        if (Array.isArray(item.finishes) && item.finishes.length) {
+          lines.push(`<p><strong>Finishes:</strong> ${escapeAttr(item.finishes.map(noPriceStr).join(' · '))}</p>`);
+        }
+        if (Array.isArray(item.bestFor) && item.bestFor.length) {
+          lines.push(`<p><strong>Best for:</strong> ${escapeAttr(item.bestFor.slice(0, 4).map(prettyTag).join(', '))}</p>`);
+        }
+        if (lines.length) metaHtml = `<div class="cp-stone-meta">${lines.join('')}</div>`;
+      }
+      const bodyHtml = `${descLine}${metaHtml}`;
+      return pickCard({
+        attr: `data-dyn-pick="${escapeAttr(item.id)}"`,
+        title: noPriceStr(item.label),
+        tier: safeTier,
+        picture: photo(item),
+        body: bodyHtml,
+        meta: !isStone && item.tip ? noPriceStr(item.tip) : '',
+        selected: Boolean(selectedItem && item.id === selectedItem.id),
+      });
+    });
+
+    const looks = selectedItem && Array.isArray(selectedItem.looks) ? selectedItem.looks : [];
+    const currentLook = ans.looks[step.id] || '';
+    const looksFieldset = looks.length
+      ? `
+      <fieldset class="cp-chips">
+        <legend>${escapeAttr(selectedItem.looksTitle || 'Look')} <span>(optional)</span></legend>
+        ${['', ...looks]
+          .map(
+            (look) => `
+            <button type="button" class="cp-chip ${look === currentLook ? 'is-selected' : ''}" data-dyn-look="${escapeAttr(look)}" aria-pressed="${look === currentLook}">${escapeAttr(look) || 'Help me decide'}</button>`
+          )
+          .join('')}
+      </fieldset>`
+      : '';
+
+    const subText = noPriceStr(step.help || (isStone
+      ? `Filter by stone family to compare surfaces available in your ${getPkg().name} package.`
+      : `Choose from the options included with your ${getPkg().name} package.`));
+
+    return `
+      ${kicker()}
+      <h1 class="cp-title">${escapeAttr(noPriceStr(step.label || `Choose ${cat.title.toLowerCase()}`))}</h1>
+      <p class="cp-sub">${escapeAttr(subText)}</p>
+      ${familyBar}
+      ${hiddenSelectedNote}
+      ${pickGrid(cards)}
+      ${looksFieldset}`;
+  }
+
+  function dynMultiView(cat, step) {
+    const ans = ensureExtraAnswer(cat);
+    const offeredItems = PLAN.offeredExtra(PLAN.current, state.packageId, cat.id, step.id);
+    const maxQty = Math.max(1, Math.round(Number(step.maxQty) || 20));
+    const qtyMap = ans.multi[step.id] || {};
+    const summaryText = offeredItems
+      .map((item) => ({ item, qty: Math.max(0, Math.round(Number(qtyMap[item.id] || 0))) }))
+      .filter((entry) => entry.qty > 0)
+      .map(({ item, qty }) => `${noPriceStr(item.label)} × ${qty}`)
+      .join(', ');
+    const subText = noPriceStr(step.help || 'Use − and + to set how many of each add-on you want. Leave at 0 to skip or decide later.');
+
+    return `
+      ${kicker()}
+      <h1 class="cp-title">${escapeAttr(noPriceStr(step.label || 'Add-ons'))}</h1>
+      <p class="cp-sub">${escapeAttr(subText)}</p>
+      <div class="cp-hw-grid">
+        ${offeredItems
+          .map((item) => {
+            const label = escapeAttr(noPriceStr(item.label));
+            const note = escapeAttr(noPriceStr(item.desc || item.note || ''));
+            const qty = clamp(Math.round(Number(qtyMap[item.id] || 0)), 0, maxQty);
+            return `
+            <div class="cp-hw-card cp-hw-card--qty ${qty > 0 ? 'is-selected' : ''}">
+              <div class="cp-hw-copy">
+                <strong>${label}</strong>
+                ${note ? `<span>${note}</span>` : ''}
+              </div>
+              <div class="cp-counter cp-hw-counter">
+                <button type="button" data-dyn-multi="${escapeAttr(item.id)}" data-delta="-1" aria-label="Fewer ${label}" ${qty <= 0 ? 'disabled' : ''}>−</button>
+                <output data-count="${escapeAttr(item.id)}" aria-live="polite">${qty}</output>
+                <button type="button" data-dyn-multi="${escapeAttr(item.id)}" data-delta="1" aria-label="More ${label}" ${qty >= maxQty ? 'disabled' : ''}>+</button>
+              </div>
+            </div>`;
+          })
+          .join('')}
+      </div>
+      <div class="cp-hw-foot">
+        <p class="cp-hw-summary">${
+          summaryText
+            ? `Selected: <strong>${escapeAttr(summaryText)}</strong>`
+            : 'No add-ons selected yet — our team will guide you during the design visit.'
+        }</p>
+        ${summaryText ? `<button type="button" class="cp-text-link" data-dyn-multi-clear="1">Clear all</button>` : ''}
+      </div>`;
+  }
+
   /* ---- Choices ----
      Each key is a data attribute, e.g. data-bhk="2bhk" runs CHOICES.bhk('2bhk'). */
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
@@ -1415,6 +1934,61 @@
     },
     design: (id) => (state.ceiling.designId = id),
     material: (id) => (state.ceiling.materialId = id),
+    dynPick(id) {
+      const step = getStep();
+      const cat = extraOf(step.flow);
+      if (!cat || !step.extraStep) return;
+      const ans = ensureExtraAnswer(cat);
+      if (ans.picks[step.extraStep.id] !== id) {
+        ans.picks[step.extraStep.id] = id;
+        delete ans.looks[step.extraStep.id];
+      }
+    },
+    dynLook(look) {
+      const step = getStep();
+      const cat = extraOf(step.flow);
+      if (!cat || !step.extraStep) return;
+      const ans = ensureExtraAnswer(cat);
+      ans.looks[step.extraStep.id] = look;
+    },
+    stoneFilter(family) {
+      const step = getStep();
+      if (!step || !step.extraStep) return;
+      state.stoneFilters[`${step.flow}:${step.extraStep.id}`] = family;
+    },
+    dynMulti(id, delta) {
+      const step = getStep();
+      const cat = extraOf(step.flow);
+      if (!cat || !step.extraStep) return;
+      const ans = ensureExtraAnswer(cat);
+      const sId = step.extraStep.id;
+      const maxQty = Math.max(1, Math.round(Number(step.extraStep.maxQty) || 20));
+      if (!ans.multi[sId]) ans.multi[sId] = {};
+      const next = clamp(Math.round(Number(ans.multi[sId][id] || 0)) + delta, 0, maxQty);
+      if (next > 0) ans.multi[sId][id] = next;
+      else delete ans.multi[sId][id];
+    },
+    dynMultiClear() {
+      const step = getStep();
+      const cat = extraOf(step.flow);
+      if (!cat || !step.extraStep) return;
+      const ans = ensureExtraAnswer(cat);
+      ans.multi[step.extraStep.id] = {};
+    },
+    dynQty(_, delta) {
+      const cat = extraOf(getStep().flow);
+      if (!cat) return;
+      const ans = ensureExtraAnswer(cat);
+      const { minVal, maxVal } = extraMeasureBounds(cat);
+      ans.qty = clamp(ans.qty + delta, minVal, maxVal);
+    },
+    dynCount(_, delta) {
+      const cat = extraOf(getStep().flow);
+      if (!cat) return;
+      const ans = ensureExtraAnswer(cat);
+      const { countMin, countMax } = extraMeasureBounds(cat);
+      ans.count = clamp(ans.count + delta, countMin, countMax);
+    },
   };
 
   const ACTIONS = {
@@ -1422,7 +1996,7 @@
     back: goBack,
     edit: () => goTo('home', -1),
     restart() {
-      Object.assign(state, { quoteId: null, record: null, quotes: {}, quotedFor: '', startedOver: false });
+      Object.assign(state, { quoteId: null, record: null, quotes: {}, extras: {}, stoneFilters: {}, quotedFor: '', startedOver: false });
       goTo('home', -1);
     },
   };
@@ -1469,11 +2043,19 @@
       const card = e.target.closest('[data-ceil-card]');
       if (card) card.dataset.activeAxis = e.target.dataset.ceilAxis;
     }
+    if (e.target.dataset && (e.target.dataset.dynAxis || e.target.dataset.dynLen)) {
+      const card = e.target.closest('[data-dyn-size-card]');
+      if (card) card.dataset.activeAxis = e.target.dataset.dynAxis || 'len';
+    }
   });
   viewport.addEventListener('focusout', (e) => {
     if (e.target.dataset && e.target.dataset.side !== undefined) setActiveSide(null);
     if (e.target.dataset && e.target.dataset.ceilAxis) {
       const card = e.target.closest('[data-ceil-card]');
+      if (card) delete card.dataset.activeAxis;
+    }
+    if (e.target.dataset && (e.target.dataset.dynAxis || e.target.dataset.dynLen)) {
+      const card = e.target.closest('[data-dyn-size-card]');
       if (card) delete card.dataset.activeAxis;
     }
   });
@@ -1509,6 +2091,25 @@
       if (card) card.dataset.activeAxis = axis;
       return;
     }
+    if (e.target.dataset.dynAxis) {
+      const cat = extraOf(getStep().flow);
+      if (!cat) return;
+      const axis = e.target.dataset.dynAxis;
+      ensureExtraAnswer(cat)[axis] = Number(e.target.value);
+      renderInPlace();
+      const card = qs(`[data-dyn-size-card="${CSS.escape(cat.id)}"]`, viewport);
+      if (card) card.dataset.activeAxis = axis;
+      return;
+    }
+    if (e.target.dataset.dynLen) {
+      const cat = extraOf(getStep().flow);
+      if (!cat) return;
+      ensureExtraAnswer(cat).len = Number(e.target.value);
+      renderInPlace();
+      const card = qs(`[data-dyn-size-card="${CSS.escape(cat.id)}"]`, viewport);
+      if (card) card.dataset.activeAxis = 'len';
+      return;
+    }
     if (!e.target.dataset.side) return;
     const sideIndex = Number(e.target.dataset.side);
     state.kitchen.sides[sideIndex] = Number(e.target.value);
@@ -1517,7 +2118,8 @@
   });
 
   function bumpCount(value) {
-    const out = qs(`[data-count="${value}"]`, viewport);
+    const out = qs(`[data-count="${CSS.escape(value)}"]`, viewport);
+    if (!out) return;
     out.classList.remove('is-bumped');
     void out.offsetWidth;
     out.classList.add('is-bumped');
@@ -1567,7 +2169,11 @@
   /* What must be right before leaving a step; returns a message when it is not */
   const CHECKS = {
     home: () => (getBhk().asksArea && state.area && (getSizeSqft() < 300 || getSizeSqft() > 50000) ? 'Please check the area, or leave it empty.' : ''),
-    rooms: () => (getCeilingRooms().length ? '' : 'Please keep at least one living room, kitchen, bedroom or dining room.'),
+    rooms: () => {
+      const ceilingOn = Boolean(PLAN.current.packages[state.packageId] && PLAN.current.packages[state.packageId].ceiling && PLAN.current.packages[state.packageId].ceiling.on);
+      if (!ceilingOn) return '';
+      return getCeilingRooms().length ? '' : 'Please keep at least one living room, kitchen, bedroom or dining room.';
+    },
     'ceiling-rooms': () => (getSelectedCeilingRooms().length > 0 ? '' : 'Please select at least one room.'),
   };
 
@@ -1611,7 +2217,8 @@
     syncButtons();
     let saved = true;
     try {
-      const resp = await LEADS.send({ ...record, part });
+      const partTitle = part ? (getPart(part) && getPart(part).title) || '' : '';
+      const resp = await LEADS.send({ ...record, part, ...(partTitle ? { partTitle } : {}) });
       const assigned = (resp && (resp.quoteId || resp.quote_id)) || state.quoteId;
       if (assigned) {
         state.quoteId = assigned;
@@ -1661,18 +2268,24 @@
 
   /* Starts a quote. When the plan asks nothing for it, the package's own choices give the price at once. */
   function openPart(part) {
+    if (isExtra(part)) {
+      const cat = extraOf(part);
+      if (cat) ensureExtraAnswer(cat);
+    }
     const [first] = stepsIn(part);
     return first ? goTo(first.id, 1) : savePart(part, qs('#cpErr', viewport));
   }
 
   /* A finished flow: save it on the same lead, then show its price on "Know your quote" */
   function savePart(part, err) {
-    return saveLead({ ...state.quotes, [part]: PARTS[part].quote() }, part, err, async () => {
+    return saveLead({ ...state.quotes, [part]: quotePart(part) }, part, err, async () => {
       state.startedOver = false;
       await goTo('quotes', 1);
-      const card = qs(`#cpPart-${part}`);
-      card.focus({ preventScroll: true });
-      card.scrollIntoView({ block: 'nearest' });
+      const card = qs(`#cpPart-${CSS.escape(part)}`);
+      if (card) {
+        card.focus({ preventScroll: true });
+        card.scrollIntoView({ block: 'nearest' });
+      }
     });
   }
 
@@ -1680,7 +2293,7 @@
   nextBtn.addEventListener('click', goNext);
 
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && !['BUTTON', 'A'].includes(e.target.tagName) && state.step !== 'quotes') {
+    if (e.key === 'Enter' && !e.defaultPrevented && !['BUTTON', 'A'].includes(e.target.tagName) && state.step !== 'quotes') {
       e.preventDefault();
       goNext();
     }

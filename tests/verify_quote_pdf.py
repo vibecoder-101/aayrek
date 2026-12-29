@@ -172,6 +172,102 @@ def main():
         assert expected in page.inner_text("#drawerBody")
         assert not errors, errors
         print("PASS. Draft PDF, calculator, issued PDF and lead agree:", expected)
+
+        # Multi-page PDF check with 9 categories (3 built-ins + 6 presets)
+        import re
+
+        plan_meta = page.request.get(url + "/api/admin/quote-plan").json()
+        preset_ids = ["foyer", "countertops", "study-unit", "bathroom-vanity", "tv-unit", "flooring"]
+        page.goto(url + "/admin/")
+        page.wait_for_function("() => window.AAYREK_CATALOG && window.AAYREK_PLAN")
+        dyn_payload = page.evaluate(
+            """([savedPlan, ids]) => {
+                const P = window.AAYREK_PLAN;
+                const CAT = window.AAYREK_CATALOG;
+                const plan = P.merge(savedPlan);
+                const prices = {};
+                for (const id of ids) {
+                    const cat = CAT.clonePreset(id);
+                    (cat.steps || []).forEach(s => (s.items || []).forEach(it => {
+                        if (Array.isArray(it.bestFor)) it.bestFor = it.bestFor.join(', ');
+                    }));
+                    const { defaultPricing } = P.addExtra(plan, cat, 'all');
+                    prices[`extras.${id}.baseRate`] = defaultPricing.baseRate;
+                    prices[`extras.${id}.minVal`] = defaultPricing.minVal;
+                    prices[`extras.${id}.maxVal`] = defaultPricing.maxVal;
+                    Object.entries(defaultPricing.packageFactors || {}).forEach(([k, v]) => {
+                        prices[`extras.${id}.packageFactors.${k}`] = v;
+                    });
+                    Object.entries(defaultPricing.stepPrices || {}).forEach(([sid, items]) => {
+                        Object.entries(items).forEach(([iid, v]) => {
+                            prices[`extras.${id}.stepPrices.${sid}.${iid}`] = v;
+                        });
+                    });
+                }
+                const titles = Object.fromEntries(ids.map(id => [id, P.extraOf(plan, id).title]));
+                return { plan: P.pack(plan), prices, titles };
+            }""",
+            [plan_meta.get("plan"), preset_ids],
+        )
+        saved_multi = page.request.put(
+            url + "/api/admin/quote-plan",
+            data={"plan": dyn_payload["plan"], "prices": dyn_payload["prices"], "rev": (plan_meta.get("plan") or {}).get("rev", "")},
+        )
+        assert saved_multi.ok, saved_multi.text()
+
+        page.goto(url + "/calculator.html")
+        page.wait_for_selector("#cpNext:enabled")
+        for _ in range(3):
+            page.click("#cpNext")
+        page.fill("#cpName", "Multi Page User")
+        page.fill("#cpPhone", "9111111111")
+        page.click("#cpNext")
+        page.wait_for_selector(".cp-quote-progress")
+        assert "0 of 9 quoted" in page.inner_text(".cp-quote-progress"), page.inner_text(".cp-quote-progress")
+
+        all_parts = ["kitchen", "wardrobe", "ceiling", *preset_ids]
+        for part in all_parts:
+            page.click(f'[data-open="{part}"]')
+            for _ in range(12):
+                page.wait_for_timeout(150)
+                if page.locator('[data-open="kitchen"]').count():
+                    break
+                if page.locator(".cp-stone-filters").count():
+                    step_text = page.inner_text("#cpViewport")
+                    assert not re.search(r"₹\s*\d", step_text), f"Currency leak on {part}: {step_text[:200]}"
+                page.click("#cpNext")
+            assert page.locator('[data-open="kitchen"]').count(), f"Did not return to overview after {part}"
+        assert "9 of 9 quoted" in page.inner_text(".cp-quote-progress"), page.inner_text(".cp-quote-progress")
+
+        with page.expect_download(timeout=15000) as pending:
+            page.click("[data-do=pdf]")
+        multi_path = Path(tmp.name) / "multipage.pdf"
+        pending.value.save_as(multi_path)
+        with pymupdf.open(multi_path) as pdf:
+            page_count = len(pdf)
+            assert page_count >= 2, f"Expected multi-page PDF for 9 categories, got {page_count} page(s)"
+            all_text = []
+            footer_line_pt = 277.0 * 72.0 / 25.4  # y=277mm divider in scripts/quote-pdf.js
+            for idx, pg in enumerate(pdf, start=1):
+                pg_text = " ".join(pg.get_text().split())
+                all_text.append(pg_text)
+                assert f"{idx} / {page_count}" in pg_text, f"Missing footer {idx} / {page_count} on page {idx}"
+                for x0, y0, x1, y1, txt, *_ in pg.get_text("blocks"):
+                    clean_txt = " ".join(txt.split())
+                    if not clean_txt:
+                        continue
+                    if f"{idx} / {page_count}" in clean_txt or "@" in clean_txt or "AAYREK" in clean_txt or y0 >= footer_line_pt:
+                        continue
+                    assert y1 <= footer_line_pt, f"Page {idx} body block overlaps footer (y1={y1:.1f} > {footer_line_pt:.1f}): {clean_txt}"
+            joined = " ".join(all_text)
+            for label in ["Kitchen", "Wardrobe", "False ceiling", *dyn_payload["titles"].values()]:
+                assert label in joined, f"Missing category title {label!r} in multi-page PDF"
+            if os.getenv("QUOTE_SCREENSHOTS"):
+                for idx, pg in enumerate(pdf, start=1):
+                    pg.get_pixmap().save(os.path.join(tempfile.gettempdir(), f"multipage_{idx}.png"))
+
+        assert not errors, errors
+        print(f"PASS. Multi-page PDF verified: 9 categories, {page_count} pages, no footer overlap.")
         b.close()
         http.shutdown()
         tmp.cleanup()

@@ -1049,10 +1049,100 @@ button.cp-step-node.is-done:hover .cp-step-text {
 }
 
 /* --------------------------------------------------------------------------
+   DYNAMIC CATEGORY VIEWS (STONE FILTERS, LINEAR BAR SVG, SIZE WRAP)
+   -------------------------------------------------------------------------- */
+.cp-stone-filters {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-bottom: 1.35rem;
+}
+
+.cp-stone-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-top: auto;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--rule-light);
+  font-size: var(--fs-label);
+  color: var(--ink-meta);
+  line-height: 1.45;
+}
+
+.cp-stone-meta strong {
+  color: var(--navy);
+  font-weight: 600;
+}
+
+.cp-dyn-size-wrap {
+  max-width: 780px;
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+}
+
+.cp-plan--linear {
+  height: auto;
+  aspect-ratio: 260 / 96;
+  background-color: transparent;
+}
+
+.cp-linear-bar {
+  fill: #d5d9df;
+  stroke: var(--navy);
+  stroke-width: 1.3;
+  transition: fill var(--t-fast) ease, stroke var(--t-fast) ease;
+}
+
+.cp-linear-bar__wall {
+  stroke: var(--navy);
+  stroke-width: 2.8;
+  stroke-linecap: square;
+}
+
+.cp-ceil-card[data-active-axis="len"] .cp-linear-bar {
+  fill: rgba(219, 182, 106, 0.3);
+}
+
+.cp-ceil-card[data-active-axis="len"] .cp-plan__dim line {
+  stroke: var(--gold);
+  stroke-width: 2;
+}
+
+/* --------------------------------------------------------------------------
    KNOW YOUR QUOTE
    -------------------------------------------------------------------------- */
+.cp-quote-progress-wrap {
+  display: flex;
+  justify-content: center;
+  margin: -0.6rem 0 1.4rem;
+}
+
+.cp-quote-progress {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.32rem 0.85rem;
+  border: 1px solid var(--rule-strong);
+  background-color: rgba(11, 31, 59, 0.03);
+  font-family: var(--font-sans);
+  font-size: var(--fs-label);
+  font-weight: 600;
+  color: var(--navy);
+}
+
+.cp-quote-progress.is-complete {
+  border-color: var(--navy);
+  background-color: var(--navy);
+  color: var(--gold);
+}
+
 .cp-quote-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 1.25rem; margin-bottom: 1.75rem; }
 .cp-quote-card { flex: 1 1 280px; max-width: 400px; display: flex; flex-direction: column; border: 1px solid var(--rule-light); scroll-margin-block: 90px; }
+.cp-quote-grid--many .cp-quote-card { flex: 1 1 270px; max-width: 332px; }
 .cp-quote-card.is-done { border-color: var(--navy); border-top: 3px solid var(--gold); }
 .cp-quote-card:focus { outline: none; }
 .cp-quote-card__body { flex: 1; display: flex; flex-direction: column; gap: 0.75rem; padding: 1.25rem; font-size: 0.9375rem; color: var(--ink-body); }

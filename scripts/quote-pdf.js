@@ -36,7 +36,7 @@
   }
 
   /* The built-in PDF fonts have no rupee sign or long dash */
-  const plain = (text) => String(text).replace(/₹/g, 'Rs. ').replace(/[–—]/g, '-').replace(/[‘’]/g, "'").replace(/[“”]/g, '"');
+  const plain = (text) => String(text ?? '').replace(/₹/g, 'Rs. ').replace(/[–—]/g, '-').replace(/[‘’]/g, "'").replace(/[“”]/g, '"');
 
   function build(rec, { home, rooms }) {
     const brand = window.AAYREK_DATA.brand;
@@ -86,12 +86,12 @@
       y = 36;
     };
     const ensureSpace = height => {
-      if (y + height <= 270) return;
+      if (y <= 262 && y + height <= 268) return;
       doc.addPage();
       header();
     };
     const heading = text => {
-      ensureSpace(21);
+      ensureSpace(24);
       y += 5;
       style(12, NAVY, 'bold');
       doc.text(text, LEFT, y);
@@ -103,7 +103,7 @@
       if (!value) return;
       style(10, INK);
       const lines = doc.splitTextToSize(plain(value), RIGHT - LEFT - 42);
-      ensureSpace(Math.min(210, lines.length * 4.8));
+      ensureSpace(Math.min(210, Math.max(8, lines.length * 4.8)));
       style(10, SLATE);
       doc.text(plain(label), LEFT, y);
       for (const part of lines) {
@@ -124,27 +124,43 @@
 
     // Use the exact endpoints shown on screen, including the fee once on each side.
     const amount = n => plain(window.AAYREK_QUOTE.money(n));
-    const prices = (title, low, high) => {
-      doc.text(title, LEFT + 3, y);
+    const prices = (title, low, high, isLight = false) => {
+      const safeTitle = plain(title);
+      const titleLines = doc.splitTextToSize(safeTitle, 76);
+      const rowHeight = Math.max(9, titleLines.length * 4.6 + 4);
+      if (!isLight) ensureSpace(rowHeight);
+      if (titleLines.length === 1 && !isLight) {
+        write(safeTitle, LEFT + 3, y);
+      } else {
+        titleLines.forEach((lineText, idx) => {
+          if (isLight) doc.text(lineText, LEFT + 3, y + idx * 4.6);
+          else write(lineText, LEFT + 3, y + idx * 4.6);
+        });
+      }
       doc.text(low, 134, y, {align: 'right'});
       doc.text(high, RIGHT - 3, y, {align: 'right'});
-      y += 9;
+      y += rowHeight;
     };
     heading('Estimated prices');
     style(9, SLATE, 'bold');
     prices('Work', 'Low', 'High');
     style(10, INK);
-    rec.parts.forEach(part => prices(part.title, amount(part.rangeLow), amount(part.rangeHigh)));
+    rec.parts.forEach(part => {
+      style(10, INK);
+      prices(part.title, amount(part.rangeLow), amount(part.rangeHigh));
+    });
     if (rec.handlingFee) {
       const fLow = rec.handlingFeeLow ?? rec.handlingFee;
       const fHigh = rec.handlingFeeHigh ?? rec.handlingFee;
+      style(10, INK);
       prices(`Handling fee (${rec.handlingFeePct || 0}%)`, amount(fLow), amount(fHigh));
     }
+    ensureSpace(18);
     doc.setFillColor(...NAVY);
     doc.rect(LEFT, y - 5, RIGHT - LEFT, 12, 'F');
     style(10, [255,255,255], 'bold');
     y += 2;
-    prices('Total', amount(rec.estimateLow), amount(rec.estimateHigh));
+    prices('Total', amount(rec.estimateLow), amount(rec.estimateHigh), true);
     style(9, SLATE);
     const cityPct = Number(((rec.cityFactor - 1) * 100).toFixed(2));
     const adjustments = [
@@ -154,6 +170,7 @@
       rec.handlingFee ? `${rec.handlingFeePct}% handling fee on total incl. GST` : '',
     ].filter(Boolean);
     const notes = doc.splitTextToSize(adjustments.join('   |   '), RIGHT - LEFT);
+    ensureSpace(notes.length * 4.8 + 10);
     doc.text(notes, LEFT, y);
     y += notes.length * 4.8;
     doc.text(rec.sample ? 'For review only. This sample does not publish prices or create a lead.'
